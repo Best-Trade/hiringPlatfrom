@@ -18,10 +18,10 @@ export const RECRUITER_A = 'a1000000-0000-0000-0000-000000000002';
 export const OWNER_B = 'b1000000-0000-0000-0000-000000000001';
 export const CAND = 'c0000000-0000-0000-0000-000000000010';
 
-/** داتابيز اختبار حقيقية (PGlite = Postgres) عليها schema + 002 + 004، والطلبات بتشتغل بدور app_user مش بصاحب الجداول */
+/** داتابيز اختبار حقيقية (PGlite = Postgres) عليها كل الـ migrations بالترتيب، والطلبات بتشتغل بدور app_user مش بصاحب الجداول */
 export async function makeTestDb(): Promise<{ db: Db; raw: PGlite }> {
   const raw = new PGlite({ extensions: { citext, pgcrypto } });
-  for (const f of ['20261202000001_schema.sql', '20261202000002_post_hire.sql', '20261202000004_growth_trust.sql', '20261202000005_otp_sessions.sql']) await raw.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) await raw.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
   await raw.exec(`
     CREATE ROLE tester LOGIN; GRANT app_user TO tester;
     INSERT INTO app.companies(id,name,status,verification) VALUES ('${A}','A','active','verified'),('${B}','B','active','verified');

@@ -40,27 +40,52 @@ Hiding a button is not authorization.
 - `SECURITY DEFINER` functions pin `search_path = app, public, pg_temp`, check permission themselves, and are granted by name. No `EXECUTE` for `PUBLIC`.
 - An applied migration is never edited.
 
-## Hardening plan: migration 006
+## Hardening: migration 006
 
-Approved to be done before feature work. **Not written yet.** Every item starts with a test that fails today. All existing suites and API tests must stay green.
+[`20261205000006_security_hardening.sql`](../../supabase/migrations/20261205000006_security_hardening.sql), tested by [`security_hardening_test.sql`](../../supabase/tests/security_hardening_test.sql).
 
-| Finding | Change | Care needed |
-|---|---|---|
-| S1, S2 company changes or deletes an applicant | Split `candidates` policy: linked companies read; only the candidate or admin updates; deletion by admin only | OTP functions create candidates and must keep working |
-| S13 company deletes facts and CV records | Same split on `profile_facts` and `candidate_files` | Candidate must still manage their own |
-| S3 app role writes admin tables | RLS on `admin_users` and `admin_actions`, admin only | Future admin login reads through a function |
-| S4 cross-company references | Composite foreign keys including `company_id` | 52 single-column keys to review; some `company_id` columns are nullable |
-| S5 candidate changes own stage | Trigger: a candidate may only submit or withdraw | Offer response by link must keep working |
-| S6 phone visible before shortlisting | Remove direct column access for contact data; reveal through a logged function | Affects the candidate's own profile reads; design first |
-| S7 staff self-promotion | Only an active owner changes roles | Seeding and invitations |
-| S8 forged audit entries | Insert check: company and actor type must match the context | Definer functions and anonymous events |
-| S9 no RLS on three tables | Enable with suitable policies | `notifications` is read by recipients and senders |
-| S10 appeals and deletion requests | Per-command policies and allowed transitions | Resolution by company and admin |
-| S14 department manager scope | Policies using `staff_job_access` | Cost on applicant lists; measure |
+**State:** written and tested on PGlite only. **Not applied to any database**, and not yet run on real PostgreSQL or Supabase. It requires `001` to `005`, including `003`.
 
-Finding numbers refer to the [audit](../audit/PHASE-0-AUDIT.md). S11 (token claims) is fixed in the API.
+| Finding | What the database now enforces |
+|---|---|
+| S1, S2 | Linked companies only read a candidate; the candidate or an admin updates; only an admin inserts or deletes |
+| S3 | `admin_users` and `admin_actions` are admin only |
+| S4 | Composite keys including `company_id` on 48 references; a voice recording consent must be the same candidate's, for the same job |
+| S5 | A candidate edits a draft, submits it, or withdraws an open application |
+| S6 | `app_user` cannot read a candidate's phone or email columns. The candidate uses `my_contact()`; the owner or recruiter uses `unlock_contact()` from the shortlist onwards, logged and visible to the candidate; admins use `admin_candidate_contact()`, logged; the message sender uses `notification_contact()` |
+| S7 | Only the company owner changes the team and job assignments; staff edit their own name and phone |
+| S8 | Audit rows carry the writer's own actor type, identifier and company |
+| S9 | `notifications`, `campaigns` and `referral_codes` are tenant scoped |
+| S10 | Appeals and deletion requests have per-command rules; a company resolves in its own name and cannot reopen |
+| S13 | Same split as S1 on `profile_facts` and `candidate_files` |
+| S14 | A department manager sees assigned jobs and their applicants, the employees they manage, and no offers, talent pool or appeals |
+| S15 (new) | The company cannot see in its audit log who reported it (rule T-R5) |
+| S16 (new) | A company cannot create an application, move one to another candidate or job, or touch a draft. Before, it could move one to any candidate and read their name and phone |
 
-S12 stays by design: the database trusts the context the server sets. It is protected by parameterised SQL only, no string-built queries, a lint rule against raw interpolation, and database credentials held by the API alone.
+Direct writes are checked by triggers; `SECURITY DEFINER` functions are not, because they check permission themselves.
+
+Finding numbers S1 to S14 refer to the [audit](../audit/PHASE-0-AUDIT.md). S12 stays by design: the database trusts the context the server sets. It is protected by parameterised SQL only, no string-built queries, a lint rule against raw interpolation, and database credentials held by the API alone.
+
+Measured on PGlite with 5,000 applications, the applicant list took 17 ms before; after, 18 ms for a recruiter and 20 ms for a department manager. This is indicative only.
+
+### Still open
+
+| Item | Needed |
+|---|---|
+| S11: a token without expiry is accepted | Server change |
+| A company can delete applications and jobs, which also deletes their history | Product decision on deletion |
+| A candidate can change their own phone number without a new code, and it stays marked verified | A change-phone flow |
+| `SECURITY DEFINER` functions do not apply the department manager's scope, for example opening a non-sensitive employee document by identifier | Review with the post-hire routes |
+| An application can name another company's campaign | Check when attribution is built |
+| A CV file usually contains the phone number, and a linked company can see the file record before the shortlist | Decide how the original file is served before the file routes are built |
+
+### For the API
+
+- Refused writes raise `42501`, which already maps to `forbidden`. `recording_consent_mismatch` needs a code mapping when the voice interview routes are built.
+- A candidate cannot read `audit_log`, so inserts there must not use `RETURNING`.
+- Never `SELECT *` from `candidates`. A new column there needs its own `GRANT SELECT`, or the application cannot read it.
+- `unlock_contact()` raises `contact_locked` (409 in the specification) and `application_not_found`; both need code mappings with the contact route.
+- The staff request cannot read the candidate's number. SMS is sent from a `system` context that resolves it from the notification row.
 
 Product changes from the 5 December decisions go in a separate migration `007`.
 

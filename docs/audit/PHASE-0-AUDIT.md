@@ -303,6 +303,8 @@ Nothing is deployed according to the handoff, and no current route exposes these
 
 **Proposed fix:** a new `006_security_hardening` migration (never editing applied files) with a failing test for each finding written first. Product changes go in a separate `007`. Nothing is applied to any remote database without your approval.
 
+**Update, 2026-12-05:** `006` is written and tested but not applied to any database. It covers S6. Two further findings came up while writing it (S15 and S16), and S11 is still open. See [security.md](../architecture/security.md#hardening-migration-006).
+
 **Other risks**
 
 - **Legal, can block launch:** possible licence as an electronic recruitment agency; Egypt's Law 151/2020 on cross-border transfer, with a possible need for a licence and a data protection officer. These come from the project's legal checklist, which relies on law-firm commentary. I did not verify the law and this is not legal advice.
