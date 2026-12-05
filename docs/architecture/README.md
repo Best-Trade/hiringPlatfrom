@@ -21,7 +21,9 @@ Related: [Phase 0 audit](../audit/PHASE-0-AUDIT.md), [specification import](../t
 | `supabase/migrations`, `supabase/tests` | Imported, unchanged, passing on PGlite. Never run on a real server |
 | `specs/openapi` | Imported. 164 operations specified |
 | `apps/api` | Fastify, 7 operations, 26 passing tests |
-| `apps/web`, `packages/*`, CI | Not created |
+| Monorepo tooling | pnpm workspace, Turborepo, ESLint, Prettier; see the root [README](../../README.md) |
+| `packages/config` | Shared TypeScript and ESLint settings |
+| `apps/web`, other packages, CI | Not created |
 
 ## System shape
 
@@ -78,7 +80,8 @@ G1 to G10 are marked "proposed" in the source and still need the owner's confirm
 ```
 apps/api/            exists
 apps/web/            Phase 3
-packages/            ui, validators, api-client, config  (created when first used)
+packages/config/     exists
+packages/            ui, validators, api-client  (created when first used)
 specs/openapi/       exists
 supabase/            migrations, tests; seed later
 docs/                architecture, audit, technical, product/source

@@ -1,3 +1,6 @@
+# Text is LF in the repository and in every checkout, as Prettier expects.
+* text=auto eol=lf
+
 # Never convert line endings of imported sources: their checksums are recorded
 # in docs/technical/SPEC-IMPORT.md, and applied migrations must not change.
 supabase/migrations/** -text

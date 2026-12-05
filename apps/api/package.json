@@ -4,10 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "tsx watch --env-file-if-exists=.env.local src/main.ts",
     "start": "tsx src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "test:db": "tsx --test test/db/*.test.ts"
   },
   "dependencies": {
     "fastify": "^5.0.0",
@@ -17,8 +20,10 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "@hiring/config": "workspace:*",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
+    "eslint": "10.16.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
   }

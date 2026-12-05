@@ -1,8 +1,4 @@
 {
-  "compilerOptions": {
-    "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext",
-    "strict": true, "noUncheckedIndexedAccess": true, "skipLibCheck": true,
-    "noEmit": true, "esModuleInterop": true
-  },
+  "extends": "@hiring/config/tsconfig.node.json",
   "include": ["src", "test"]
 }

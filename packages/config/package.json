@@ -1,0 +1,19 @@
+{
+  "name": "@hiring/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.node.json": "./tsconfig.node.json",
+    "./eslint": "./eslint.js"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "globals": "17.15.0",
+    "typescript-eslint": "8.74.0"
+  },
+  "peerDependencies": {
+    "eslint": "^10.0.0",
+    "typescript": ">=5.9.0 <6.0.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "hiring-platform",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.29.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test test:db",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && turbo run lint typecheck test test:db build"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2",
+    "turbo": "2.11.13"
+  }
+}

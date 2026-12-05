@@ -1,0 +1,16 @@
+# Imported sources and applied migrations are kept byte for byte.
+supabase/
+specs/
+docs/product/source/
+
+# Hand-formatted documentation.
+*.md
+
+# Existing backend code predates Prettier. Reformatting it is a separate change.
+apps/api/src/
+apps/api/test/*.ts
+
+pnpm-lock.yaml
+package-lock.json
+dist/
+.turbo/

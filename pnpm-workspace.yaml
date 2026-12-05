@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Fail installation on an unsupported Node version instead of warning.
+engineStrict: true
+
+# Dependency install scripts do not run unless listed here.
+allowBuilds:
+  esbuild: true
