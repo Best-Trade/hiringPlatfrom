@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فترة التجربة وقرار التثبيت</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1200px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<div style="display:flex;flex-wrap:wrap;min-height:1200px">
+<nav style="flex:1 1 220px;max-width:240px;background:#0F3D3A;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px" aria-label="قائمة صاحب العمل">
+<a href="Main.html" style="font-size:21px;font-weight:700;color:#fff;padding:0 10px 18px">[اسم الموقع]</a>
+<a href="V2Dashboard.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الرئيسية</a>
+<a href="V2PostJob.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">نشر وظيفة</a>
+<a href="V2Shortlist.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">القايمة المختصرة</a>
+<a href="H90Employees.html" style="padding:11px 12px;border-radius:10px;background:#1B5A55;color:#fff;font-weight:600">الموظفين الجداد <span style="font-size:11px;padding:1px 6px;border-radius:6px;background:#F59E0B;color:#16181D;margin-right:4px">جديد</span></a>
+<a href="INTracker.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">التدريب المدفوع</a>
+<a href="TalentPool.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">بنك المواهب</a>
+<a href="Settings.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الإعدادات</a>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:18px">
+<div><a href="H90Employees.html" style="font-size:14px">→ الموظفين الجداد</a><h1 style="margin:6px 0 0;font-size:26px">فترة تجربة [موظف 4] · محاسب</h1><div style="color:#4A4F57;font-size:14px">يوم 88 من 90 · المدير المباشر: [المدير] · اتعيّن من المنصة</div></div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+<template data-sc-for list="{{reviews}}" as="r" hint-placeholder-count="3">
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong>تقييم يوم {{r.day}}</strong><span style="{{r.badge}}">{{r.v}}</span></div>
+<div style="font-size:14px;line-height:1.7;color:#33373D">{{r.note}}</div>
+<div style="font-size:12px;color:#6B7078">{{r.meta}}</div>
+</div>
+</template>
+</div>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px">الأهداف المتفق عليها في العرض</h2>
+<div style="font-size:14px;line-height:1.8">[قفل الحسابات الشهرية قبل يوم 5] · [تسوية حسابات الموردين]</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:14px"><span>اتحققت؟</span>
+<template data-sc-for list="{{targets}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.pick}}" style="{{t.style}}">{{t.n}}</button></template>
+</div>
+</section>
+
+<section style="background:#fff;border:2px solid #0F766E;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-size:18px">القرار النهائي</h2><span style="font-size:13px;color:#7A4A06;background:#FFF1DB;padding:4px 10px;border-radius:8px">لازم قبل آخر يوم في التجربة: [التاريخ]</span></div>
+<div style="font-size:13px;color:#4A4F57;line-height:1.7">قانون العمل 14 لسنة 2025: التجربة 3 شهور بحد أقصى ومرة واحدة بس عند نفس صاحب العمل، فمفيش «تمديد». لو محتاج وقت أكتر، القرار لازم يتاخد قبل ما المدة تخلص.</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<template data-sc-for list="{{opts}}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{o.pick}}" style="{{o.style}}">{{o.n}}</button></template>
+</div>
+<template data-sc-if value="{{isEnd}}" hint-placeholder-val="{{false}}">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">السبب (إجباري)<select style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>الأداء</option><option>الالتزام بالمواعيد</option><option>عدم توافق مع الفريق</option><option>الموظف اختار يمشي</option><option>سبب تاني</option></select></label>
+</template>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">ملاحظة (اختياري)<textarea rows="2" style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px"></textarea></label>
+<div style="background:#F7F7F5;border-radius:10px;padding:10px 12px;font-size:13px;color:#4A4F57;line-height:1.7">القرار ده بيملا تقييم الـ 90 يوم أوتوماتيك. التقييمات للقياس الداخلي بس، ومابتظهرش لأي شركة تانية ومابتأثرش على ترتيب الموظف في وظايف تانية.</div>
+<button type="button" style="font:inherit;font-weight:700;padding:12px 20px;border:0;border-radius:10px;background:#0F766E;color:#fff;align-self:flex-start">سجّل القرار</button>
+</section>
+</main>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const B = (bg, fg) => 'padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;background:' + bg + ';color:' + fg;
+const d = this.state.d ?? 'confirm';
+const tg = this.state.t ?? 'yes';
+const on = 'font:inherit;font-size:14px;padding:10px 16px;border-radius:10px;border:0;background:#16181D;color:#fff;cursor:pointer';
+const off = 'font:inherit;font-size:14px;padding:10px 16px;border-radius:10px;border:1px solid #D3D5D0;background:#fff;cursor:pointer';
+return {
+reviews: [
+{ day:'30', v:'ماشي كويس', badge:B('#E6F4EA','#14532D'), note:'اتعلم النظام بسرعة، ومحتاج يتعرف على الموردين.', meta:'[المدير] · اتسجّل في معاده' },
+{ day:'60', v:'جزئيًا', badge:B('#FFF1DB','#7A4A06'), note:'قفل الشهر اتأخر يومين، اتكلمنا وفيه تحسن.', meta:'[المدير] · اتأخر 3 أيام' },
+{ day:'90', v:'ماشي كويس', badge:B('#E6F4EA','#14532D'), note:'قفل الشهر في معاده، وتسوية الموردين خلصت.', meta:'[المدير] · النهارده' }
+],
+targets: [['yes','أيوه'],['partly','جزئيًا'],['no','لأ']].map(([id, n]) => ({ n, style: id === tg ? on : off, pick: () => this.setState({ t: id }) })),
+opts: [['confirm','تثبيت'],['end','إنهاء خلال التجربة']].map(([id, n]) => ({ n, style: id === d ? on : off, pick: () => this.setState({ d: id }) })),
+isEnd: d === 'end'
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

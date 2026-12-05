@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>النسخة 2 — القايمة المختصرة بالدليل</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1000px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+<a href="V2Dashboard.html" style="font-size:21px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<span style="color:#4A4F57">مسؤول مبيعات — معرض › القايمة المختصرة</span>
+</div>
+</header>
+
+<div style="max-width:1240px;margin:0 auto;padding:22px 24px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+<main style="flex:1 1 320px;max-width:380px;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:14px;color:#4A4F57">5 من 20 — مترتبين بالدليل</div>
+<template data-sc-for list="{{list}}" as="c" hint-placeholder-count="5">
+<button type="button" onClick="{{c.pick}}" style="{{c.style}}">
+<span style="flex:1;text-align:right"><strong>{{c.name}}</strong><br><span style="font-size:13px;color:#4A4F57">{{c.line}}</span></span>
+<span style="font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;background:{{c.mbg}};color:{{c.mfg}}">{{c.mustTxt}}</span>
+</button>
+</template>
+</main>
+
+<section style="flex:999 1 560px;min-width:0;background:#fff;border:1px solid #E3E4E0;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+<div><h1 style="margin:0;font-size:22px">{{sel.name}}</h1><div style="font-size:14px;color:#4A4F57">{{sel.line}}</div></div>
+<div style="display:flex;flex-direction:column;gap:4px;min-width:180px">
+<div style="display:flex;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:600;margin-bottom:4px"><span style="padding:3px 8px;border-radius:6px;background:#E6F4EA;color:#14532D">تطابق {{sel.match}}</span><span style="padding:3px 8px;border-radius:6px;background:#F1F2EF">ثقة الدليل: {{sel.conf}}</span></div>
+<span style="font-size:12px;color:#4A4F57">اكتمال البيانات {{sel.complete}} (الحد الأدنى 60%)</span>
+<div style="height:6px;border-radius:3px;background:#E3E4E0"><div style="height:6px;border-radius:3px;background:#0F766E;width:{{sel.complete}}"></div></div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:0;border:1px solid #E3E4E0;border-radius:12px;overflow:hidden">
+<div style="display:grid;grid-template-columns:2fr 1fr 2fr;gap:10px;padding:10px 14px;background:#F7F7F5;font-size:13px;font-weight:600;color:#4A4F57"><span>الشرط</span><span>النتيجة</span><span>الدليل ومصدره</span></div>
+<template data-sc-for list="{{sel.checks}}" as="k" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:2fr 1fr 2fr;gap:10px;padding:12px 14px;border-top:1px solid #EDEEEB;font-size:14px;align-items:center">
+<span>{{k.req}} <span style="font-size:11px;color:#6B7078">{{k.kind}}</span></span>
+<span style="font-weight:600;color:{{k.color}}">{{k.res}}</span>
+<span style="color:#33373D">{{k.ev}} <span style="font-size:12px;padding:2px 6px;border-radius:4px;background:#F1F2EF;color:#4A4F57">{{k.src}}</span></span>
+</div>
+</template>
+</div>
+<div style="font-size:13px;color:#4A4F57;background:#FFF6E8;border-radius:10px;padding:10px 12px">«غير متأكد» مش معناها إنه ضعيف — معناها إن المعلومة مش موجودة. اسأله في المقابلة.</div>
+
+<div style="display:flex;gap:12px;align-items:center;padding:12px;border:1px solid #E3E4E0;border-radius:12px">
+<button type="button" aria-label="اسمع إجابته" style="width:40px;height:40px;flex:none;border-radius:50%;border:0;background:#0F766E;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 5l12 7-12 7z"></path></svg></button>
+<div style="flex:1;font-size:14px"><div style="font-size:12px;color:#4A4F57">من المقابلة الصوتية — سؤال الاعتراضات</div>{{sel.quote}}</div>
+</div>
+
+<div style="border-top:1px solid #EDEEEB;padding-top:14px;display:flex;flex-direction:column;gap:10px">
+<strong>حدد مقابلة</strong>
+<div style="display:flex;flex-wrap:wrap;gap:8px;font-size:14px">
+<button type="button" style="font:inherit;font-size:14px;padding:9px 14px;border-radius:10px;border:2px solid #0F766E;background:#ECF6F4">الأحد 11 ص</button>
+<button type="button" style="font:inherit;font-size:14px;padding:9px 14px;border-radius:10px;border:1px solid #D3D5D0;background:#fff">الأحد 1 م</button>
+<button type="button" style="font:inherit;font-size:14px;padding:9px 14px;border-radius:10px;border:1px solid #D3D5D0;background:#fff">الاتنين 12 م</button>
+</div>
+<div style="font-size:13px;color:#4A4F57;line-height:1.7">المرشح يختار ميعاد ويأكد على تليجرام · تذكير قبلها بيوم وبساعتين · لو ماأكدش، نقترح عليك المرشح اللي بعده.</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<button type="button" style="font:inherit;font-weight:600;padding:11px 18px;border:0;border-radius:10px;background:#0F766E;color:#fff">ابعت الدعوة</button>
+<button type="button" style="font:inherit;padding:11px 18px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">احفظ لوظيفة تانية</button>
+<button type="button" style="font:inherit;padding:11px 18px;border:1px solid #F0C2BD;border-radius:10px;background:#fff;color:#B42318">مش مناسب — ابعت رد</button>
+</div>
+</div>
+</section>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const ok = '#14532D', no = '#B42318', q = '#92400E';
+const P = [
+{ name:'[مرشح 1]', line:'مبيعات 3 سنين · قدّم بـ CV', must:'2/2 أساسي', match:'90%', conf:'عالية', complete:'90%', quote:'«العميل لما يقول غالي، بوريله الفرق في الخامة قدامه…»', checks:[
+{req:'خبرة مبيعات سنة', kind:'أساسي', res:'متحقق', color:ok, ev:'3 سنين في معرض سيراميك', src:'CV'},
+{req:'القاهرة أو الجيزة', kind:'أساسي', res:'متحقق', color:ok, ev:'ساكن في فيصل', src:'قاله بنفسه'},
+{req:'خبرة ديكور', kind:'تفضيلي', res:'متحقق', color:ok, ev:'بيع سيراميك وأدوات صحية', src:'المقابلة الصوتية'},
+{req:'التعامل مع الاعتراضات', kind:'تفضيلي', res:'قوي', color:ok, ev:'جاوب بمثال حقيقي', src:'المهمة العملية'},
+{req:'عنده عملاء', kind:'تفضيلي', res:'غير متأكد', color:q, ev:'ماتكلمش عنها', src:'—'} ]},
+{ name:'[مرشح 2]', line:'خدمة عملاء 4 سنين · قدّم بصوت', must:'2/2 أساسي', match:'82%', conf:'متوسطة', complete:'70%', quote:'«بسمع الزبون للآخر قبل ما أرد…»', checks:[
+{req:'خبرة مبيعات سنة', kind:'أساسي', res:'متحقق', color:ok, ev:'سنة ونص مبيعات تليفونية', src:'المقابلة الصوتية'},
+{req:'القاهرة أو الجيزة', kind:'أساسي', res:'متحقق', color:ok, ev:'مدينة نصر', src:'قاله بنفسه'},
+{req:'خبرة ديكور', kind:'تفضيلي', res:'مش موجود', color:no, ev:'مفيش خبرة في المجال', src:'المقابلة الصوتية'},
+{req:'التعامل مع الاعتراضات', kind:'تفضيلي', res:'جيد', color:ok, ev:'هادي وصبور', src:'المقابلة الصوتية'},
+{req:'عنده عملاء', kind:'تفضيلي', res:'غير متأكد', color:q, ev:'—', src:'—'} ]},
+{ name:'[مرشح 3]', line:'مبيعات 8 شهور · قدّم بـ CV', must:'1/2 أساسي', match:'71%', conf:'متوسطة', complete:'60%', quote:'«بحب الشغل الميداني وبتعلم بسرعة…»', checks:[
+{req:'خبرة مبيعات سنة', kind:'أساسي', res:'ناقص', color:no, ev:'8 شهور بس', src:'CV'},
+{req:'القاهرة أو الجيزة', kind:'أساسي', res:'متحقق', color:ok, ev:'الهرم', src:'CV'},
+{req:'خبرة ديكور', kind:'تفضيلي', res:'غير متأكد', color:q, ev:'—', src:'—'},
+{req:'التعامل مع الاعتراضات', kind:'تفضيلي', res:'قوي', color:ok, ev:'أحسن مهمة عملية', src:'المهمة العملية'},
+{req:'عنده عملاء', kind:'تفضيلي', res:'مش موجود', color:no, ev:'—', src:'قاله بنفسه'} ]}
+];
+const i = this.state.i ?? 0;
+const base = 'font:inherit;display:flex;gap:10px;align-items:center;padding:14px;border-radius:14px;background:#fff;cursor:pointer;color:#16181D;';
+return {
+list: P.map((p, k) => {
+const full = p.must.startsWith('2/2');
+return { name:p.name, line:p.line, mustTxt:p.must, mbg: full ? '#E6F4EA' : '#FFF1DB', mfg: full ? '#14532D' : '#7A4A06', style: base + (k === i ? 'border:2px solid #0F766E' : 'border:1px solid #E3E4E0'), pick: () => this.setState({ i: k }) };
+}),
+sel: P[i]
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

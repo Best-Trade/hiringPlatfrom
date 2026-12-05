@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طلباتي ودعواتي</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1200px;background:#F7F7F5;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:1200px;margin:0 auto;padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:20px">
+<a href="Home.html" style="font-size:22px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<nav style="display:flex;flex-wrap:wrap;gap:18px;font-size:15px">
+<a href="Jobs.html" style="color:#16181D">الوظائف</a>
+<a href="MyApplications.html" style="font-weight:600">طلباتي</a>
+<a href="Profile.html" style="color:#16181D">بروفايلي</a>
+</nav>
+</div>
+</header>
+
+<div style="max-width:1000px;margin:0 auto;padding:28px 24px;display:flex;flex-direction:column;gap:20px">
+<h1 style="margin:0;font-size:26px">طلباتي</h1>
+
+<section style="background:#E7F0FB;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<strong style="font-size:17px;color:#1E3A8A">شركتين دعوك تقدّم</strong>
+<template data-sc-for list="{{invites}}" as="i" hint-placeholder-count="2">
+<div style="background:#fff;border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+<div style="flex:1 1 240px"><div style="font-weight:600">{{i.title}}</div><div style="font-size:14px;color:#4A4F57">{{i.co}} · {{i.why}}</div></div>
+<a href="JobDetails.html" style="padding:9px 16px;border-radius:10px;background:#0F766E;color:#fff;font-weight:600;font-size:14px">قدّم</a>
+<button type="button" style="font:inherit;font-size:14px;padding:9px 14px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">مش مهتم</button>
+</div>
+</template>
+</section>
+
+<div style="display:flex;gap:6px;flex-wrap:wrap;font-size:14px">
+<button type="button" style="font:inherit;padding:8px 16px;border-radius:20px;border:0;background:#16181D;color:#fff">الكل (6)</button>
+<button type="button" style="font:inherit;padding:8px 16px;border-radius:20px;border:1px solid #D3D5D0;background:#fff">شغّالة (4)</button>
+<button type="button" style="font:inherit;padding:8px 16px;border-radius:20px;border:1px solid #D3D5D0;background:#fff">منتهية (2)</button>
+<button type="button" style="font:inherit;padding:8px 16px;border-radius:20px;border:1px solid #D3D5D0;background:#fff">محفوظة (3)</button>
+</div>
+
+<template data-sc-for list="{{apps}}" as="a" hint-placeholder-count="4">
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between">
+<div><a href="JobDetails.html" style="font-weight:600;font-size:17px;color:#16181D">{{a.title}}</a><div style="font-size:14px;color:#4A4F57">{{a.co}} · قدّمت {{a.ago}}</div></div>
+<span style="{{a.badge}}">{{a.status}}</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+<template data-sc-for list="{{a.steps}}" as="s" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><div style="{{s.bar}}"></div><span style="{{s.txt}}">{{s.name}}</span></div>
+</template>
+</div>
+<div style="font-size:14px;color:#33373D">{{a.note}}</div>
+</div>
+</template>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const names = ['اتبعت', 'اتشاف', 'مقابلة', 'عرض'];
+const steps = (n) => names.map((name, i) => ({
+name,
+bar: 'height:6px;border-radius:3px;background:' + (i < n ? '#0F766E' : '#E3E4E0'),
+txt: i < n ? 'color:#16181D;font-weight:600' : 'color:#6B7078'
+}));
+const b = (bg, fg) => 'padding:5px 12px;border-radius:20px;font-size:13px;font-weight:600;background:' + bg + ';color:' + fg;
+return {
+invites: [
+{ title:'أخصائي علاقات عامة', co:'[شركة]', why:'بروفايلك مطابق 88%' },
+{ title:'منسق فعاليات', co:'[شركة]', why:'قدّمت على وظيفة شبهها قبل كده' }
+],
+apps: [
+{ title:'مسؤول علاقات عامة', co:'[شركة]', ago:'من 4 أيام', status:'مقابلة', badge:b('#E6F4EA','#14532D'), steps:steps(3), note:'المقابلة يوم [التاريخ] الساعة [الوقت] — في المكتب، مدينة نصر.' },
+{ title:'أخصائي إعلام', co:'[شركة]', ago:'من أسبوع', status:'اتشاف', badge:b('#E7F0FB','#1E3A8A'), steps:steps(2), note:'الشركة شافت طلبك من يومين.' },
+{ title:'كاتب محتوى', co:'[شركة]', ago:'من يومين', status:'اتبعت', badge:b('#F1F2EF','#33373D'), steps:steps(1), note:'لسه الشركة ماشافتش الطلب.' },
+{ title:'منسق تسويق', co:'[شركة]', ago:'من 3 أسابيع', status:'اتقفلت', badge:b('#FBEBEB','#8A1C1C'), steps:steps(2), note:'الشركة اختارت مرشح تاني — بروفايلك اتحفظ عندهم لوظايف جاية.' }
+]
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

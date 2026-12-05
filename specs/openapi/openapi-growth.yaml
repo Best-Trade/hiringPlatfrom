@@ -1,0 +1,432 @@
+openapi: 3.1.0
+info:
+  title: منصة التوظيف بالدليل — API (النمو والثقة)
+  version: 0.7.0
+  description: |
+    مكمّل لـ openapi.yaml. بيغطي: الاشتراكات، حصة التقديم الأسبوعية، قوايم القطاع (مسميات/مهارات)،
+    إحصائيات القطاع، توثيق الشركات، والإبلاغ. المرجع: 004_growth_trust.sql و TRUST-SAFETY-SPEC.md.
+    كل القواعد العامة في openapi.yaml سارية (الدور من التوكن، company_id مابيجيش من الـ body، RFC 9457 للأخطاء).
+
+    **تصحيح لـ openapi.yaml:** `verifyCompany` (`/admin/companies/{id}/verification`) بيقبل verified/rejected بس.
+    التنفيذ الجديد هو `decideCompanyVerification` تحت: بيضيف needs_correction، وبيرفض verified من غير مكالمة ناجحة.
+
+    ## خريطة الأخطاء (الكود الثابت `code` ← حالة HTTP)
+    | code | HTTP | معناه |
+    |---|---|---|
+    | weekly_application_limit_reached | 429 | المرشح خلّص حصة الأسبوع (الرد فيه resets_at) |
+    | job_not_open | 410 | الوظيفة مش منشورة دلوقتي (اتقفلت/اتخفت/الشركة منتهية الاشتراك) |
+    | subscription_inactive | 402 | اشتراك الشركة منتهي (نشر أو مقابلة أو عرض جديد) |
+    | plan_open_jobs_limit / plan_team_limit | 409 | حد الباقة |
+    | company_not_verified | 403 | الشركة مش موثّقة |
+    | job_title_required / job_title_category_mismatch | 400 | المسمى الوظيفي ناقص أو من قطاع تاني |
+    | documents_incomplete / verification_not_requestable | 409 | حالة التوثيق مش بتسمح |
+    | phone_call_required / reason_required | 409 / 400 | قرار توثيق ناقص |
+    | not_authenticated | 401 | الإبلاغ للمرشح الموثّق بالموبايل بس |
+    | duplicate_report | 409 | نفس البلاغ اتبعت قبل كده |
+    | event_not_found / candidate_not_found / job_not_found | 404 | مش موجود **أو مش من حقك** (نفس الرد عمدًا) |
+    | response_window_closed / already_decided | 409 | |
+    | otp_invalid / otp_expired | 401 | الكود غلط / انتهى (صلاحيته 5 دقايق) |
+    | otp_locked | 429 | 3 محاولات غلط: قفل 10 دقايق، ومفيش كود جديد قبل ما يخلص |
+    | too_many_requests | 429 | حد طلب الكود: 3 لكل رقم كل 10 دقايق، 10 لكل IP في الساعة |
+    | invalid_refresh | 401 | جلسة منتهية أو ملغية |
+    | forbidden | 403 | مالكش صلاحية |
+servers:
+  - url: https://api.example.com/v1
+tags:
+  - name: auth
+  - name: subscription
+  - name: catalog
+  - name: trust
+  - name: verification
+  - name: admin
+security:
+  - bearer: []
+
+paths:
+  # ------------------------------------------------------------ تسجيل الدخول (005_otp_sessions.sql)
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshSession
+      summary: تجديد الجلسة. التوكن القديم بيبطل. استخدامه تاني = الجلسة كلها بتتلغي (سرقة محتملة)
+      security: []
+      x-roles: [anonymous]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: './openapi.yaml#/components/schemas/TokenPair' } } } }
+        '401': { description: invalid_refresh }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: خروج (بيبطّل الجلسة كلها). نفس الرد حتى لو التوكن مجهول
+      security: []
+      x-roles: [anonymous]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } } } }
+      responses: { '204': { description: تم } }
+
+  # ------------------------------------------------------------ الاشتراكات
+  /employer/subscription:
+    get:
+      tags: [subscription]
+      operationId: getMySubscription
+      summary: اشتراك الشركة والحالة الفعلية والباقة وحدودها
+      x-roles: [company_owner]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } }
+        '403': { $ref: './openapi.yaml#/components/responses/Forbidden' }
+  /employer/subscription/cancel:
+    post:
+      tags: [subscription]
+      operationId: cancelMySubscription
+      summary: إلغاء التجديد (الاشتراك بيفضل شغال لحد آخر الفترة)
+      x-roles: [company_owner]
+      responses:
+        '204': { description: تم }
+        '403': { $ref: './openapi.yaml#/components/responses/Forbidden' }
+  /plans:
+    get:
+      tags: [subscription]
+      operationId: listPlans
+      summary: الباقات المتاحة
+      security: []
+      x-roles: [anonymous, candidate, company_owner]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Plan' } } } } }
+  /webhooks/payments/{provider}:
+    post:
+      tags: [subscription]
+      operationId: paymentWebhook
+      summary: تأكيد دفع من بوابة الدفع
+      description: |
+        بيتحقق من التوقيع (providerSignature)، وبينده activate_subscription بـ actor_kind=system.
+        نفس (provider, provider_ref) مرتين = مفيش تمديد تاني (idempotent). **المبلغ والباقة بيتأكدوا من رد البوابة مش من الطلب.**
+      security: [ { providerSignature: [] } ]
+      x-roles: [system]
+      parameters: [ { name: provider, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses: { '200': { description: OK }, '401': { $ref: './openapi.yaml#/components/responses/Unauthorized' } }
+  /admin/companies/{id}/subscription/trial:
+    post:
+      tags: [admin]
+      operationId: startCompanyTrial
+      summary: بدء/تمديد تجربة (60 يوم للشركاء المؤسسين)
+      x-roles: [admin, senior_admin]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { plan: { type: string, default: growth }, days: { type: integer, minimum: 1 }, founding_partner: { type: boolean, default: false } } } } }
+      responses: { '204': { description: تم } }
+  /admin/companies/{id}/subscription/payments:
+    post:
+      tags: [admin]
+      operationId: recordManualPayment
+      summary: تسجيل دفع يدوي (فوري/محفظة) بعد التأكد
+      x-roles: [admin, senior_admin]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [plan, amount_egp, provider_ref], properties: { plan: { type: string }, amount_egp: { type: number, minimum: 0 }, provider_ref: { type: string }, days: { type: integer, default: 30 } } } } }
+      responses: { '200': { description: OK } }
+
+  # ------------------------------------------------------------ قوايم القطاع
+  /catalog/{category}/job-titles:
+    get:
+      tags: [catalog]
+      operationId: listJobTitles
+      summary: المسميات المعتمدة لقطاع (+ «غير ذلك»)
+      security: []
+      x-roles: [anonymous, candidate, company_owner, recruiter]
+      parameters: [ { name: category, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CatalogItem' } } } } } }
+  /catalog/{category}/skills:
+    get:
+      tags: [catalog]
+      operationId: listSkills
+      summary: المهارات المعتمدة لقطاع
+      security: []
+      x-roles: [anonymous, candidate, company_owner, recruiter]
+      parameters: [ { name: category, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CatalogItem' } } } } } }
+  /admin/catalog/{kind}/{id}/approval:
+    put:
+      tags: [admin]
+      operationId: setCatalogApproval
+      summary: اعتماد/سحب اعتماد مسمى أو مهارة بعد مراجعة خبير المجال
+      x-roles: [admin, senior_admin]
+      parameters:
+        - { name: kind, in: path, required: true, schema: { type: string, enum: [job_title, skill] } }
+        - { $ref: './openapi.yaml#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [approved], properties: { approved: { type: boolean } } } } }
+      responses: { '204': { description: تم }, '404': { $ref: './openapi.yaml#/components/responses/NotFound' } }
+  /sectors/{category}/stats:
+    get:
+      tags: [catalog]
+      operationId: getSectorStats
+      summary: إحصائيات القطاع (مرتب 10%–90% وأكتر المهارات طلبًا)
+      description: |
+        بتظهر بس لو في 10 وظايف معلنة المرتب على الأقل في آخر 90 يوم، وإلا `salary: null` والواجهة تقول «لسه مفيش بيانات كفاية».
+        المرتب الثابت بس (الصافي والإجمالي منفصلين). أبدًا مابيطلعش بيانات شركة بعينها.
+      security: []
+      x-roles: [anonymous, candidate]
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: string } }
+        - { name: basis, in: query, schema: { type: string, enum: [net, gross], default: net } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  salary: { oneOf: [ { type: 'null' }, { type: object, properties: { jobs_count: { type: integer }, p10: { type: number }, p90: { type: number }, includes_commission: { type: boolean } } } ] }
+                  top_skills: { type: array, items: { type: object, properties: { skill_id: { type: string, format: uuid }, name_ar: { type: string }, jobs_count: { type: integer } } } }
+
+  # ------------------------------------------------------------ حصة التقديم
+  /me/application-quota:
+    get:
+      tags: [trust]
+      operationId: getMyApplicationQuota
+      summary: كام تقديم استخدمت الأسبوع ده ومتى بيتجدد (السبت 00:00 بتوقيت القاهرة)
+      x-roles: [candidate]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { used: { type: integer }, weekly_limit: { type: integer }, resets_at: { type: string, format: date-time } } } } } }
+  /me/preferred-categories:
+    put:
+      tags: [trust]
+      operationId: setPreferredCategories
+      summary: مجالاتي الأساسية (حتى 2). تفضيل للعرض بس، مفيش قيد على التقديم
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [categories], properties: { categories: { type: array, maxItems: 2, items: { type: string } } } } } }
+      responses: { '204': { description: تم } }
+
+  # ------------------------------------------------------------ الإبلاغ
+  /public/jobs/{id}/reports:
+    post:
+      tags: [trust]
+      operationId: reportJob
+      summary: إبلاغ عن وظيفة (مرشح موثّق بالموبايل بس)
+      description: |
+        بعد 3 مرشحين مختلفين بسبب من (money_request, sensitive_data_request, fake_job) الوظيفة بتتخفى مؤقتًا
+        وبيتفتح حدث للمراجعة (24 ساعة) وبتتبلّغ الشركة. الطلبات الجارية ماتتأثرش.
+      x-roles: [candidate]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReportRequest' } } }
+      responses:
+        '201': { description: اتسجّل, content: { application/json: { schema: { type: object, properties: { id: { type: string, format: uuid } } } } } }
+        '401': { $ref: './openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: './openapi.yaml#/components/responses/NotFound' }
+        '409': { description: duplicate_report, content: { application/problem+json: { schema: { $ref: './openapi.yaml#/components/schemas/Error' } } } }
+  /public/companies/{id}/reports:
+    post:
+      tags: [trust]
+      operationId: reportCompany
+      summary: إبلاغ عن شركة (أولوية مراجعة، من غير إخفاء تلقائي)
+      x-roles: [candidate]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReportRequest' } } }
+      responses: { '201': { description: اتسجّل }, '401': { $ref: './openapi.yaml#/components/responses/Unauthorized' }, '409': { description: duplicate_report } }
+  /employer/candidates/{id}/reports:
+    post:
+      tags: [trust]
+      operationId: reportCandidate
+      summary: شركة بتبلّغ عن مرشح اتعاملت معاه (مراجعة أدمن بس، مفيش أي إجراء تلقائي)
+      x-roles: [company_owner, recruiter]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason_code], properties: { reason_code: { type: string, enum: [fake_data, inappropriate_behavior, other] }, body: { type: string } } } } }
+      responses: { '201': { description: اتسجّل }, '404': { $ref: './openapi.yaml#/components/responses/NotFound' } }
+  /employer/job-hide-events:
+    get:
+      tags: [trust]
+      operationId: listMyJobHideEvents
+      summary: وظايف الشركة اللي اتخفت للمراجعة (مفيش أي بيانات عن المبلّغين)
+      x-roles: [company_owner, recruiter]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/JobHideEvent' } } } } } }
+  /employer/job-hide-events/{id}/response:
+    post:
+      tags: [trust]
+      operationId: respondToJobHide
+      summary: ردّ الشركة (خلال 3 أيام عمل، الجمعة والسبت إجازة)
+      x-roles: [company_owner, recruiter]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [response], properties: { response: { type: string, minLength: 10 } } } } }
+      responses: { '204': { description: تم }, '404': { $ref: './openapi.yaml#/components/responses/NotFound' }, '409': { description: response_window_closed / already_decided } }
+  /me/reports:
+    get:
+      tags: [trust]
+      operationId: listMyReports
+      summary: بلاغاتي ونتيجتها (من غير تفاصيل الشركة)
+      x-roles: [candidate]
+      responses: { '200': { description: OK } }
+  /admin/reports:
+    get:
+      tags: [admin]
+      operationId: listReports
+      summary: طابور البلاغات (الأولوية 1 الأول، والمتأخرة أكتر من 24 ساعة معلّمة)
+      x-roles: [admin, senior_admin]
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: priority, in: query, schema: { type: integer, enum: [1, 2] } }
+      responses: { '200': { description: OK } }
+  /admin/reports/{id}/decision:
+    post:
+      tags: [admin]
+      operationId: decideReport
+      x-roles: [admin, senior_admin]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [decision, resolution], properties: { decision: { type: string, enum: [upheld, dismissed] }, resolution: { type: string, minLength: 10 } } } } }
+      responses: { '204': { description: تم }, '409': { description: already_decided } }
+  /admin/job-hide-events/{id}/decision:
+    post:
+      tags: [admin]
+      operationId: decideJobHide
+      summary: إرجاع الوظيفة أو إبقاؤها مخفية، بسبب مكتوب (10 حروف على الأقل)
+      x-roles: [admin, senior_admin]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [decision, reason], properties: { decision: { type: string, enum: [restored, kept_hidden] }, reason: { type: string, minLength: 10 } } } } }
+      responses: { '204': { description: تم }, '409': { description: already_decided } }
+
+  # ------------------------------------------------------------ توثيق الشركات
+  /employer/verification/documents:
+    post:
+      tags: [verification]
+      operationId: uploadCompanyDocument
+      summary: رفع مستند توثيق (سجل تجاري / بطاقة ضريبية)
+      description: الملف في bucket مشفّر. الشركة مابتقراش storage_key، وبتشوف الحالة وسبب الرفض بس.
+      x-roles: [company_owner]
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { type: object, required: [doc_type, file], properties: { doc_type: { type: string, enum: [commercial_register, tax_card, other] }, file: { type: string, format: binary } } } } }
+      responses: { '201': { description: اتسجّل } }
+  /employer/verification:
+    get:
+      tags: [verification]
+      operationId: getMyVerification
+      x-roles: [company_owner]
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/VerificationState' } } } } }
+    post:
+      tags: [verification]
+      operationId: requestVerification
+      summary: طلب التوثيق (محتاج السجل التجاري والبطاقة الضريبية)
+      x-roles: [company_owner]
+      responses: { '204': { description: تم }, '409': { description: documents_incomplete / verification_not_requestable } }
+  /admin/companies/{id}/verification-calls:
+    post:
+      tags: [verification]
+      operationId: recordVerificationCall
+      summary: تسجيل مكالمة التوثيق (على الرقم الرسمي من السجل التجاري)
+      x-roles: [admin, senior_admin]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [result, phone_called], properties: { result: { type: string, enum: [passed, failed, no_answer] }, phone_called: { type: string }, note: { type: string } } } } }
+      responses: { '201': { description: اتسجّل } }
+  /admin/companies/{id}/verification-decision:
+    post:
+      tags: [verification]
+      operationId: decideCompanyVerification
+      summary: موثّقة / محتاجة تصحيح / مرفوضة. «موثّقة» محتاجة مكالمة ناجحة بعد آخر رفع مستندات
+      x-roles: [admin, senior_admin]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [verified, needs_correction, rejected] }
+                reason_code: { type: string, enum: [doc_expired, name_mismatch, phone_not_company, activity_not_suitable, docs_unclear, other], description: إجباري مع needs_correction و rejected }
+                note: { type: string, description: بتظهر للشركة }
+      responses: { '204': { description: تم }, '409': { description: phone_call_required / verification_not_pending } }
+  /admin/company-documents/{id}/open:
+    post:
+      tags: [verification]
+      operationId: openCompanyDocument
+      summary: فتح مستند شركة (بيتسجل في audit_log). بيرجع رابط مؤقت
+      x-roles: [admin, senior_admin]
+      parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { url: { type: string }, expires_in_seconds: { type: integer } } } } } } }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+    providerSignature: { type: apiKey, in: header, name: X-Signature }
+  schemas:
+    Plan:
+      type: object
+      properties:
+        code: { type: string }
+        name_ar: { type: string }
+        price_egp: { type: number }
+        max_open_jobs: { type: integer }
+        max_team_members: { type: integer }
+        monthly_applicants_limit: { type: integer }
+        monthly_sms_limit: { type: integer }
+        talent_pool_enabled: { type: boolean }
+        voice_interview_enabled: { type: boolean }
+        post_hire_enabled: { type: boolean }
+        export_enabled: { type: boolean }
+        support_level: { type: string }
+    Subscription:
+      type: object
+      properties:
+        plan: { $ref: '#/components/schemas/Plan' }
+        status: { type: string, enum: [trial, active, grace, lapsed, deleted], description: الحالة الفعلية بالوقت }
+        founding_partner: { type: boolean }
+        current_period_end: { type: string, format: date-time }
+        cancelled_at: { type: [string, 'null'], format: date-time }
+        payment_method: { type: [string, 'null'], enum: [card_auto, manual, null] }
+    CatalogItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name_ar: { type: string }
+        is_other: { type: boolean }
+    ReportRequest:
+      type: object
+      required: [reason_code]
+      properties:
+        reason_code: { type: string, enum: [money_request, sensitive_data_request, fake_job, discriminatory, misleading, other] }
+        body: { type: string }
+        evidence_key: { type: string, description: مفتاح ملف مرفوع (سكرين شوت) }
+    JobHideEvent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        job_id: { type: string, format: uuid }
+        reason_code: { type: string }
+        response_due_at: { type: string, format: date-time }
+        company_response: { type: [string, 'null'] }
+        decision: { type: [string, 'null'], enum: [restored, kept_hidden, null] }
+    VerificationState:
+      type: object
+      properties:
+        verification: { type: string, enum: [not_submitted, pending, verified, needs_correction, rejected] }
+        expires_at: { type: [string, 'null'], format: date-time }
+        documents:
+          type: array
+          items: { type: object, properties: { doc_type: { type: string }, status: { type: string }, reason_code: { type: [string, 'null'] }, note: { type: [string, 'null'] } } }

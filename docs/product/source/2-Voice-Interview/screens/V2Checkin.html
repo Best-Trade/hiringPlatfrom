@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>النسخة 2 — تقييم بعد 3 شهور</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1100px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:880px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+<a href="V2Dashboard.html" style="font-size:21px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<a href="V2Dashboard.html" style="font-size:14px;margin-right:auto">→ لوحة التحكم</a>
+</div>
+</header>
+
+<div style="max-width:880px;margin:0 auto;padding:28px 24px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font-size:14px;font-weight:700;color:#0F766E">تقييم بعد 3 شهور · دقيقة واحدة</div>
+<h1 style="margin:0;font-size:28px">[الموظف] — سكرتير تنفيذي، عامل إيه؟</h1>
+<p style="margin:0;color:#4A4F57;line-height:1.7">اتعيّن من المنصة من 3 شهور. ردك بيعلّم النظام إيه اللي بيتوقع النجاح في شركتك، وبيحسّن ترشيحاتك الجاية.</p>
+</div>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:18px">
+<fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+<legend style="font-weight:700;font-size:16px;margin-bottom:10px">لسه شغال معاكم؟</legend>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<label style="padding:10px 16px;border-radius:10px;border:2px solid #0F766E;background:#ECF6F4"><input type="radio" name="st" checked> أيوه</label>
+<label style="padding:10px 16px;border-radius:10px;border:1px solid #D3D5D0"><input type="radio" name="st"> مشي هو</label>
+<label style="padding:10px 16px;border-radius:10px;border:1px solid #D3D5D0"><input type="radio" name="st"> احنا مشّيناه</label>
+</div>
+</fieldset>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;font-size:14px">
+<fieldset style="border:1px solid #E3E4E0;border-radius:12px;margin:0;padding:12px;display:flex;flex-direction:column;gap:6px"><legend style="font-weight:700;padding:0 6px">اجتاز فترة التجربة؟</legend><label><input type="radio" name="pr"> أيوه</label><label><input type="radio" name="pr"> لأ</label><label><input type="radio" name="pr"> مفيش فترة تجربة</label></fieldset>
+<fieldset style="border:1px solid #E3E4E0;border-radius:12px;margin:0;padding:12px;display:flex;flex-direction:column;gap:6px"><legend style="font-weight:700;padding:0 6px">حقق الأهداف المتفق عليها؟</legend><label><input type="radio" name="tg"> أيوه</label><label><input type="radio" name="tg"> جزئيًا</label><label><input type="radio" name="tg"> لأ</label><label><input type="radio" name="tg"> ماكانش فيه أهداف محددة</label></fieldset>
+<label style="border:1px solid #E3E4E0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px"><strong>لو ساب: السبب (لو معروف)</strong><select style="font:inherit;padding:8px;border:1px solid #D3D5D0;border-radius:8px;background:#fff"><option>—</option><option>عرض أحسن</option><option>المواعيد/المكان</option><option>الأداء</option><option>ظروف شخصية</option><option>غير معروف</option></select></label>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<strong style="font-size:16px">تقييم وصفي <span style="font-weight:500;font-size:13px;color:#4A4F57">— اختياري</span></strong>
+<template data-sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+<span style="font-size:15px">{{r.k}}</span>
+<div style="display:flex;gap:6px" role="radiogroup" aria-label="{{r.k}}">
+<template data-sc-for list="{{r.opts}}" as="o" hint-placeholder-count="5"><button type="button" onClick="{{o.pick}}" style="{{o.style}}">{{o.n}}</button></template>
+</div>
+</div>
+</template>
+</div>
+
+<label style="display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:16px">لو هتوظّف حد زيه تاني، هتعمل إيه مختلف؟ <span style="font-weight:400;font-size:13px;color:#4A4F57">اختياري</span>
+<textarea rows="3" placeholder="مثلاً: كنت هركّز أكتر على الإنجليزي في المقابلة…" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></textarea></label>
+
+<div style="background:#F7F7F5;border-radius:12px;padding:14px;font-size:14px;line-height:1.7;color:#33373D">
+<strong>إيه اللي بيحصل بالتقييم ده؟</strong><br>
+• بيتربط بإجاباته في المقابلة الصوتية والمهمة، علشان نعرف إيه اللي كان بيتوقع نجاحه.<br>
+• للقياس الداخلي وتحسين معايير الوظيفة بس — مش بيظهر لأي شركة تانية ومش بيأثر على ترتيبه عندهم.<br>• الموظف يقدر يطلب شارة «اتعيّن واستمر 3 شهور» بموافقته، وله حق الاعتراض.
+</div>
+<button type="button" style="font:inherit;font-weight:700;font-size:16px;padding:13px;border:0;border-radius:12px;background:#0F766E;color:#fff">ابعت التقييم</button>
+</section>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const keys = ['جودة الشغل', 'الالتزام بالمواعيد', 'التعامل مع الفريق', 'هل كنت هتعيّنه تاني؟'];
+const sel = this.state.sel ?? { 0: 4, 1: 5, 2: 4, 3: 5 };
+const on = 'font:inherit;width:44px;height:44px;border-radius:10px;border:2px solid #0F766E;background:#0F766E;color:#fff;font-weight:700;cursor:pointer';
+const off = 'font:inherit;width:44px;height:44px;border-radius:10px;border:1px solid #D3D5D0;background:#fff;color:#16181D;cursor:pointer';
+return { rows: keys.map((k, r) => ({ k, opts: [1,2,3,4,5].map((n) => ({ n, style: sel[r] === n ? on : off, pick: () => this.setState({ sel: { ...sel, [r]: n } }) })) })) };
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

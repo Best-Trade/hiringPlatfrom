@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متابعة المتدربين</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1200px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<div style="display:flex;flex-wrap:wrap;min-height:1200px">
+<nav style="flex:1 1 220px;max-width:240px;background:#0F3D3A;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px" aria-label="قائمة صاحب العمل">
+<a href="Main.html" style="font-size:21px;font-weight:700;color:#fff;padding:0 10px 18px">[اسم الموقع]</a>
+<a href="V2Dashboard.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الرئيسية</a>
+<a href="V2PostJob.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">نشر وظيفة</a>
+<a href="V2Shortlist.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">القايمة المختصرة</a>
+<a href="H90Employees.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الموظفين الجداد <span style="font-size:11px;padding:1px 6px;border-radius:6px;background:#F59E0B;color:#16181D;margin-right:4px">جديد</span></a>
+<a href="INTracker.html" style="padding:11px 12px;border-radius:10px;background:#1B5A55;color:#fff;font-weight:600">التدريب المدفوع</a>
+<a href="TalentPool.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">بنك المواهب</a>
+<a href="Settings.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الإعدادات</a>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">
+<div><div style="font-size:13px;font-weight:700;color:#0F766E">دفعة صناع المحتوى بالـ AI · أسبوع 4 من 8</div><h1 style="margin:4px 0 0;font-size:26px">التدريب المدفوع</h1></div>
+<a href="INSetup.html" style="font-size:14px;padding:10px 16px;border:1px solid #D3D5D0;border-radius:10px;background:#fff;color:#16181D">+ تدريب جديد</a>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<template data-sc-for list="{{interns}}" as="n" hint-placeholder-count="2">
+<button type="button" onClick="{{n.pick}}" style="{{n.style}}"><strong>{{n.name}}</strong><span style="font-size:12px">{{n.sub}}</span></button>
+</template>
+</div>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between">
+<div style="display:flex;gap:12px;align-items:center"><span style="width:44px;height:44px;border-radius:50%;background:#ECF6F4;color:#0F766E;display:flex;align-items:center;justify-content:center;font-weight:700">{{cur.ini}}</span><div><strong style="font-size:18px">{{cur.name}}</strong><div style="font-size:13px;color:#4A4F57">المدرب: [مدير المحتوى] · {{cur.dates}}</div></div></div>
+<div style="flex:0 1 320px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#4A4F57">أسبوع 4 من 8</span><div style="height:8px;border-radius:4px;background:#EDEEEB"><div style="height:8px;border-radius:4px;background:#0F766E;width:50%"></div></div></div>
+</section>
+
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<template data-sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button type="button" onClick="{{t.pick}}" style="{{t.style}}">{{t.name}}</button>
+</template>
+</div>
+
+<template data-sc-if value="{{isPlan}}" hint-placeholder-val="{{true}}">
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;overflow:hidden">
+<template data-sc-for list="{{plan}}" as="p" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:110px 1.2fr 1.6fr 130px;gap:12px;align-items:center;padding:14px 18px;border-top:1px solid #EDEEEB;font-size:14px">
+<span style="font-weight:600;color:#0F766E">{{p.w}}</span><strong>{{p.t}}</strong><span style="color:#4A4F57">{{p.del}}</span><span style="{{p.badge}}">{{p.s}}</span>
+</div>
+</template>
+<div style="padding:14px 18px;background:#F7F7F5;font-size:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+<span>تسليم جديد: <strong>Content Calendar — شهر</strong> · تدريبي</span>
+<span style="display:flex;gap:8px"><button type="button" style="font:inherit;font-size:13px;padding:7px 12px;border:0;border-radius:8px;background:#0F766E;color:#fff">اقبل + ملاحظة</button><button type="button" style="font:inherit;font-size:13px;padding:7px 12px;border:1px solid #D3D5D0;border-radius:8px;background:#fff">محتاج تعديل</button></span>
+</div>
+<label style="display:flex;gap:8px;align-items:center;padding:12px 18px;font-size:13px;border-top:1px solid #EDEEEB"><input type="checkbox"> نسمح إنه يظهر في بورتفوليو المتدرب</label>
+</section>
+</template>
+
+<template data-sc-if value="{{isReviews}}" hint-placeholder-val="{{false}}">
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+<template data-sc-for list="{{reviews}}" as="r" hint-placeholder-count="4">
+<div style="border:1px solid #EDEEEB;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between"><strong>أسبوع {{r.w}}</strong><span style="{{r.badge}}">{{r.v}}</span></div>
+<span style="font-size:13px;color:#4A4F57;line-height:1.7">{{r.note}}</span>
+</div>
+</template>
+</section>
+</template>
+
+<template data-sc-if value="{{isStipend}}" hint-placeholder-val="{{false}}">
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;overflow:hidden">
+<template data-sc-for list="{{stipends}}" as="s" hint-placeholder-count="2">
+<div style="display:grid;grid-template-columns:1fr 1fr 1.4fr 160px;gap:12px;align-items:center;padding:14px 18px;border-top:1px solid #EDEEEB;font-size:14px">
+<strong>{{s.p}}</strong><span>{{s.amount}} · {{s.due}}</span><span style="{{s.badge}}">{{s.st}}</span>
+<button type="button" style="{{s.btnStyle}}">{{s.btn}}</button>
+</div>
+</template>
+<div style="padding:12px 18px;font-size:13px;color:#4A4F57;background:#F7F7F5">الشركة بتدفع مباشرة. «اتدفع» من عندكم + إثبات اختياري، و«وصل» بيأكده المتدرب. لو المتدرب بلّغ إنها ماوصلتش، المنصة بتراجع معاكم الأول، والإيقاف بيحصل بس بقرار مكتوب بسببه.</div>
+</section>
+</template>
+
+<template data-sc-if value="{{isEnd}}" hint-placeholder-val="{{false}}">
+<section style="background:#fff;border:2px solid #0F766E;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px">نهاية التدريب (بعد أسبوع 8)</h2>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<template data-sc-for list="{{ends}}" as="e" hint-placeholder-count="4"><button type="button" onClick="{{e.pick}}" style="{{e.style}}">{{e.n}}</button></template>
+</div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">التوصية (بتظهر في ملف المتدرب كدليل متحقق منه)<textarea rows="3" style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px" placeholder="عمل إيه كويس بالتحديد؟ إيه أقوى تسليم ليه؟ (30 حرف على الأقل)"></textarea></label>
+<div style="font-size:13px;color:#4A4F57">«عرض شغل» بيكمّل من خلال وظيفة وخطاب عرض عادي. عدم التعيين مش علامة سلبية لوحده.</div>
+<button type="button" style="font:inherit;font-weight:700;padding:12px 20px;border:0;border-radius:10px;background:#0F766E;color:#fff;align-self:flex-start">سجّل النهاية</button>
+</section>
+</template>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:14px">
+<span><strong>رأي المتدربين في تدريبكم:</strong> بيظهر ملخص بس لما يبقى فيه 3 ردود أو أكتر.</span><span style="color:#4A4F57">1 من 3</span>
+</section>
+<div style="font-size:12px;color:#6B7078">المدرب بيشوف المتدربين بتوعه بس. الأسماء والأرقام للتوضيح.</div>
+</main>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const B = (bg, fg) => 'padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;text-align:center;background:' + bg + ';color:' + fg;
+const I = [
+{ ini:'ي', name:'[متدرب 1]', sub:'ماشي كويس', dates:'[البداية] – [النهاية]' },
+{ ini:'ك', name:'[متدرب 2]', sub:'مكافأة شهر 1 لسه ماتأكدتش', dates:'[البداية] – [النهاية]' }
+];
+const i = this.state.i ?? 0;
+const tab = this.state.tab ?? 'plan';
+const end = this.state.end ?? 'recommendation';
+const pillOn = 'font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border-radius:12px;border:2px solid #0F766E;background:#ECF6F4;cursor:pointer;color:#16181D';
+const pillOff = 'font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border-radius:12px;border:1px solid #E3E4E0;background:#fff;cursor:pointer;color:#16181D';
+const on = 'font:inherit;font-size:14px;padding:8px 14px;border-radius:20px;border:0;background:#16181D;color:#fff;cursor:pointer';
+const off = 'font:inherit;font-size:14px;padding:8px 14px;border-radius:20px;border:1px solid #D3D5D0;background:#fff;cursor:pointer';
+const T = [['plan','الخطة والتسليمات'],['reviews','تقييمات المدرب'],['stipend','المكافآت'],['end','النهاية']];
+const second = i === 1;
+return {
+interns: I.map((n, k) => ({ ...n, style: k === i ? pillOn : pillOff, pick: () => this.setState({ i: k }) })),
+cur: I[i],
+tabs: T.map(([id, name]) => ({ name, style: id === tab ? on : off, pick: () => this.setState({ tab: id }) })),
+isPlan: tab === 'plan', isReviews: tab === 'reviews', isStipend: tab === 'stipend', isEnd: tab === 'end',
+plan: [
+{ w:'أسبوع 1–2', t:'الجمهور والمنافسين', del:'Persona + تحليل 3 منافسين', s:'اتقبل', badge:B('#E6F4EA','#14532D') },
+{ w:'أسبوع 3–4', t:'Content Calendar', del:'خطة محتوى شهر + 5 نماذج', s:'محتاج مراجعة', badge:B('#E7F0FB','#1E3A8A') },
+{ w:'أسبوع 5–8', t:'حملة ومشروع نهائي', del:'حملة متعددة الصيغ + بورتفوليو', s:'لسه', badge:B('#F1F2EF','#4A4F57') }
+],
+reviews: [
+{ w:'2', v:'ماشي كويس', badge:B('#E6F4EA','#14532D'), note:'بحث الجمهور كان دقيق، محتاج يختصر في العرض.' },
+{ w:'4', v:'مطلوب النهارده', badge:B('#FFF1DB','#7A4A06'), note:'—' },
+{ w:'6', v:'لسه', badge:B('#F1F2EF','#4A4F57'), note:'—' },
+{ w:'8', v:'لسه', badge:B('#F1F2EF','#4A4F57'), note:'—' }
+],
+stipends: [
+second
+? { p:'الشهر 1', amount:'[س] جنيه', due:'[التاريخ]', st:'علّمتوا «اتدفع» — مستني تأكيد المتدرب', badge:B('#E7F0FB','#1E3A8A'), btn:'ارفع إثبات', btnStyle:'font:inherit;font-size:13px;padding:7px 12px;border:1px solid #D3D5D0;border-radius:8px;background:#fff' }
+: { p:'الشهر 1', amount:'[س] جنيه', due:'[التاريخ]', st:'المتدرب أكد الوصول', badge:B('#E6F4EA','#14532D'), btn:'—', btnStyle:'font:inherit;font-size:13px;padding:7px 12px;border:0;background:none;color:#6B7078' },
+{ p:'الشهر 2 (بالنسبة)', amount:'[س] جنيه', due:'[التاريخ]', st:'لسه ماجاش ميعادها', badge:B('#F1F2EF','#4A4F57'), btn:'علّم «اتدفع»', btnStyle:'font:inherit;font-size:13px;padding:7px 12px;border:0;border-radius:8px;background:#0F766E;color:#fff' }
+],
+ends: [['job_offer','عرض شغل'],['recommendation','توصية'],['completed_no_offer','خلص من غير عرض'],['ended_early','إنهاء مبكر']].map(([id, n]) => ({ n, style: id === end ? on : off, pick: () => this.setState({ end: id }) }))
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

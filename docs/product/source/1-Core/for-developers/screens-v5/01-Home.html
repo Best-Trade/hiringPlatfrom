@@ -1,0 +1,57 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#1c1f1d;direction:rtl}
+.page{width:1000px;padding:28px 30px 34px;background:#fff}
+.title{background:#eaf4f1;border-radius:14px;padding:16px 22px;margin-bottom:16px}
+.title h2{margin:0 0 6px;font-size:21px}
+.title p{margin:0;font-size:14.5px;line-height:1.7;color:#2b2f2d}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:2px 10px;margin-inline-start:8px;vertical-align:middle}
+.tag.def{background:#fde8c8;color:#8a5200}.tag.ok{background:#d9f0e6;color:#0b6b4c}
+.frame{border:1px solid #d6d9d7;border-radius:6px;overflow:hidden;background:#f6f6f4;margin:0 auto}
+.frame.m{width:390px}
+.note{background:#fdf3e2;color:#8a5200;font-size:11px;text-align:center;padding:4px;border-bottom:1px solid #f0dcb8}
+.top{background:#fff;border-bottom:1px solid #e3e5e3;display:flex;align-items:center;gap:18px;padding:12px 22px;font-size:14px}
+.top b{font-size:17px}.top a{color:#444}.top .on{color:#0f766e;font-weight:700}.sp{flex:1}
+.wrap{padding:20px 22px}
+.card{background:#fff;border:1px solid #e1e4e2;border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:16px}.card h4{margin:0 0 6px;font-size:14px}
+.muted{color:#6b716e;font-size:12.5px;line-height:1.7}.small{font-size:12px}
+.btn{display:inline-block;background:#0f766e;color:#fff;border-radius:8px;padding:9px 18px;font-size:14px;font-weight:700;border:0;text-align:center}
+.btn.o{background:#fff;color:#0f766e;border:1.5px solid #0f766e}.btn.r{background:#fff;color:#b42318;border:1.5px solid #e9b3ad}
+.btn.d{background:#1c1f1d}.btn.full{display:block;width:100%}.btn.dis{background:#b7c9c5}
+.badge{display:inline-block;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700}
+.b-g{background:#e3f3ec;color:#0b6b4c}.b-a{background:#fdf0d3;color:#8a5200}.b-r{background:#fde4e1;color:#b42318}.b-n{background:#eceeed;color:#555}.b-b{background:#e0ecfb;color:#1d4f91}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+.kv{background:#f6f7f6;border-radius:8px;padding:9px 12px}.kv .k{font-size:11.5px;color:#6b716e}.kv .v{font-size:15px;font-weight:700;margin-top:2px}
+.bar{height:8px;background:#e5e8e6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#0f766e}
+.bar.w i{background:#d98a00}.bar.rd i{background:#c9382b}
+.field{border:1px solid #cfd4d1;border-radius:8px;padding:9px 12px;background:#fff;font-size:14px;color:#555;margin:4px 0 10px}
+label.l{font-size:13px;font-weight:700;display:block}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.7}.chk i{flex:none;width:17px;height:17px;border:1.5px solid #9aa19d;border-radius:4px;margin-top:3px;background:#fff}.chk i.on{background:#0f766e;border-color:#0f766e;position:relative}.chk i.on:after{content:"✓";color:#fff;font-size:12px;position:absolute;top:-1px;right:2px}
+.alert{border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.7}
+.a-g{background:#e9f6f0;color:#0b5c42;border:1px solid #bfe3d2}.a-a{background:#fff6e5;color:#7a4a00;border:1px solid #f1d9a8}.a-r{background:#fdeceb;color:#9c2217;border:1px solid #f3c4bf}.a-b{background:#eaf2fc;color:#1d4f91;border:1px solid #c5daf3}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:#f1f3f2;text-align:right;padding:8px 10px;font-weight:700;border-bottom:1px solid #e1e4e2}td{padding:9px 10px;border-bottom:1px solid #eceeed;vertical-align:top}
+.modalbg{background:rgba(20,24,22,.55);padding:34px 0}
+.modal{background:#fff;border-radius:12px;width:470px;margin:0 auto;padding:20px 22px}
+.modal h3{margin:0 0 6px;font-size:18px}
+.steps{display:flex;gap:6px;margin:8px 0 14px}.steps div{flex:1;text-align:center;font-size:12px;padding:7px 4px;border-radius:8px;background:#eceeed;color:#555}.steps .done{background:#e3f3ec;color:#0b6b4c}.steps .cur{background:#0f766e;color:#fff;font-weight:700}
+.hl{outline:2.5px dashed #d98a00;outline-offset:3px;border-radius:8px}
+.row{display:flex;gap:12px;align-items:center}.row.b{justify-content:space-between}
+.sms{background:#e7f0ee;border-radius:14px 14px 14px 2px;padding:10px 13px;font-size:13px;line-height:1.7;max-width:320px}
+.pill{display:inline-block;border:1px solid #cfd4d1;border-radius:99px;padding:5px 14px;font-size:13px;background:#fff}.pill.on{background:#0f766e;color:#fff;border-color:#0f766e}
+.mt{margin-top:12px}.mb0{margin-bottom:0}
+</style></head><body><div class="page" id="pg">
+<div class="title"><h2>1. صفحة القطاع — المرشح مسجّل دخول<span class="tag def">اتعدّل في 5</span></h2><p>كل كارت بيقول حالة الشروط الأساسية بالكلام، من غير أي نسبة مئوية للمرشح. الوظيفة اللي فيها شرط مش مستوفي (خبرة أقل مثلًا) بتفضل مفتوحة للتقديم، والشركة هي اللي بتشوف ده وتقرر.</p></div><div class="frame"><div class="note">نموذج تصميم · الأسماء والأرقام توضيحية</div><div class="top"><b>[اسم المنصة]</b><a class="on">الوظايف</a><a>طلباتي</a><a>للشركات</a><span class="sp"></span><span class="small">أهلًا، أحمد</span></div><div class="wrap"><div class="card" style="background:#eaf4f1"><h2 style="margin:0 0 4px">وظايف سوشيال ميديا</h2><div class="muted">18 وظيفة مفتوحة · 11 شركة بتعيّن</div><div class="row mt" style="flex-wrap:wrap"><span class="muted small">مجالاتك الأساسية:</span><span class="pill on">سوشيال ميديا</span><span class="pill">كتابة محتوى</span><span class="pill" style="border-style:dashed">+ استكشاف مجال</span></div></div><div class="grid" style="grid-template-columns:270px 1fr"><div><div><div class="card"><h4>تقديماتك الأسبوع ده</h4><div class="row b"><span class="muted">فاضلك من 5</span><b style="font-size:26px;color:#0f766e">3</b></div><div class="bar mt"><i style="width:40%"></i></div><ul class="muted small" style="padding-inline-start:16px;margin:8px 0 0"><li>بيتحسب التقديم بس لما يوصل للشركة فعلًا.</li><li>لو حصل خطأ والطلب ماوصلش، مش بيتحسب.</li><li>بتتجدد السبت 12 بالليل بتوقيت القاهرة.</li></ul></div>
+<div class="card"><h4>عايز تجرب مجال تاني؟</h4><div class="muted small">استكشاف مجال تالت لمدة 14 يوم من غير ما تغيّر مجالاتك الأساسية. بنفس رصيد تقديماتك.</div></div>
+<div class="card"><h4>المرتبات في القطاع ده</h4><div style="font-size:21px;font-weight:700;color:#0f766e">7,000 – 12,000 <span class="small muted">ج.م صافي / شهر</span></div><div class="muted small">الوسيط (Median) لأقل مرتب ولأعلى مرتب، كل واحد لوحده. من آخر 90 يوم، على 14 وظيفة.</div></div>
+<div class="card"><h4>يعني إيه «شركة متحقق منها»؟</h4><div class="muted small">راجعنا السجل التجاري وتأكدنا من وسيلة تواصل رسمية.</div></div></div></div><div><div class="row" style="flex-wrap:wrap;margin-bottom:12px"><span class="pill">المدينة: كل المدن</span><span class="pill">الدوام: الكل</span><span class="pill">عن بُعد بس</span><span class="pill">ترتيب: الأحدث</span></div>
+<div class="card" style=""><div class="row b"><div><h3 style="font-size:17px;margin:0">سوشيال ميديا سبيشاليست</h3><div class="muted">استوديو نقطة للتسويق · <span style="color:#0b6b4c">متحقق منها</span></div><div class="muted">القاهرة · مدينة نصر · دوام كامل</div><div style="font-weight:700;margin-top:4px">9,000 – 12,000 ج.م صافي</div></div><div style="text-align:center"><div class="chk"><i class=""></i></div><div class="small muted">اختار</div></div></div>
+<div class="row b mt" style="border-top:1px solid #eceeed;padding-top:9px"><span class="small"><span style="color:#0b6b4c">كل الأساسية متحققة</span></span><span class="btn o" style="padding:6px 14px">التفاصيل والتقديم</span></div></div>
+<div class="card" style=""><div class="row b"><div><h3 style="font-size:17px;margin:0">كونتنت كريبتور – ريلز وتيك توك</h3><div class="muted">بيت الجدة للمأكولات · <span style="color:#0b6b4c">متحقق منها</span></div><div class="muted">الجيزة · الدقي · دوام كامل</div><div style="font-weight:700;margin-top:4px">8,000 – 10,000 ج.م صافي</div></div><div style="text-align:center"><div class="chk"><i class=""></i></div><div class="small muted">اختار</div></div></div>
+<div class="row b mt" style="border-top:1px solid #eceeed;padding-top:9px"><span class="small"><span style="color:#8a5200">الشركة طالبة خبرة أكتر في المجال · تقدر تقدّم والشركة هتشوف ده</span></span><span class="btn o" style="padding:6px 14px">التفاصيل والتقديم</span></div></div>
+<div class="card" style=""><div class="row b"><div><h3 style="font-size:17px;margin:0">سوشيال ميديا – براند ملابس</h3><div class="muted">لمسة للأزياء · <span style="color:#0b6b4c">متحقق منها</span></div><div class="muted">إسكندرية · عن بُعد · دوام جزئي</div><div style="font-weight:700;margin-top:4px">5,000 – 7,000 ج.م صافي</div></div><div style="text-align:center"><div class="chk"><i class=""></i></div><div class="small muted">اختار</div></div></div>
+<div class="row b mt" style="border-top:1px solid #eceeed;padding-top:9px"><span class="small"><span style="color:#0b6b4c">كل الأساسية متحققة</span></span><span class="btn o" style="padding:6px 14px">التفاصيل والتقديم</span></div></div>
+<div class="card" style=""><div class="row b"><div><h3 style="font-size:17px;margin:0">كوميونيتي مانجر</h3><div class="muted">دار المعمار للعقارات · <span style="color:#0b6b4c">متحقق منها</span></div><div class="muted">القاهرة · التجمع · دوام كامل</div><div style="font-weight:700;margin-top:4px">7,000 – 9,000 ج.م صافي</div></div><div style="text-align:center"><div class="chk"><i class=""></i></div><div class="small muted">اختار</div></div></div>
+<div class="row b mt" style="border-top:1px solid #eceeed;padding-top:9px"><span class="small">قدّمت · <a style="color:#0f766e">تابع طلبك</a></span><span class="btn o" style="padding:6px 14px">طلبي</span></div></div>
+<div class="card" style=""><div class="row b"><div><h3 style="font-size:17px;margin:0">ميديا باير – إعلانات فيسبوك وإنستجرام</h3><div class="muted">فكرة للدعاية · <span style="color:#0b6b4c">متحقق منها</span></div><div class="muted">القاهرة · المعادي · عن بُعد</div><div style="font-weight:700;margin-top:4px">11,000 – 15,000 ج.م صافي</div></div><div style="text-align:center"><div class="chk"><i class=""></i></div><div class="small muted">اختار</div></div></div>
+<div class="row b mt" style="border-top:1px solid #eceeed;padding-top:9px"><span class="small"><span style="color:#8a5200">في شرط أساسي مش مستوفي · تقدر تقدّم والشركة هتشوف ده</span></span><span class="btn o" style="padding:6px 14px">التفاصيل والتقديم</span></div></div></div></div></div></div></div></body></html>

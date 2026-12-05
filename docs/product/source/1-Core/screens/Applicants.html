@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة المتقدمين</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1200px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+<a href="V2Dashboard.html" style="font-size:21px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<a href="V2Dashboard.html" style="font-size:14px">→ لوحة التحكم</a>
+<div style="margin-right:auto;display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" style="font:inherit;font-size:14px;padding:8px 14px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">تعديل</button>
+<button type="button" style="font:inherit;font-size:14px;padding:8px 14px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">مشاركة</button>
+<button type="button" style="font:inherit;font-size:14px;padding:8px 14px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">قفل الوظيفة</button>
+</div>
+</div>
+</header>
+
+<div style="max-width:1240px;margin:0 auto;padding:22px 24px;display:flex;flex-direction:column;gap:18px">
+<div><h1 style="margin:0;font-size:26px">مسؤول علاقات عامة <span style="font-size:14px;font-weight:600;padding:3px 10px;border-radius:20px;background:#E6F4EA;color:#14532D;vertical-align:middle">نشطة</span></h1><div style="color:#4A4F57;font-size:14px">مدينة نصر · نشرها [الاسم] · 352 مشاهدة · 20 متقدم</div></div>
+
+<nav style="display:flex;flex-wrap:wrap;gap:6px" aria-label="مراحل التوظيف">
+<template data-sc-for list="{{stages}}" as="s" hint-placeholder-count="6">
+<a href="#" style="{{s.style}}">{{s.name}} <strong>{{s.n}}</strong></a>
+</template>
+</nav>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<label style="flex:1 1 200px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">بحث</span><input type="text" placeholder="ابحث بالاسم أو المهارة…" style="width:100%;box-sizing:border-box;font:inherit;padding:9px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<div style="display:flex;border:1px solid #D3D5D0;border-radius:10px;overflow:hidden;font-size:14px">
+<button type="button" style="font:inherit;padding:9px 14px;border:0;background:#0F766E;color:#fff">الكل</button>
+<button type="button" style="font:inherit;padding:9px 14px;border:0;background:#fff">اتشافوا</button>
+<button type="button" style="font:inherit;padding:9px 14px;border:0;background:#fff">لسه</button>
+</div>
+<label style="font-size:14px;display:flex;gap:6px;align-items:center">ترتيب
+<select style="font:inherit;padding:8px;border:1px solid #D3D5D0;border-radius:8px;background:#fff"><option>نسبة التطابق</option><option>الأحدث</option></select></label>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;background:#16181D;color:#fff;border-radius:12px;font-size:14px">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked=""> 2 متحددين</label>
+<button type="button" style="font:inherit;font-size:14px;padding:6px 12px;border:0;border-radius:8px;background:#F59E0B;color:#16181D;font-weight:600">انقل لـ «فرز تليفوني»</button>
+<button type="button" style="font:inherit;font-size:14px;padding:6px 12px;border:1px solid #555;border-radius:8px;background:none;color:#fff">استبعاد</button>
+<button type="button" style="font:inherit;font-size:14px;padding:6px 12px;border:1px solid #555;border-radius:8px;background:none;color:#fff">حفظ في بنك المواهب</button>
+</div>
+
+<template data-sc-for list="{{cands}}" as="c" hint-placeholder-count="4">
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:14px;padding:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+<input type="checkbox" aria-label="تحديد المرشح" checked="{{c.sel}}" style="margin-top:6px">
+<div style="width:48px;height:48px;border-radius:50%;background:#ECF6F4;color:#0F766E;display:flex;align-items:center;justify-content:center;font-weight:700">{{c.ini}}</div>
+<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:5px">
+<a href="Candidate.html" style="font-weight:600;font-size:17px;color:#16181D">{{c.name}}</a>
+<div style="font-size:14px;color:#4A4F57">{{c.meta}}</div>
+<div style="font-size:14px">{{c.last}}</div>
+<div style="font-size:13px;color:#14532D;background:#F0F8F2;padding:6px 10px;border-radius:8px">ليه مناسب: {{c.why}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px;font-weight:600">
+<span style="padding:3px 8px;border-radius:6px;background:#F1F2EF">جاوب {{c.ans}}</span>
+<span style="padding:3px 8px;border-radius:6px;background:#F1F2EF">{{c.video}}</span>
+<span style="padding:3px 8px;border-radius:6px;background:#F1F2EF">{{c.ago}}</span>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px;min-width:96px">
+<div style="font-size:12px;color:#4A4F57">تطابق</div><div style="font-weight:700;font-size:22px;color:#0F766E">{{c.match}}%</div>
+<div style="font-size:12px;color:#4A4F57;text-align:center;line-height:1.6">اكتمال {{c.cov}}%<br>ثقة الدليل: {{c.conf}}</div>
+</div>
+</div>
+</template>
+</main>
+
+<aside style="flex:1 1 240px;max-width:280px;display:flex;flex-direction:column;gap:14px">
+<a href="#" style="background:#E7F0FB;border-radius:14px;padding:16px;color:#1E3A8A;display:flex;flex-direction:column;gap:4px"><strong style="font-size:16px">19 مقترحين من بنك المواهب</strong><span style="font-size:13px">ناس قدّموا قبل كده على وظايف شبهها — ادعوهم بضغطة</span></a>
+<div style="display:flex;gap:10px">
+<a href="#" style="flex:1;background:#fff;border:1px solid #E3E4E0;border-radius:12px;padding:12px;color:#16181D;font-size:14px">مستبعدين <strong>7</strong></a>
+<a href="#" style="flex:1;background:#fff;border:1px solid #E3E4E0;border-radius:12px;padding:12px;color:#16181D;font-size:14px">غير مطابق <strong>1</strong></a>
+</div>
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;font-size:14px">
+<strong style="font-size:16px">فلترة</strong>
+<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px"><legend style="font-weight:600;margin-bottom:6px">المدينة</legend>
+<label><input type="checkbox"> القاهرة (16)</label><label><input type="checkbox"> الجيزة (3)</label><label><input type="checkbox"> قنا (1)</label></fieldset>
+<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px"><legend style="font-weight:600;margin-bottom:6px">الخبرة</legend>
+<label><input type="checkbox"> 0 – 2 سنة (8)</label><label><input type="checkbox"> 3 – 5 سنين (9)</label><label><input type="checkbox"> أكتر من 5 (3)</label></fieldset>
+<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px"><legend style="font-weight:600;margin-bottom:6px">أسئلة الفرز</legend>
+<label><input type="checkbox"> جاوب على كله (6)</label><label><input type="checkbox"> عنده فيديو (2)</label></fieldset>
+<a href="#">تصدير Excel</a>
+</div>
+</aside>
+</div>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const on = 'padding:10px 16px;border-radius:10px;background:#0F766E;color:#fff;font-size:14px';
+const off = 'padding:10px 16px;border-radius:10px;background:#fff;border:1px solid #E3E4E0;color:#16181D;font-size:14px';
+return {
+stages: [
+{ name:'الوارد', n:20, style:on },
+{ name:'فرز تليفوني', n:4, style:off },
+{ name:'مقابلة HR', n:2, style:off },
+{ name:'مقابلة فنية', n:1, style:off },
+{ name:'عرض', n:0, style:off },
+{ name:'اتعيّن', n:0, style:off }
+],
+cands: [
+{ sel:true, ini:'د', cov:90, conf:'عالية', name:'[مرشح 1]', meta:'الجيزة · 3 سنين · مستوى مبتدئ+', last:'علاقات عامة في شركة ديكور (2026 – الآن)', why:'خبرة PR في نفس المجال (ديكور)', ans:'2/2', video:'عنده فيديو', ago:'من 4 أيام', match:91 },
+{ sel:true, ini:'ك', cov:70, conf:'متوسطة', name:'[مرشح 2]', meta:'القاهرة · 6 سنين · خبرة', last:'منسق فعاليات في شركة تنظيم معارض (2022 – الآن)', why:'تنظيم فعاليات وتواصل مع الإعلام', ans:'0/2', video:'مفيش فيديو', ago:'من يوم', match:78 },
+{ sel:false, ini:'أ', cov:55, conf:'منخفضة', name:'[مرشح 3]', meta:'القاهرة · سنتين · مبتدئ', last:'منسق سوشيال ميديا في وكالة إعلان (2024 – الآن)', why:'دراسة علاقات عامة وإعلان', ans:'0/2', video:'مفيش فيديو', ago:'من 3 أيام', match:72 }
+]
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

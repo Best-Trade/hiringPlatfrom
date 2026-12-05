@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة المقابلة من لينك SMS</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="width:390px;height:900px;box-sizing:border-box;padding:24px 20px;background:#F7F7F5;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D;display:flex;flex-direction:column;gap:14px">
+<div style="background:#E8EEF0;border-radius:14px;padding:12px;font-size:13px;line-height:1.7;color:#33373D">
+<strong>SMS:</strong> [اسم الموقع]: مقابلتك مع [شركة] — مسؤول مبيعات. اختار ميعاد أو أكّد من هنا: [رابط قصير]
+</div>
+<div style="font-size:12px;color:#4A4F57;text-align:center">فتحت اللينك ↓ (من غير تسجيل دخول)</div>
+
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:13px;font-weight:600;color:#0F766E">مقابلة · مسؤول مبيعات — معرض</div>
+<strong style="font-size:18px">[شركة] · مدينة نصر</strong>
+<span style="font-size:13px;color:#4A4F57">مقابلة شخصية · حوالي 30 دقيقة · اسأل على [الاسم]</span>
+</div>
+
+<template data-sc-if value="{{choosing}}" hint-placeholder-val="{{true}}">
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<strong>{{chooseTitle}}</strong>
+<template data-sc-for list="{{slots}}" as="s" hint-placeholder-count="3">
+<button type="button" onClick="{{s.pick}}" style="font:inherit;font-size:15px;padding:12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff;text-align:right">{{s.t}}</button>
+</template>
+<button type="button" style="font:inherit;font-size:14px;padding:10px;border:1px dashed #D3D5D0;border-radius:10px;background:#fff;color:#0F766E">المواعيد دي مش مناسبة — اقترح ميعاد</button>
+</div>
+</template>
+
+<template data-sc-if value="{{confirmed}}" hint-placeholder-val="{{false}}">
+<div style="background:#E6F4EA;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;color:#14532D">
+<strong style="font-size:17px">مؤكدة: {{slot}}</strong>
+<span style="font-size:14px">العنوان: [العنوان] · <a href="#">افتح الخريطة</a></span>
+<span style="font-size:13px">هنفكّرك قبلها بيوم وبساعتين بـ SMS.</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<button type="button" onClick="{{reschedule}}" style="font:inherit;font-size:14px;padding:12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">غيّر الميعاد</button>
+<button type="button" onClick="{{cancel}}" style="font:inherit;font-size:14px;padding:12px;border:1px solid #F0C2BD;border-radius:10px;background:#fff;color:#B42318">مش هقدر أحضر</button>
+</div>
+</template>
+
+<template data-sc-if value="{{cancelled}}" hint-placeholder-val="{{false}}">
+<div style="background:#FDF3F2;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;color:#5C2A26;font-size:14px;line-height:1.7">
+<strong style="font-size:16px">تم إلغاء حضورك</strong>
+الشركة اتبلغت. طلبك على الوظيفة لسه موجود لو حبيت تحدد ميعاد تاني.
+<button type="button" onClick="{{reschedule}}" style="font:inherit;font-size:14px;padding:10px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">حدد ميعاد تاني</button>
+</div>
+</template>
+
+<div style="margin-top:auto;font-size:12px;color:#6B7078;line-height:1.7">اللينك ده ليك انت بس، وبينتهي بعد المقابلة. مفيش بيانات شخصية في اللينك نفسه. <a href="MyApplications.html">كل طلباتي</a></div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const mode = this.state.mode ?? 'choose';
+const slots = ['الأحد 1 ديسمبر · 11 ص', 'الأحد 1 ديسمبر · 1 م', 'الاتنين 2 ديسمبر · 12 م'];
+return {
+choosing: mode === 'choose',
+chooseTitle: this.state.slot ? 'اختار ميعاد جديد' : 'اختار ميعاد يناسبك',
+confirmed: mode === 'ok',
+cancelled: mode === 'cancel',
+slot: this.state.slot || '',
+slots: slots.map((t) => ({ t, pick: () => this.setState({ mode: 'ok', slot: t }) })),
+reschedule: () => this.setState({ mode: 'choose' }),
+cancel: () => this.setState({ mode: 'cancel' })
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

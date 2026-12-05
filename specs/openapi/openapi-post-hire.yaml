@@ -1,0 +1,593 @@
+openapi: 3.1.0
+info:
+  title: منصة التوظيف بالدليل — وحدة «من التعيين لأول 90 يوم» (Hire-to-90)
+  version: 0.1.0
+  description: |
+    مكمّل لـ openapi.yaml، بنفس القواعد العامة (x-roles، الشركة من التوكن بس، أخطاء RFC 9457).
+    المرجع: Blueprint v1.6 القسم 10-د، و 002_post_hire.sql.
+
+    قواعد الوحدة:
+    - خطاب العرض مش عقد عمل. الرد عليه من لينك SMS من غير تسجيل دخول.
+    - التجربة من 0 لـ 3 شهور، ومرة واحدة بس (قانون العمل 14 لسنة 2025) — مفيش endpoint للتمديد.
+    - قرار التثبيت/الإنهاء بيملا تقييم الـ 90 يوم أوتوماتيك للمعيّنين من المنصة بس.
+    - المستندات الحساسة: مدير القسم مالوش وصول. الفتح بيرجّع لينك موقّع قصير العمر، وكل فتح بيتسجل.
+    - تقييمات التجربة قياس داخلي، ومابتظهرش للموظف إلا لو الشركة فعّلت ده.
+servers:
+  - url: https://api.example.com/v1
+    description: placeholder
+tags:
+  - name: employer-h90
+  - name: candidate-h90
+  - name: jobs-h90
+security:
+  - bearer: []
+
+paths:
+  # ------------------------------------------------------------------ employer: offers
+  /employer/applications/{id}/offers:
+    post:
+      tags: [employer-h90]
+      operationId: createOfferDraft
+      summary: إنشاء مسودة خطاب عرض (بتتملا مبدئيًا من بيانات الوظيفة)
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OfferInput' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: فيه عرض مفتوح بالفعل للطلب ده }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /employer/offers/{id}:
+    get:
+      tags: [employer-h90]
+      operationId: getOffer
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [employer-h90]
+      operationId: updateOfferDraft
+      description: مسموح والعرض مسودة بس (offer_locked_after_send).
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OfferInput' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: العرض اتبعت ومايتعدلش }
+  /employer/offers/{id}/send:
+    post:
+      tags: [employer-h90]
+      operationId: sendOffer
+      summary: إرسال العرض بـ SMS (app.send_offer) — الطلب بيبقى في مرحلة «عرض»
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expiry_days: { type: integer, enum: [3, 5, 7], default: 3 }
+      responses:
+        '200': { description: اتبعت — التوكن مابيرجعش للـ API، بيروح للـ SMS بس, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: الطلب مش في مرحلة تسمح بعرض أو العرض مش مسودة }
+  /employer/offers/{id}/withdraw:
+    post:
+      tags: [employer-h90]
+      operationId: withdrawOffer
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '204': { description: اتسحب }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: العرض اتقبل أو اترفض بالفعل }
+
+  # ------------------------------------------------------------------ candidate: offer link (no login)
+  /links/offers/{token}:
+    get:
+      tags: [candidate-h90]
+      operationId: getOfferByLink
+      security: []
+      x-roles: [link_token]
+      description: app.offer_by_token — مفيش بيانات شخصية في الرابط، والتوكن متخزن hash بس.
+      parameters: [ $ref: '#/components/parameters/LinkToken' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OfferForCandidate' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /links/offers/{token}/respond:
+    post:
+      tags: [candidate-h90]
+      operationId: respondToOfferByLink
+      security: []
+      x-roles: [link_token]
+      description: |
+        app.respond_offer. القبول بيعمل: قرار تعيين + تقييم 90 يوم مجدول + ملف موظف + قايمة استلام + تقييمات التجربة.
+        الاعتذار بيقفل الطلب «اعتذر عن العرض». السبب اختياري.
+      parameters: [ $ref: '#/components/parameters/LinkToken' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accept]
+              properties:
+                accept: { type: boolean }
+                decline_reason: { type: [string, 'null'], enum: [salary, schedule_location, other_offer, personal, null] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result]
+                properties:
+                  result: { type: string, enum: [accepted, declined, expired] }
+                  onboarding_link: { type: [string, 'null'], description: لينك قايمة الاستلام (بعد القبول) }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: العرض اتقفل قبل كده }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  # ------------------------------------------------------------------ employer: employees
+  /employer/employees:
+    get:
+      tags: [employer-h90]
+      operationId: listEmployees
+      summary: الموظفين الجداد — مدير القسم بيشوف اللي هو مديرهم بس
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/EmployeeStatus' } }
+        - { name: source, in: query, schema: { $ref: '#/components/schemas/EmployeeSource' } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, counts]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/EmployeeSummary' } }
+                  counts: { type: object, additionalProperties: { type: integer }, description: عدد كل حالة للفلاتر }
+                  next_cursor: { type: [string, 'null'] }
+    post:
+      tags: [employer-h90]
+      operationId: addExternalEmployee
+      summary: إضافة موظف من بره المنصة (لمتابعة التجربة بس — مابيدخلش في قياس نتايج التوظيف)
+      x-roles: [company_owner, recruiter]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ExternalEmployeeInput' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Employee' } } } }
+        '402': { description: الحد المجاني للموظفين من بره المنصة خلص (external_employee_limit_reached) }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /employer/employees/{id}:
+    get:
+      tags: [employer-h90]
+      operationId: getEmployee
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Employee' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ------------------------------------------------------------------ onboarding
+  /employer/employees/{id}/onboarding:
+    get:
+      tags: [employer-h90]
+      operationId: listOnboardingItems
+      description: مدير القسم مابيشوفش بنود المستندات الحساسة خالص (RLS).
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/OnboardingItem' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [employer-h90]
+      operationId: addOnboardingItem
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OnboardingItemInput' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/OnboardingItem' } } } }
+  /employer/onboarding-items/{id}:
+    patch:
+      tags: [employer-h90]
+      operationId: updateOnboardingItem
+      description: قبول/رفض مستند مرفوع (الرفض بملاحظة إجباري)، أو تعليم مهمة إنها خلصت.
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [accepted, rejected, done, pending] }
+                reject_note: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OnboardingItem' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: المستند لسه ماترفعش أو الرفض من غير ملاحظة }
+  /employer/onboarding-items/{id}/open:
+    post:
+      tags: [employer-h90]
+      operationId: openEmployeeDocument
+      summary: فتح مستند (app.open_employee_document) — بيتسجل في employee_document_access_log
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                purpose: { type: string, enum: [review, view, download], default: review }
+      responses:
+        '200':
+          description: لينك موقّع صالح 5 دقايق
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, expires_at]
+                properties:
+                  url: { type: string, format: uri }
+                  expires_at: { type: string, format: date-time }
+        '403': { description: مستند حساس ومدير القسم مالوش وصول }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { description: المستند اتمسح من المنصة بعد مدة الاحتفاظ }
+  /employer/onboarding-template:
+    get:
+      tags: [employer-h90]
+      operationId: getOnboardingTemplate
+      x-roles: [company_owner, recruiter]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/OnboardingItemInput' } } } } }
+    put:
+      tags: [employer-h90]
+      operationId: replaceOnboardingTemplate
+      x-roles: [company_owner]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/OnboardingItemInput' } } } }
+      responses:
+        '200': { description: OK }
+
+  # ------------------------------------------------------------------ probation
+  /employer/employees/{id}/probation:
+    get:
+      tags: [employer-h90]
+      operationId: getProbation
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [probation_months, reviews]
+                properties:
+                  probation_months: { type: integer, minimum: 0, maximum: 3 }
+                  probation_end_date: { type: [string, 'null'], format: date }
+                  reviews: { type: array, items: { $ref: '#/components/schemas/ProbationReview' } }
+                  decision: { oneOf: [ { $ref: '#/components/schemas/ProbationDecision' }, { type: 'null' } ] }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /employer/probation-reviews/{id}:
+    put:
+      tags: [employer-h90]
+      operationId: submitProbationReview
+      description: المدير المباشر أو HR. التقييم وصفي (ماشي كويس / جزئيًا / لأ) + ملاحظة.
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { $ref: '#/components/schemas/ProbationRating' }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProbationReview' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /employer/employees/{id}/probation-decision:
+    post:
+      tags: [employer-h90]
+      operationId: decideProbation
+      summary: قرار التثبيت أو الإنهاء — مرة واحدة بس، ومايتعدلش
+      description: بيملا hire_outcomes أوتوماتيك للمعيّنين من المنصة. مفيش خيار تمديد (القانون).
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProbationDecisionInput' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ProbationDecision' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: القرار اتاخد قبل كده }
+        '422': { description: إنهاء من غير سبب، أو الموظف مالوش فترة تجربة }
+
+  # ------------------------------------------------------------------ settings
+  /employer/h90-settings:
+    get:
+      tags: [employer-h90]
+      operationId: getH90Settings
+      x-roles: [company_owner, recruiter]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/H90Settings' } } } }
+    patch:
+      tags: [employer-h90]
+      operationId: updateH90Settings
+      description: external_employee_limit بيتغير من الأدمن/الباقة بس، مش من الشركة.
+      x-roles: [company_owner]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reviews_visible_to_employee: { type: boolean }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/H90Settings' } } } }
+
+  # ------------------------------------------------------------------ candidate (logged in) — as employee
+  /me/onboarding:
+    get:
+      tags: [candidate-h90]
+      operationId: getMyOnboarding
+      description: app.my_onboarding — بنود الموظف بس (مستنداته)، من غير مهام الشركة.
+      x-roles: [candidate]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MyOnboardingItem' } } } } }
+  /me/onboarding/{id}/upload:
+    post:
+      tags: [candidate-h90]
+      operationId: uploadMyDocument
+      description: رفع مستند (مشفّر). مسموح للبنود pending أو rejected بس.
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, contentMediaType: application/octet-stream, description: 'PDF/JPG/PNG حد أقصى 10MB' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyOnboardingItem' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { description: الملف كبير }
+        '422': { description: البند مش مستند أو اتقبل بالفعل }
+  /me/probation-reviews:
+    get:
+      tags: [candidate-h90]
+      operationId: getMyProbationReviews
+      description: فاضية إلا لو الشركة فعّلت reviews_visible_to_employee.
+      x-roles: [candidate]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ProbationReview' } } } } }
+
+  # ------------------------------------------------------------------ jobs
+  /jobs/purge-employee-documents:
+    post:
+      tags: [jobs-h90]
+      operationId: runEmployeeDocumentPurge
+      summary: job يومي داخلي — بيمسح المستندات اللي عدّت مدة الاحتفاظ من الـ storage ومن الداتابيز
+      x-roles: [system]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, required: [purged], properties: { purged: { type: integer } } } } }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: نفس التوكن في openapi.yaml.
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    LinkToken: { name: token, in: path, required: true, schema: { type: string, minLength: 32 } }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  responses:
+    NotFound: { description: مش موجود أو مش من حقك تشوفه (نفس الرد عمدًا), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unprocessable: { description: قاعدة عمل اتكسرت, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    TooMany: { description: طلبات كتير, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          description: |
+            أكواد الوحدة: offer_locked_after_send, offer_already_closed, offer_link_invalid, external_employee_limit_reached,
+            not_allowed_sensitive_document, document_not_available, document_not_uploaded_yet, end_needs_reason, no_probation_for_employee
+        message_ar: { type: string }
+
+    SalaryBasis: { type: string, enum: [net, gross] }
+    OfferStatus: { type: string, enum: [draft, sent, accepted, declined, expired, withdrawn] }
+    EmployeeSource: { type: string, enum: [platform, external] }
+    EmployeeStatus: { type: string, enum: [onboarding, probation, confirmed, ended, left], description: 'العروض المفتوحة بتظهر في القايمة من offers مش من employees' }
+    ProbationRating: { type: string, enum: [on_track, partial, off_track] }
+
+    OfferInput:
+      type: object
+      required: [title, start_date, salary_amount, salary_basis, schedule_text, probation_months]
+      properties:
+        title: { type: string, maxLength: 120 }
+        start_date: { type: string, format: date }
+        salary_amount: { type: number, exclusiveMinimum: 0 }
+        salary_basis: { $ref: '#/components/schemas/SalaryBasis' }
+        commission_text: { type: [string, 'null'] }
+        schedule_text: { type: string }
+        probation_months: { type: integer, minimum: 0, maximum: 3 }
+        manager_staff_id: { type: [string, 'null'], format: uuid }
+        benefits_text: { type: [string, 'null'] }
+        targets_text: { type: [string, 'null'], description: أهداف أول 3 شهور — بتتقاس في قرار التجربة }
+    Offer:
+      allOf:
+        - $ref: '#/components/schemas/OfferInput'
+        - type: object
+          required: [id, application_id, status, created_at]
+          properties:
+            id: { type: string, format: uuid }
+            application_id: { type: string, format: uuid }
+            status: { $ref: '#/components/schemas/OfferStatus' }
+            sent_at: { type: [string, 'null'], format: date-time }
+            expires_at: { type: [string, 'null'], format: date-time }
+            responded_at: { type: [string, 'null'], format: date-time }
+            decline_reason: { type: [string, 'null'] }
+            created_at: { type: string, format: date-time }
+    OfferForCandidate:
+      type: object
+      required: [company_name, title, start_date, salary_amount, salary_basis, schedule_text, probation_months, status, expires_at]
+      properties:
+        company_name: { type: string }
+        title: { type: string }
+        start_date: { type: string, format: date }
+        salary_amount: { type: number }
+        salary_basis: { $ref: '#/components/schemas/SalaryBasis' }
+        commission_text: { type: [string, 'null'] }
+        schedule_text: { type: string }
+        probation_months: { type: integer }
+        benefits_text: { type: [string, 'null'] }
+        expires_at: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/OfferStatus' }
+        notice_ar: { type: string, const: 'خطاب العرض مش عقد عمل. العقد الرسمي بيتعمل مع الشركة.' }
+
+    ExternalEmployeeInput:
+      type: object
+      required: [full_name, job_title, start_date, probation_months]
+      properties:
+        full_name: { type: string }
+        phone_e164: { type: [string, 'null'], pattern: '^\+[1-9][0-9]{7,14}$' }
+        job_title: { type: string }
+        manager_staff_id: { type: [string, 'null'], format: uuid }
+        start_date: { type: string, format: date }
+        probation_months: { type: integer, minimum: 0, maximum: 3 }
+        targets_text: { type: [string, 'null'] }
+    EmployeeSummary:
+      type: object
+      required: [id, full_name, job_title, source, status, start_date]
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        job_title: { type: string }
+        source: { $ref: '#/components/schemas/EmployeeSource' }
+        status: { $ref: '#/components/schemas/EmployeeStatus' }
+        start_date: { type: string, format: date }
+        probation_day: { type: [integer, 'null'], description: يوم كام من التجربة }
+        onboarding_progress: { type: object, properties: { done: { type: integer }, total: { type: integer } } }
+        next_action: { type: [string, 'null'], description: 'مثال: review_due_60, decision_due, docs_missing' }
+        next_action_due: { type: [string, 'null'], format: date }
+    Employee:
+      allOf:
+        - $ref: '#/components/schemas/EmployeeSummary'
+        - type: object
+          properties:
+            phone_e164: { type: [string, 'null'] }
+            manager_staff_id: { type: [string, 'null'], format: uuid }
+            probation_months: { type: integer }
+            probation_end_date: { type: [string, 'null'], format: date }
+            targets_text: { type: [string, 'null'] }
+            application_id: { type: [string, 'null'], format: uuid }
+
+    OnboardingItemInput:
+      type: object
+      required: [kind, title, assignee]
+      properties:
+        kind: { type: string, enum: [document, task] }
+        title: { type: string, maxLength: 120 }
+        assignee: { type: string, enum: [employee, company, manager] }
+        sensitive: { type: boolean, default: false, description: للمستندات بس (بطاقة، فيش، تأمينات) }
+        sort_order: { type: integer }
+    OnboardingItem:
+      allOf:
+        - $ref: '#/components/schemas/OnboardingItemInput'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [pending, uploaded, accepted, rejected, done] }
+            uploaded_at: { type: [string, 'null'], format: date-time }
+            reviewed_at: { type: [string, 'null'], format: date-time }
+            reject_note: { type: [string, 'null'] }
+            purge_after: { type: [string, 'null'], format: date }
+            purged: { type: boolean }
+    MyOnboardingItem:
+      type: object
+      required: [id, company_name, title, kind, status]
+      properties:
+        id: { type: string, format: uuid }
+        company_name: { type: string }
+        title: { type: string }
+        kind: { type: string, enum: [document, task] }
+        status: { type: string, enum: [pending, uploaded, accepted, rejected, done] }
+        reject_note: { type: [string, 'null'] }
+
+    ProbationReview:
+      type: object
+      required: [day_no, due_on]
+      properties:
+        id: { type: string, format: uuid }
+        day_no: { type: integer, enum: [30, 60, 90] }
+        due_on: { type: string, format: date }
+        rating: { oneOf: [ { $ref: '#/components/schemas/ProbationRating' }, { type: 'null' } ] }
+        note: { type: [string, 'null'] }
+        submitted_at: { type: [string, 'null'], format: date-time }
+    ProbationDecisionInput:
+      type: object
+      required: [outcome, targets_met]
+      properties:
+        outcome: { type: string, enum: [confirm, end] }
+        end_reason: { type: [string, 'null'], enum: [performance, attendance, team_fit, employee_left, other, null], description: إجباري مع end }
+        targets_met: { type: string, enum: ['yes', partially, 'no', no_targets] }
+        note: { type: [string, 'null'], maxLength: 1000 }
+    ProbationDecision:
+      allOf:
+        - $ref: '#/components/schemas/ProbationDecisionInput'
+        - type: object
+          required: [id, decided_at]
+          properties:
+            id: { type: string, format: uuid }
+            decided_by: { type: string, format: uuid }
+            decided_at: { type: string, format: date-time }
+
+    H90Settings:
+      type: object
+      required: [reviews_visible_to_employee, external_employee_limit, external_employees_active]
+      properties:
+        reviews_visible_to_employee: { type: boolean }
+        external_employee_limit: { type: integer }
+        external_employees_active: { type: integer }

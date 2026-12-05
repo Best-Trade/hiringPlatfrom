@@ -1,0 +1,51 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#1c1f1d;direction:rtl}
+.page{width:1000px;padding:28px 30px 34px;background:#fff}
+.title{background:#eaf4f1;border-radius:14px;padding:16px 22px;margin-bottom:16px}
+.title h2{margin:0 0 6px;font-size:21px}
+.title p{margin:0;font-size:14.5px;line-height:1.7;color:#2b2f2d}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:2px 10px;margin-inline-start:8px;vertical-align:middle}
+.tag.def{background:#fde8c8;color:#8a5200}.tag.ok{background:#d9f0e6;color:#0b6b4c}
+.frame{border:1px solid #d6d9d7;border-radius:6px;overflow:hidden;background:#f6f6f4;margin:0 auto}
+.frame.m{width:390px}
+.note{background:#fdf3e2;color:#8a5200;font-size:11px;text-align:center;padding:4px;border-bottom:1px solid #f0dcb8}
+.top{background:#fff;border-bottom:1px solid #e3e5e3;display:flex;align-items:center;gap:18px;padding:12px 22px;font-size:14px}
+.top b{font-size:17px}.top a{color:#444}.top .on{color:#0f766e;font-weight:700}.sp{flex:1}
+.wrap{padding:20px 22px}
+.card{background:#fff;border:1px solid #e1e4e2;border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:16px}.card h4{margin:0 0 6px;font-size:14px}
+.muted{color:#6b716e;font-size:12.5px;line-height:1.7}.small{font-size:12px}
+.btn{display:inline-block;background:#0f766e;color:#fff;border-radius:8px;padding:9px 18px;font-size:14px;font-weight:700;border:0;text-align:center}
+.btn.o{background:#fff;color:#0f766e;border:1.5px solid #0f766e}.btn.r{background:#fff;color:#b42318;border:1.5px solid #e9b3ad}
+.btn.d{background:#1c1f1d}.btn.full{display:block;width:100%}.btn.dis{background:#b7c9c5}
+.badge{display:inline-block;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700}
+.b-g{background:#e3f3ec;color:#0b6b4c}.b-a{background:#fdf0d3;color:#8a5200}.b-r{background:#fde4e1;color:#b42318}.b-n{background:#eceeed;color:#555}.b-b{background:#e0ecfb;color:#1d4f91}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+.kv{background:#f6f7f6;border-radius:8px;padding:9px 12px}.kv .k{font-size:11.5px;color:#6b716e}.kv .v{font-size:15px;font-weight:700;margin-top:2px}
+.bar{height:8px;background:#e5e8e6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#0f766e}
+.bar.w i{background:#d98a00}.bar.rd i{background:#c9382b}
+.field{border:1px solid #cfd4d1;border-radius:8px;padding:9px 12px;background:#fff;font-size:14px;color:#555;margin:4px 0 10px}
+label.l{font-size:13px;font-weight:700;display:block}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.7}.chk i{flex:none;width:17px;height:17px;border:1.5px solid #9aa19d;border-radius:4px;margin-top:3px;background:#fff}.chk i.on{background:#0f766e;border-color:#0f766e;position:relative}.chk i.on:after{content:"✓";color:#fff;font-size:12px;position:absolute;top:-1px;right:2px}
+.alert{border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.7}
+.a-g{background:#e9f6f0;color:#0b5c42;border:1px solid #bfe3d2}.a-a{background:#fff6e5;color:#7a4a00;border:1px solid #f1d9a8}.a-r{background:#fdeceb;color:#9c2217;border:1px solid #f3c4bf}.a-b{background:#eaf2fc;color:#1d4f91;border:1px solid #c5daf3}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:#f1f3f2;text-align:right;padding:8px 10px;font-weight:700;border-bottom:1px solid #e1e4e2}td{padding:9px 10px;border-bottom:1px solid #eceeed;vertical-align:top}
+.modalbg{background:rgba(20,24,22,.55);padding:34px 0}
+.modal{background:#fff;border-radius:12px;width:470px;margin:0 auto;padding:20px 22px}
+.modal h3{margin:0 0 6px;font-size:18px}
+.steps{display:flex;gap:6px;margin:8px 0 14px}.steps div{flex:1;text-align:center;font-size:12px;padding:7px 4px;border-radius:8px;background:#eceeed;color:#555}.steps .done{background:#e3f3ec;color:#0b6b4c}.steps .cur{background:#0f766e;color:#fff;font-weight:700}
+.hl{outline:2.5px dashed #d98a00;outline-offset:3px;border-radius:8px}
+.row{display:flex;gap:12px;align-items:center}.row.b{justify-content:space-between}
+.sms{background:#e7f0ee;border-radius:14px 14px 14px 2px;padding:10px 13px;font-size:13px;line-height:1.7;max-width:320px}
+.pill{display:inline-block;border:1px solid #cfd4d1;border-radius:99px;padding:5px 14px;font-size:13px;background:#fff}.pill.on{background:#0f766e;color:#fff;border-color:#0f766e}
+.mt{margin-top:12px}.mb0{margin-bottom:0}
+</style></head><body><div class="page" id="pg">
+<div class="title"><h2>20. الإبلاغ عن وظيفة أو شركة</h2><p>متاح للمرشح اللي موبايله موثّق بس. بلاغك سري والشركة مابتعرفش إنت مين. بعد 3 مرشحين مختلفين بسبب خطير الوظيفة بتتخفي مؤقتًا للمراجعة.</p></div><div class="grid" style="grid-template-columns:480px 1fr;align-items:start">
+<div class="frame"><div class="note">نموذج تصميم</div><div class="wrap"><h3 style="margin:0 0 4px;font-size:18px">بلّغ عن مشكلة في الوظيفة دي</h3><div class="muted">سوشيال ميديا سبيشاليست · استوديو نقطة للتسويق</div>
+<div class="mt"><div class="chk" style="margin:5px 0"><i class="on" style="border-radius:50%"></i><span>طلبوا مني فلوس</span></div><div class="chk" style="margin:5px 0"><i class="" style="border-radius:50%"></i><span>طلبوا بيانات حساسة (بطاقة، حساب بنك)</span></div><div class="chk" style="margin:5px 0"><i class="" style="border-radius:50%"></i><span>الوظيفة وهمية</span></div><div class="chk" style="margin:5px 0"><i class="" style="border-radius:50%"></i><span>شروط تمييزية (سن، نوع، شكل...)</span></div><div class="chk" style="margin:5px 0"><i class="" style="border-radius:50%"></i><span>معلومات مضلّلة</span></div><div class="chk" style="margin:5px 0"><i class="" style="border-radius:50%"></i><span>حاجة تانية</span></div></div>
+<label class="l mt">اشرح اللي حصل (اختياري)</label><div class="field" style="height:70px">طلبوا 500 جنيه «رسوم ملف» قبل المقابلة...</div>
+<div class="field">📎 ارفع سكرين شوت (اختياري)</div><div class="alert a-b small">بلاغك سري. مرة واحدة بس لنفس السبب على نفس الوظيفة. لو بلّغت عن حاجة مش حقيقية كتير، بلاغاتك بتبطل تتحسب.</div><div class="mt"><span class="btn full">ابعت البلاغ</span></div></div></div>
+<div class="frame"><div class="note">نموذج تصميم</div><div class="wrap"><h3 style="margin:0 0 8px;font-size:17px">بلاغاتي</h3>
+<table><tr><th>عن</th><th>السبب</th><th>الحالة</th></tr><tr><td>سوشيال ميديا سبيشاليست</td><td>طلب فلوس</td><td><span class="badge b-a">قيد المراجعة</span></td></tr><tr><td>كوميونتي مانجر</td><td>معلومات مضلّلة</td><td><span class="badge b-g">اتأيّد · الوظيفة اتعدّلت</span></td></tr><tr><td>ميديا باير</td><td>وظيفة وهمية</td><td><span class="badge b-n">اتراجع · مفيش مخالفة</span></td></tr></table>
+<div class="muted small mt">بنقولك النتيجة بس، من غير تفاصيل عن الشركة.</div><div class="sms mt">لو اتقدّمت على وظيفة اتخفت للمراجعة: «وظيفة [الاسم] اتخفت مؤقتًا للمراجعة. طلبك ومقابلتك زي ما هم.»</div></div></div></div></div></body></html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مقابلة الذكاء الاصطناعي — خلصت</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="width:390px;height:900px;box-sizing:border-box;padding:40px 22px 28px;background:#F7F7F5;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D;display:flex;flex-direction:column;gap:18px">
+<div style="width:72px;height:72px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;align-self:center">
+<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#14532D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg>
+</div>
+<div style="text-align:center;display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:25px">تمام، المقابلة اتبعتت</h1>
+<p style="margin:0;font-size:15px;color:#4A4F57;line-height:1.7">الشركة دي بترد عادةً خلال [س] أيام. هتلاقي حالة طلبك في «طلباتي».</p>
+</div>
+
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="font-weight:700;font-size:16px">خطوة أخيرة اختيارية: مهمة صغيرة</div>
+<div style="font-size:14px;color:#4A4F57;line-height:1.7">اكتب بوست قصير لإطلاق منتج جديد للشركة. 10 دقايق. المرشحين اللي بيعملوها فرصتهم أعلى.</div>
+<a href="#" style="display:flex;justify-content:center;padding:12px;border-radius:12px;background:#0F766E;color:#fff;font-weight:600">ابدأ المهمة</a>
+</div>
+
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="font-weight:700;font-size:16px">ملاحظة من المساعد ليك</div>
+<ul style="margin:0;padding-right:18px;font-size:14px;line-height:1.8;color:#33373D">
+<li>أمثلتك كانت واضحة وفيها أرقام — ده ممتاز.</li>
+<li>في سؤال الأزمة: احكي النتيجة في الآخر، الشركات بتحب تعرفها.</li>
+</ul>
+<div style="font-size:12px;color:#6B7078">نصيحة لتحسين المقابلات الجاية — مش تقييمك.</div>
+</div>
+
+<div style="background:#E7F0FB;border-radius:14px;padding:14px;font-size:14px;line-height:1.7;color:#1E3A8A">
+<div style="font-weight:600;margin-bottom:6px">اختياري — كل واحدة لوحدها</div>
+<label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" style="margin-top:5px"> احتفظوا بملفي في بنك مواهب [اسم الشركة] لوظايف جاية عندهم</label>
+<label style="display:flex;gap:10px;align-items:flex-start;margin-top:6px"><input type="checkbox" style="margin-top:5px"> ابعتولي وظايف مناسبة على SMS</label>
+<a href="Consent.html" style="display:inline-block;margin-top:6px;font-size:13px">تقدر تغيّر رأيك في أي وقت من «موافقاتي»</a>
+</div>
+
+<div style="margin-top:auto;display:flex;gap:10px">
+<a href="MyApplications.html" style="flex:1;display:flex;justify-content:center;padding:13px;border-radius:12px;border:1px solid #D3D5D0;color:#16181D">طلباتي</a>
+<a href="Jobs.html" style="flex:1;display:flex;justify-content:center;padding:13px;border-radius:12px;border:1px solid #D3D5D0;color:#16181D">وظايف تانية</a>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

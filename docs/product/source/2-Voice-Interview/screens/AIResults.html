@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نتايج مقابلات الذكاء الاصطناعي</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1150px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+<a href="V2Dashboard.html" style="font-size:21px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<a href="Applicants.html" style="font-size:14px">→ مسؤول علاقات عامة</a>
+</div>
+</header>
+
+<div style="max-width:1240px;margin:0 auto;padding:22px 24px;display:flex;flex-direction:column;gap:18px">
+<section style="background:#0F3D3A;color:#fff;border-radius:18px;padding:22px 24px;display:flex;flex-wrap:wrap;gap:24px;align-items:center">
+<div style="flex:2 1 380px;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:14px;color:#F5B547;font-weight:600">صباح الخير — ده اللي حصل امبارح بالليل</div>
+<h1 style="margin:0;font-size:26px;line-height:1.4">12 من اللي عدّوا الشروط الأساسية عملوا المقابلة (و3 اختاروا الكتابة). دول أول 5 بالدليل.</h1>
+<div style="font-size:14px;color:#C8DEDB">وقت المكالمات الموفّر يتحسب من خط الأساس المقيس.</div>
+</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<div style="background:#14504B;border-radius:12px;padding:12px 16px;text-align:center"><div style="font-size:24px;font-weight:700">15</div><div style="font-size:12px;color:#C8DEDB">جاوبوا (صوت/كتابة)</div></div>
+<div style="background:#14504B;border-radius:12px;padding:12px 16px;text-align:center"><div style="font-size:24px;font-weight:700">11</div><div style="font-size:12px;color:#C8DEDB">عملوا المهمة</div></div>
+<div style="background:#F59E0B;color:#16181D;border-radius:12px;padding:12px 16px;text-align:center"><div style="font-size:24px;font-weight:700">5</div><div style="font-size:12px">في القايمة المختصرة</div></div>
+</div>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+<main style="flex:1 1 380px;max-width:460px;display:flex;flex-direction:column;gap:10px">
+<template data-sc-for list="{{list}}" as="c" hint-placeholder-count="5">
+<button type="button" onClick="{{c.pick}}" style="{{c.style}}">
+<span style="width:30px;font-weight:700;color:#6B7078">{{c.rank}}</span>
+<span style="flex:1;text-align:right"><strong style="font-size:16px">{{c.name}}</strong><br><span style="font-size:13px;color:#4A4F57">{{c.line}}</span></span>
+<span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;color:#4A4F57"><span>تطابق <strong style="color:#0F766E;font-size:15px">{{c.match}}</strong></span><span>اكتمال {{c.cov}} · ثقة {{c.conf}}</span></span>
+</button>
+</template>
+<div style="font-size:12px;color:#6B7078;padding:4px">الأسماء والدرجات للتوضيح فقط</div>
+</main>
+
+<aside style="flex:999 1 520px;min-width:0;background:#fff;border:1px solid #E3E4E0;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+<div><h2 style="margin:0;font-size:22px">{{sel.name}}</h2><div style="font-size:14px;color:#4A4F57">{{sel.line}}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;font-weight:600"><span style="padding:3px 8px;border-radius:6px;background:#E6F4EA;color:#14532D">تطابق {{sel.match}}</span><span style="padding:3px 8px;border-radius:6px;background:#F1F2EF">اكتمال البيانات {{sel.cov}}</span><span style="padding:3px 8px;border-radius:6px;background:#F1F2EF">ثقة الدليل: {{sel.conf}}</span></div></div>
+<a href="Candidate.html" style="font-size:14px;font-weight:600">البروفايل الكامل ←</a>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+<template data-sc-for list="{{sel.scores}}" as="s" hint-placeholder-count="4">
+<div style="background:#F7F7F5;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:12px;color:#4A4F57">{{s.k}}</span>
+<strong style="font-size:17px">{{s.v}}</strong>
+<span style="font-size:11px;color:#6B7078">{{s.src}}</span>
+</div>
+</template>
+</div>
+
+<div style="background:#F0F8F2;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<strong style="color:#14532D">ملخص المقابلة</strong>
+<div style="font-size:15px;line-height:1.8;color:#1F3D2A">{{sel.summary}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;font-size:13px">
+<span style="padding:4px 10px;border-radius:8px;background:#fff;color:#14532D">+ {{sel.plus}}</span>
+<span style="padding:4px 10px;border-radius:8px;background:#fff;color:#8A1C1C">− {{sel.minus}}</span>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<strong>اسمع اللحظات المهمة</strong>
+<template data-sc-for list="{{sel.clips}}" as="q" hint-placeholder-count="2">
+<div style="display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid #E3E4E0;border-radius:12px">
+<button type="button" aria-label="تشغيل المقطع" style="width:40px;height:40px;flex:none;border-radius:50%;border:0;background:#0F766E;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 5l12 7-12 7z"></path></svg></button>
+<div style="flex:1;font-size:14px"><div style="color:#4A4F57;font-size:12px">{{q.q}}</div><div>{{q.a}}</div></div>
+<span style="font-size:12px;color:#6B7078">{{q.t}}</span>
+</div>
+</template>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:4px">
+<button type="button" style="font:inherit;font-weight:600;padding:11px 18px;border:0;border-radius:10px;background:#0F766E;color:#fff">حدد مقابلة</button>
+<button type="button" style="font:inherit;padding:11px 18px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">احفظ في بنك المواهب</button>
+<button type="button" style="font:inherit;padding:11px 18px;border:1px solid #F0C2BD;border-radius:10px;background:#fff;color:#B42318">مش مناسب (هيوصله رد مهذب)</button>
+<span style="font-size:12px;color:#6B7078;flex-basis:100%">الذكاء الاصطناعي بيرتّب ويلخص بس — القرار ليك.</span>
+</div>
+</aside>
+</div>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const people = [
+{ name:'[مرشح 1]', line:'علاقات عامة · 3 سنين · الجيزة', match:'88%', cov:'85%', conf:'عالية', summary:'حكى عن أزمة مع صحفي اتحلت في نفس اليوم بخطوات محددة، وذكر أرقام تغطية إعلامية عملها. المهمة العملية كانت من أحسن 3.', plus:'أمثلة حقيقية بنتايج وأرقام', minus:'مفيش دليل على خبرة منصات أونلاين', scores:[['الخبرة المناسبة','مستوفٍ','CV + المقابلة'],['التصرف في الأزمات','دليل قوي','المقابلة — سؤال 3'],['أمثلة بنتايج','دليل قوي','المقابلة'],['المهمة العملية','قوية','المهمة']], clips:[{q:'سؤال 3: موقف عميل زعلان', a:'«كلمته في نفس الساعة وبعتنا بيان قبل ما الموضوع يكبر…»', t:'0:42'},{q:'سؤال 5: ليه الوظيفة دي', a:'«شغلت PR في شركة ديكور وعارف السوق كويس…»', t:'0:35'}] },
+{ name:'[مرشح 2]', line:'تنظيم فعاليات · 6 سنين · القاهرة', match:'84%', cov:'70%', conf:'متوسطة', summary:'خبرة فعاليات كبيرة بأمثلة محددة (معرض 40 عارض). ماعملش المهمة العملية، فمفيش دليل على الكتابة.', plus:'خبرة فعاليات موثّقة بأمثلة', minus:'المهمة: مفيش دليل (مش صفر)', scores:[['الخبرة المناسبة','مستوفٍ','CV'],['التصرف في الأزمات','دليل متوسط','المقابلة'],['أمثلة بنتايج','دليل قوي','المقابلة'],['المهمة العملية','غير متحقق','ماعملهاش']], clips:[{q:'سؤال 2: أكبر فعالية نظمتها', a:'«معرض فيه 40 عارض في 3 أيام…»', t:'0:51'}] },
+{ name:'[مرشح 3]', line:'سوشيال ميديا · سنتين · القاهرة', match:'80%', cov:'85%', conf:'عالية', summary:'المهمة العملية ممتازة (بوست إطلاق + فكرة حملة). خبرة التعامل مع الصحافة قليلة حسب كلامها.', plus:'أحسن مهمة عملية', minus:'خبرة إعلام تقليدي قليلة', scores:[['الخبرة المناسبة','جزئي','CV'],['التصرف في الأزمات','دليل متوسط','المقابلة'],['أمثلة بنتايج','دليل متوسط','المقابلة'],['المهمة العملية','قوية جدًا','المهمة']], clips:[{q:'سؤال 4: بوست إطلاق منتج', a:'«كنت هبدأ بفيديو قصير من المعرض نفسه…»', t:'0:38'}] },
+{ name:'[مرشح 4]', line:'خدمة عملاء · 4 سنين · الجيزة', match:'76%', cov:'75%', conf:'متوسطة', summary:'أمثلة واضحة في التعامل مع شكاوى الزباين وحلها. المهمة الكتابية أضعف من الباقيين.', plus:'حل شكاوى بأمثلة محددة', minus:'المهمة الكتابية متوسطة', scores:[['الخبرة المناسبة','جزئي','CV'],['التصرف في الأزمات','دليل قوي','المقابلة'],['أمثلة بنتايج','دليل متوسط','المقابلة'],['المهمة العملية','متوسطة','المهمة']], clips:[{q:'سؤال 3: موقف عميل زعلان', a:'«سبته يخلص كلامه الأول وبعدين…»', t:'0:29'}] },
+{ name:'[مرشح 5]', line:'إعلام · حديث التخرج · القاهرة', match:'72%', cov:'60%', conf:'منخفضة', summary:'جاوب كتابة بدل الصوت. المهمة جيدة، بس مفيش خبرة شغل يتحقق منها.', plus:'مهمة عملية جيدة', minus:'مفيش خبرة عملية', scores:[['الخبرة المناسبة','غير مستوفٍ','CV'],['التصرف في الأزمات','غير متحقق','—'],['أمثلة بنتايج','دليل ضعيف','الإجابة الكتابية'],['المهمة العملية','جيدة','المهمة']], clips:[{q:'سؤال 5 (كتابة): ليه الوظيفة دي', a:'«بتابع الشركة من أول ما بدأت…»', t:'نص'}] }
+];
+const i = this.state.i ?? 0;
+const on = 'font:inherit;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;border:2px solid #0F766E;background:#fff;cursor:pointer;color:#16181D';
+const off = 'font:inherit;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;border:1px solid #E3E4E0;background:#fff;cursor:pointer;color:#16181D';
+const p = people[i];
+return {
+list: people.map((x, k) => ({ rank: k + 1, name: x.name, line: x.line, match: x.match, cov: x.cov, conf: x.conf, style: k === i ? on : off, pick: () => this.setState({ i: k }) })),
+sel: { ...p, scores: p.scores.map(([k, v, src]) => ({ k, v, src })) }
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

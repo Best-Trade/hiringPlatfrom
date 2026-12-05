@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مراجعة واعتراض على نتيجة الذكاء الاصطناعي</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1150px;background:#F7F7F5;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:1100px;margin:0 auto;padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:20px">
+<a href="Home.html" style="font-size:22px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<a href="MyApplications.html" style="font-size:15px">→ طلباتي · مسؤول مبيعات — [شركة]</a>
+</div>
+</header>
+
+<div style="max-width:1100px;margin:0 auto;padding:28px 24px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px">
+<div><h1 style="margin:0;font-size:26px">إزاي اتقرت بياناتك</h1><p style="margin:6px 0 0;color:#4A4F57;line-height:1.7">ده اللي الشركة شايفاه عنك. لو فيه حاجة غلط، صححها أو اعترض، وإنسان هيراجعها.</p></div>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;overflow:hidden">
+<div style="display:grid;grid-template-columns:2fr 2fr 1fr 1fr;gap:10px;padding:12px 18px;background:#F7F7F5;font-size:13px;font-weight:600;color:#4A4F57"><span>المعلومة</span><span>اللي فهمناه</span><span>المصدر</span><span></span></div>
+<template data-sc-for list="{{facts}}" as="f" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:2fr 2fr 1fr 1fr;gap:10px;padding:14px 18px;border-top:1px solid #EDEEEB;font-size:14px;align-items:center">
+<span>{{f.k}}</span><span style="{{f.vs}}">{{f.v}}</span><span style="font-size:12px;color:#4A4F57">{{f.src}}</span>
+<button type="button" onClick="{{f.pick}}" style="font:inherit;font-size:13px;padding:7px 10px;border:1px solid #D3D5D0;border-radius:8px;background:#fff">صحّح</button>
+</div>
+</template>
+</section>
+
+<template data-sc-if value="{{editing}}" hint-placeholder-val="{{true}}">
+<section style="background:#fff;border:2px solid #0F766E;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<strong>تصحيح: {{cur.k}}</strong>
+<div style="font-size:14px;color:#4A4F57">اللي فهمناه: {{cur.v}}</div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">الصح<input type="text" placeholder="اكتب المعلومة الصح" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">إثبات (اختياري)<span style="font-weight:400;color:#4A4F57;font-size:13px">شهادة خبرة، عقد، أو أي مستند</span><input type="file" style="font:inherit;font-size:13px"></label>
+<div style="font-size:13px;color:#4A4F57">بيتعلّم «صححه المرشح» لحد ما يتراجع، والشركة بتتبلغ بالتعديل.</div>
+<div style="display:flex;gap:10px"><button type="button" style="font:inherit;font-weight:600;padding:10px 18px;border:0;border-radius:10px;background:#0F766E;color:#fff">ابعت التصحيح</button><button type="button" onClick="{{cancel}}" style="font:inherit;padding:10px 18px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">إلغاء</button></div>
+</section>
+</template>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px">اعتراض على نتيجة أو طلب مراجعة بشرية</h2>
+<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;font-size:14px">
+<legend style="font-weight:600;margin-bottom:8px">على إيه؟</legend>
+<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="ap"> تقييم إجابة في المقابلة الصوتية</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="ap"> التفريغ (الكلام اتكتب غلط)</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="ap"> تقييم المهمة العملية</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="ap"> عايز إنسان يراجع طلبي كله</label>
+</fieldset>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">اشرح<textarea rows="3" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></textarea></label>
+<button type="button" style="font:inherit;font-weight:600;padding:11px;border:0;border-radius:10px;background:#0F766E;color:#fff">ابعت الاعتراض</button>
+<div style="font-size:13px;color:#4A4F57">بيوصلك رد مكتوب خلال [5] أيام عمل. الاعتراض مابيأثرش سلبًا على طلبك.</div>
+</section>
+</main>
+
+<aside style="flex:1 1 280px;max-width:340px;display:flex;flex-direction:column;gap:14px">
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px">
+<strong>اعتراضاتي</strong>
+<template data-sc-for list="{{appeals}}" as="a" hint-placeholder-count="2">
+<div style="border:1px solid #EDEEEB;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;font-size:14px">
+<div style="display:flex;justify-content:space-between;gap:8px"><span>{{a.what}}</span><span style="{{a.badge}}">{{a.state}}</span></div>
+<span style="font-size:13px;color:#4A4F57">{{a.note}}</span>
+</div>
+</template>
+</div>
+<div style="background:#F4FAF9;border-radius:16px;padding:18px;font-size:14px;line-height:1.8;color:#1F3D2A">
+<strong>مهم تعرفه</strong><br>
+• الذكاء الاصطناعي مابيرفضش حد — بيرتّب ويشرح بس.<br>
+• المعلومة الناقصة مش بتتحسب ضدك.<br>
+• صوتك ولهجتك مش بيتقيّموا، مضمون كلامك بس.
+</div>
+</aside>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const F = [
+{ k:'سنين خبرة المبيعات', v:'سنة ونص', src:'CV — مستخرجة' },
+{ k:'المنطقة', v:'مدينة نصر', src:'أكدتها انت' },
+{ k:'خبرة ديكور أو مواد بناء', v:'غير متحقق', src:'—', missing:true },
+{ k:'المرتب المتوقع', v:'[س] جنيه', src:'أكدتها انت' },
+{ k:'إجابة سؤال الاعتراضات', v:'دليل متوسط', src:'المقابلة — سؤال 2' }
+];
+const i = this.state.i;
+return {
+facts: F.map((f, k) => ({ ...f, vs: f.missing ? 'color:#92400E' : '', pick: () => this.setState({ i: k }) })),
+editing: i !== undefined && i !== null,
+cur: i != null ? F[i] : { k:'', v:'' },
+cancel: () => this.setState({ i: null }),
+appeals: [
+{ what:'التفريغ — سؤال 4', state:'قيد المراجعة', note:'اتقدّم من يومين', badge:'font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:#FFF1DB;color:#7A4A06' },
+{ what:'سنين الخبرة', state:'اتقبل', note:'اتعدلت من سنة لسنة ونص — الشركة اتبلغت', badge:'font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:#E6F4EA;color:#14532D' }
+]
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

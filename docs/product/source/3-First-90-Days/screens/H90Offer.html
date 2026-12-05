@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خطاب العرض</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1150px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<div style="display:flex;flex-wrap:wrap;min-height:1150px">
+<nav style="flex:1 1 220px;max-width:240px;background:#0F3D3A;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px" aria-label="قائمة صاحب العمل">
+<a href="Main.html" style="font-size:21px;font-weight:700;color:#fff;padding:0 10px 18px">[اسم الموقع]</a>
+<a href="V2Dashboard.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الرئيسية</a>
+<a href="V2PostJob.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">نشر وظيفة</a>
+<a href="V2Shortlist.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">القايمة المختصرة</a>
+<a href="H90Employees.html" style="padding:11px 12px;border-radius:10px;background:#1B5A55;color:#fff;font-weight:600">الموظفين الجداد <span style="font-size:11px;padding:1px 6px;border-radius:6px;background:#F59E0B;color:#16181D;margin-right:4px">جديد</span></a>
+<a href="INTracker.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">التدريب المدفوع</a>
+<a href="TalentPool.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">بنك المواهب</a>
+<a href="Settings.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الإعدادات</a>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:18px">
+<div><a href="H90Employees.html" style="font-size:14px">→ الموظفين الجداد</a><h1 style="margin:6px 0 0;font-size:26px">خطاب عرض — [موظف 1] · مسؤول مبيعات</h1><div style="color:#4A4F57;font-size:14px">اتملا من بيانات الوظيفة. عدّل اللي محتاج وابعته.</div></div>
+
+<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+<section style="flex:1 1 360px;background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px">تفاصيل العرض</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المسمى<input type="text" value="مسؤول مبيعات — معرض" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">تاريخ البداية<input type="text" value="[التاريخ]" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المرتب الشهري<input type="text" value="[س] جنيه صافي" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">العمولة<input type="text" value="[نسبة/نظام العمولة]" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المواعيد<input type="text" value="السبت–الخميس · 9 ص – 5 م" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">فترة التجربة<select style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>3 شهور (الحد الأقصى)</option><option>شهرين</option><option>شهر</option><option>مفيش</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المدير المباشر<select style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>[مدير المبيعات]</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">العرض ينتهي بعد<select style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>3 أيام</option><option>5 أيام</option><option>7 أيام</option></select></label>
+</div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">مزايا أو ملاحظات (اختياري)<textarea rows="2" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px">[تأمين طبي بعد التثبيت…]</textarea></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">أهداف أول 3 شهور (بتتقاس في فترة التجربة)<textarea rows="2" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px">[مثال: تحقيق [س]% من التارجت الشهري من الشهر التاني]</textarea></label>
+<div style="background:#FFF6E8;border-radius:10px;padding:10px 12px;font-size:13px;color:#5B3A0A;line-height:1.7">خطاب العرض مش عقد عمل. العقد الرسمي مسؤولية الشركة، ونص القالب تحت المراجعة القانونية.</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button type="button" style="font:inherit;font-weight:700;padding:12px 20px;border:0;border-radius:10px;background:#0F766E;color:#fff">ابعت العرض بـ SMS</button>
+<button type="button" style="font:inherit;padding:12px 18px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">احفظ مسودة</button>
+</div>
+</section>
+
+<section style="flex:1 1 360px;display:flex;flex-direction:column;gap:12px">
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.9">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:17px">[اسم الشركة]</strong><span style="font-size:12px;color:#4A4F57">معاينة</span></div>
+<div>عزيزي/عزيزتي [موظف 1]،</div>
+<div>يسعدنا نعرض عليك وظيفة <strong>مسؤول مبيعات — معرض</strong> بالشروط دي:</div>
+<div style="background:#F7F7F5;border-radius:10px;padding:12px 14px">
+تاريخ البداية: [التاريخ]<br>المرتب: [س] جنيه صافي + [العمولة]<br>المواعيد: السبت–الخميس، 9 ص – 5 م<br>فترة التجربة: 3 شهور<br>المدير المباشر: [مدير المبيعات]
+</div>
+<div>العرض ده سارٍ لحد [التاريخ]. تقدر تقبله أو تعتذر من اللينك.</div>
+</div>
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:16px;font-size:14px;display:flex;flex-direction:column;gap:8px">
+<strong>بعد القبول، أوتوماتيك:</strong>
+<span>1. ملف الموظف بيتعمل في «الموظفين الجداد».</span>
+<span>2. قايمة الاستلام بتتبعت له بالمستندات المطلوبة.</span>
+<span>3. تقييمات يوم 30 و60 و90 بتتجدول للمدير المباشر.</span>
+</div>
+</section>
+</div>
+</main>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

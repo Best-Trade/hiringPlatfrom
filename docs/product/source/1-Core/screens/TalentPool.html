@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بنك المواهب</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1000px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<div style="display:flex;flex-wrap:wrap;min-height:1000px">
+<nav style="flex:1 1 220px;max-width:240px;background:#0F3D3A;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px" aria-label="قائمة صاحب العمل">
+<a href="Main.html" style="font-size:21px;font-weight:700;color:#fff;padding:0 10px 18px">[اسم الموقع]</a>
+<a href="V2Dashboard.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الرئيسية</a>
+<a href="Applicants.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الوظائف والمتقدمين</a>
+<a href="TalentPool.html" style="padding:11px 12px;border-radius:10px;background:#1C5A55;color:#fff;font-weight:600">بنك المواهب</a>
+<a href="Settings.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الفريق والإعدادات</a>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">
+<div><h1 style="margin:0;font-size:26px">بنك المواهب</h1><div style="color:#4A4F57">مرشحين وافقوا يتحفظوا في بنك شركتك — مش متشاركين مع أي شركة تانية. اللي بياناته أقدم من 6 شهور بيتعلّم «محتاج تحديث».</div></div>
+<button type="button" style="font:inherit;font-size:14px;padding:10px 16px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">تصدير Excel</button>
+</div>
+
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<label style="flex:2 1 280px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">بحث</span><input type="text" placeholder="اكتب اللي محتاجه: «سكرتيرة بتتكلم إنجليزي في مدينة نصر»" style="width:100%;box-sizing:border-box;font:inherit;padding:11px 14px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<button type="button" style="font:inherit;font-weight:600;padding:11px 20px;border:0;border-radius:10px;background:#0F766E;color:#fff">دوّر بالذكاء الاصطناعي</button>
+<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;font-size:13px">
+<button type="button" style="font:inherit;font-size:13px;padding:6px 12px;border-radius:20px;border:1px solid #D3D5D0;background:#fff">المجال ▾</button>
+<button type="button" style="font:inherit;font-size:13px;padding:6px 12px;border-radius:20px;border:1px solid #D3D5D0;background:#fff">المدينة ▾</button>
+<button type="button" style="font:inherit;font-size:13px;padding:6px 12px;border-radius:20px;border:1px solid #D3D5D0;background:#fff">الخبرة ▾</button>
+<button type="button" style="font:inherit;font-size:13px;padding:6px 12px;border-radius:20px;border:1px solid #D3D5D0;background:#fff">آخر نشاط ▾</button>
+<button type="button" style="font:inherit;font-size:13px;padding:6px 12px;border-radius:20px;border:1px solid #D3D5D0;background:#fff">التقييم ▾</button>
+</div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<template data-sc-for list="{{folders}}" as="f" hint-placeholder-count="5">
+<a href="#" style="{{f.style}}">{{f.name}} <strong>{{f.n}}</strong></a>
+</template>
+<a href="#" style="padding:9px 14px;border-radius:10px;border:1px dashed #9CC9C2;font-size:14px">+ فولدر جديد</a>
+</div>
+
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:14px;min-width:760px">
+<thead><tr style="background:#F7F7F5;text-align:right">
+<th style="padding:12px 14px;font-weight:600">المرشح</th>
+<th style="padding:12px 14px;font-weight:600">آخر وظيفة قدّم عليها</th>
+<th style="padding:12px 14px;font-weight:600">وصل لحد فين</th>
+<th style="padding:12px 14px;font-weight:600">تقييم الفريق</th>
+<th style="padding:12px 14px;font-weight:600">آخر نشاط</th>
+<th style="padding:12px 14px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">إجراء</span></th>
+</tr></thead>
+<tbody>
+<template data-sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<tr style="border-top:1px solid #EDEEEB">
+<td style="padding:12px 14px"><a href="Candidate.html" style="display:flex;gap:10px;align-items:center;color:#16181D"><span style="width:36px;height:36px;border-radius:50%;background:#ECF6F4;color:#0F766E;display:flex;align-items:center;justify-content:center;font-weight:600">{{r.ini}}</span><span><strong>{{r.name}}</strong><br><span style="color:#4A4F57;font-size:13px">{{r.role}}</span></span></a></td>
+<td style="padding:12px 14px">{{r.job}}</td>
+<td style="padding:12px 14px">{{r.stage}}</td>
+<td style="padding:12px 14px;color:#B45309;font-weight:600">{{r.rate}}</td>
+<td style="padding:12px 14px;color:#4A4F57">{{r.active}}</td>
+<td style="padding:12px 14px"><button type="button" style="font:inherit;font-size:13px;padding:7px 12px;border:1px solid #0F766E;color:#0F766E;background:#fff;border-radius:8px;white-space:nowrap">ادعوه لوظيفة</button></td>
+</tr>
+</template>
+</tbody>
+</table>
+</div>
+<div style="font-size:12px;color:#6B7078">الأسماء والأرقام للتوضيح فقط</div>
+</main>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const on = 'padding:9px 14px;border-radius:10px;background:#0F766E;color:#fff;font-size:14px';
+const off = 'padding:9px 14px;border-radius:10px;background:#fff;border:1px solid #E3E4E0;color:#16181D;font-size:14px';
+return {
+folders: [
+{ name:'الكل', n:'1,240', style:on },
+{ name:'سكرتارية', n:86, style:off },
+{ name:'تسويق وعلاقات عامة', n:212, style:off },
+{ name:'مبيعات', n:340, style:off },
+{ name:'وصلوا لمقابلة', n:47, style:off }
+],
+rows: [
+{ ini:'م', name:'[مرشح 1]', role:'علاقات عامة · 4 سنين', job:'مسؤول علاقات عامة', stage:'مقابلة HR', rate:'★★★★☆', active:'من يوم' },
+{ ini:'س', name:'[مرشح 2]', role:'سكرتارية · 3 سنين', job:'سكرتير تنفيذي', stage:'مقابلة فنية', rate:'★★★★★', active:'من 3 أيام' },
+{ ini:'ر', name:'[مرشح 3]', role:'تسويق رقمي · سنتين', job:'أخصائي تسويق', stage:'اتشاف', rate:'★★★☆☆', active:'من أسبوع' },
+{ ini:'ع', name:'[مرشح 4]', role:'مبيعات · 6 سنين', job:'مطور أعمال', stage:'عرض (رفض)', rate:'★★★★★', active:'من أسبوعين' },
+{ ini:'ه', name:'[مرشح 5]', role:'استيراد · 5 سنين', job:'أخصائي استيراد', stage:'فرز تليفوني', rate:'★★★★☆', active:'من شهر' },
+{ ini:'ن', name:'[مرشح 6]', role:'خدمة عملاء · سنة', job:'سكرتير تنفيذي', stage:'اتشاف', rate:'—', active:'من شهر' },
+{ ini:'د', name:'[مرشح 7]', role:'مهندس ديكور · 3 سنين', job:'مهندس ديكور', stage:'مقابلة HR', rate:'★★★★☆', active:'من شهرين' }
+]
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

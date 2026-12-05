@@ -1,0 +1,29 @@
+# dependencies and build output
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# secrets: only example files are committed
+.env
+.env.*
+!.env.example
+!.env.local.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# local tool state
+.wrangler/
+supabase/.temp/
+supabase/.branches/
+
+# misc
+*.log
+.DS_Store
+Thumbs.db

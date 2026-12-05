@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إعداد تدريب مدفوع</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1450px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<div style="display:flex;flex-wrap:wrap;min-height:1450px">
+<nav style="flex:1 1 220px;max-width:240px;background:#0F3D3A;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px" aria-label="قائمة صاحب العمل">
+<a href="Main.html" style="font-size:21px;font-weight:700;color:#fff;padding:0 10px 18px">[اسم الموقع]</a>
+<a href="V2Dashboard.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الرئيسية</a>
+<a href="V2PostJob.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">نشر وظيفة</a>
+<a href="V2Shortlist.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">القايمة المختصرة</a>
+<a href="H90Employees.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الموظفين الجداد <span style="font-size:11px;padding:1px 6px;border-radius:6px;background:#F59E0B;color:#16181D;margin-right:4px">جديد</span></a>
+<a href="INTracker.html" style="padding:11px 12px;border-radius:10px;background:#1B5A55;color:#fff;font-weight:600">التدريب المدفوع</a>
+<a href="TalentPool.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">بنك المواهب</a>
+<a href="Settings.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الإعدادات</a>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:16px">
+<div><a href="INTracker.html" style="font-size:14px">→ التدريب المدفوع</a><h1 style="margin:6px 0 0;font-size:26px">تدريب جديد في «دفعة صناع المحتوى بالـ AI»</h1><div style="color:#4A4F57;font-size:14px">التدريب مش وظيفة: ليه مكافأة ومدرب وخطة تعلّم. مايتنشرش غير لما كل البنود تكمل.</div></div>
+
+<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+<div style="flex:1 1 520px;display:flex;flex-direction:column;gap:14px">
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px">1. الأساسيات</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">الدفعة<select style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>صناع المحتوى بالـ AI · تبدأ [التاريخ] · 8 أسابيع</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المسمى<input type="text" value="متدرب صناعة محتوى بالـ AI" style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">عدد الأماكن<input type="text" value="2" style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">الساعات أسبوعيًا<input type="text" value="25" style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px"></label>
+</div>
+<div style="font-size:13px;color:#4A4F57">ممنوع شرط «سنين خبرة» في التدريب. الفرز بمهمة الدخول والدافع.</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px">2. المكافأة</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المكافأة الشهرية<span style="display:flex;gap:8px"><input type="text" value="4,000 جنيه" style="flex:1;min-width:0;font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px"><select style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>صافي</option><option>إجمالي</option></select></span></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">طريقة الدفع<select style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>InstaPay</option><option>تحويل بنكي</option><option>محفظة</option><option>كاش</option></select></label>
+</div>
+<div style="border:1px solid #E3E4E0;border-radius:12px;overflow:hidden;font-size:14px">
+<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;padding:10px 14px;background:#F7F7F5;font-weight:600;font-size:13px;color:#4A4F57"><span>اللي المتدرب هيشوفه قبل ما يوافق</span><span>الميعاد</span><span>المبلغ (صافي)</span></div>
+<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;padding:10px 14px;border-top:1px solid #EDEEEB"><span>الدفعة 1</span><span>[البداية + 30 يوم]</span><span>4,000 جنيه</span></div>
+<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;padding:10px 14px;border-top:1px solid #EDEEEB"><span>الدفعة 2 (26 يوم بالنسبة)</span><span>[آخر يوم في التدريب]</span><span>3,466.67 جنيه</span></div>
+<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;padding:10px 14px;border-top:1px solid #EDEEEB;background:#ECF6F4;font-weight:700"><span>الإجمالي طول التدريب</span><span>8 أسابيع</span><span>7,466.67 جنيه</span></div>
+</div>
+<div style="font-size:13px;color:#4A4F57;line-height:1.7">الشركة بتدفع للمتدرب مباشرة، وتعلّم «اتدفع» على المنصة (والإثبات اختياري)، والمتدرب بيأكد الوصول.</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px">3. المدرب</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المدرب (من فريقك)<select style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>[مدير المحتوى]</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">ساعات إشراف أسبوعيًا<input type="text" value="3" style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px"></label>
+</div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">خبرته في التخصص<textarea rows="2" style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px">[مثال: 5 سنين إدارة محتوى لبراندات أغذية، وبيستخدم أدوات AI في الإنتاج يوميًا]</textarea></label>
+<div style="font-size:13px;color:#4A4F57">المدرب مسؤول عن مراجعة التسليمات وتقييم كل أسبوعين، والمنصة بتتابع التزامه.</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:18px">4. خطة التعلّم</h2><span style="{{planBadge}}">{{planTxt}}</span></div>
+<template data-sc-for list="{{outcomes}}" as="o" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:110px 1fr 1.4fr 32px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #EDEEEB;font-size:14px">
+<span style="font-weight:600;color:#0F766E">{{o.w}}</span><strong>{{o.t}}</strong><span style="color:#4A4F57">{{o.d}}</span>
+<button type="button" onClick="{{o.del}}" aria-label="احذف" style="font:inherit;border:0;background:none;color:#B91C1C;cursor:pointer">×</button>
+</div>
+</template>
+<button type="button" onClick="{{add}}" style="font:inherit;align-self:flex-start;padding:8px 14px;border:1px dashed #0F766E;border-radius:10px;background:#fff;color:#0F766E;cursor:pointer">+ أضف مخرج</button>
+<div style="font-size:13px;color:#4A4F57">كل مخرج لازم يبقى حاجة تتسلّم وتتقاس (مش «هيتعلم التسويق»).</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px">5. مهمة الدخول</h2>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المهمة<textarea rows="2" style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px">اكتب 3 أفكار بوست لمنتج [مثال]، وقول هتستخدم أدوات AI إزاي.</textarea></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;max-width:220px">المدة المتوقعة<select style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>30 دقيقة</option><option>15 دقيقة</option><option>60 دقيقة</option></select></label>
+<div style="background:#FFF6E8;border-radius:10px;padding:10px 12px;font-size:13px;color:#5B3A0A">المهمة لازم تبقى قصيرة ومش شغل تجاري تقدر الشركة تستخدمه.</div>
+</section>
+</div>
+
+<aside style="flex:1 1 280px;position:sticky;top:20px;display:flex;flex-direction:column;gap:12px">
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px">
+<strong style="font-size:16px">جاهز للنشر؟</strong>
+<template data-sc-for list="{{gate}}" as="g" hint-placeholder-count="5">
+<div style="display:flex;gap:8px;align-items:center;font-size:14px"><span style="{{g.dot}}"></span><span>{{g.t}}</span></div>
+</template>
+<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.6;padding-top:8px;border-top:1px solid #EDEEEB;cursor:pointer"><input type="checkbox" checked="{{commit}}" onChange="{{toggleCommit}}" style="margin-top:4px"> نلتزم بدفع المكافأة في ميعادها وبساعات الإشراف المكتوبة. ونعرف إن أي بلاغ بيتراجع معانا، ولو اتأكد بقرار مكتوب من المنصة بيتوقف نشر تدريباتنا.</label>
+<button type="button" style="{{pubStyle}}">انشر التدريب</button>
+</div>
+<div style="font-size:12px;color:#6B7078;line-height:1.7">الوضع القانوني للمتدرب تحت المراجعة القانونية قبل الإطلاق.</div>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const base = [
+{ w:'أسبوع 1–2', t:'الجمهور والمنافسين', d:'Persona + تحليل 3 منافسين' },
+{ w:'أسبوع 3–4', t:'Content Calendar', d:'خطة محتوى شهر + 5 نماذج' },
+{ w:'أسبوع 5–8', t:'حملة ومشروع نهائي', d:'حملة متعددة الصيغ + بورتفوليو' }
+];
+const list = this.state.list ?? base;
+const commit = !!this.state.commit;
+const dot = (ok) => 'width:10px;height:10px;border-radius:50%;flex:none;background:' + (ok ? '#0F766E' : '#F59E0B');
+const ok3 = list.length >= 3;
+const gate = [
+{ t:'المكافأة الصافية ومواعيدها والإجمالي', ok:true }, { t:'مدرب من الفريق بساعات إشراف', ok:true },
+{ t:'3 مخرجات تعلّم على الأقل', ok:ok3 }, { t:'مهمة دخول قصيرة', ok:true }, { t:'التزام الشركة', ok:commit }
+];
+const ready = gate.every((g) => g.ok);
+return {
+outcomes: list.map((o, i) => ({ ...o, del: () => this.setState({ list: list.filter((_, k) => k !== i) }) })),
+add: () => this.setState({ list: [...list, { w:'أسبوع ؟', t:'[مخرج جديد]', d:'[هيتسلّم إيه]' }] }),
+planTxt: list.length + ' من 3 على الأقل',
+planBadge: 'font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;' + (ok3 ? 'background:#E6F4EA;color:#14532D' : 'background:#FFF1DB;color:#7A4A06'),
+gate: gate.map((g) => ({ t: g.t, dot: dot(g.ok) })),
+commit, toggleCommit: () => this.setState({ commit: !commit }),
+pubStyle: 'font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;' + (ready ? 'background:#0F766E;color:#fff;cursor:pointer' : 'background:#E3E4E0;color:#6B7078;cursor:not-allowed')
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

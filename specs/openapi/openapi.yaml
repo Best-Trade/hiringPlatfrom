@@ -1,0 +1,1485 @@
+openapi: 3.1.0
+info:
+  title: منصة التوظيف بالدليل — API
+  version: 0.6.0
+  description: |
+    مواصفات الـ API للمرحلة 1 (المنصة الأساسية) والمرحلة 2 (تجربة المقابلة الصوتية).
+    المرجع: Master Product Blueprint v1.6 و schema.sql (v0.6). مكمّلاتها: openapi-post-hire.yaml و openapi-internships.yaml.
+
+    قواعد عامة:
+    - كل endpoint مكتوب عليه الأدوار المسموحة في `x-roles`. الصلاحية بتتفحص في الـ API **و** في الداتابيز (RLS).
+    - الشركة بتتحدد من التوكن، عمرها ما بتيجي من الـ body أو الـ query. أي company_id أو candidate_id في الطلب بيتجاهل.
+    - كل طلب = transaction لوحده، والسيرفر بيعمل SET LOCAL للسياق من JWT متحقق منه بس. المتصفح مالوش أي اتصال مباشر بالداتابيز (tech/README.md: عقد سياق الجلسة).
+    - الـ AI مالوش أي endpoint بيغيّر مرحلة طلب. تغيير المرحلة من مستخدم بشري بس.
+    - كل وصول لبيانات تواصل أو تسجيل صوتي بيتسجل في audit_log.
+    - التواريخ ISO-8601 بتوقيت UTC، والفلوس بالجنيه المصري كـ number.
+    - الأخطاء كلها بشكل `Error` (RFC 9457 problem+json).
+servers:
+  - url: https://api.example.com/v1
+    description: placeholder — اسم الدومين بعد اختيار اسم المنصة
+tags:
+  - name: public
+  - name: auth
+  - name: candidate
+  - name: employer
+  - name: pilot
+  - name: admin
+  - name: webhooks
+
+security:
+  - bearer: []
+
+paths:
+  # ------------------------------------------------------------------ public
+  /public/jobs:
+    get:
+      tags: [public]
+      operationId: listPublicJobs
+      summary: البحث في الوظايف المنشورة (الفلاتر في الرابط قابلة للمشاركة)
+      security: []
+      x-roles: [anonymous, candidate]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { $ref: '#/components/schemas/JobCategory' } }
+        - { name: city, in: query, schema: { type: string } }
+        - { name: employment_type, in: query, schema: { $ref: '#/components/schemas/EmploymentType' } }
+        - { name: workplace, in: query, schema: { $ref: '#/components/schemas/Workplace' } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK — الأعداد بجانب كل فلتر في facets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, facets]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/PublicJob' } }
+                  facets: { type: object, additionalProperties: { type: object, additionalProperties: { type: integer } } }
+                  next_cursor: { type: [string, 'null'] }
+  /public/categories:
+    get:
+      tags: [public]
+      operationId: listCategories
+      summary: القطاعات بترتيبها ومجموعتها (التركيز أولًا) — للفلاتر وقوالب نشر الوظيفة
+      security: []
+      x-roles: [anonymous, candidate, company_owner, recruiter, dept_manager]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [category, track, name_ar]
+                  properties:
+                    category: { $ref: '#/components/schemas/JobCategory' }
+                    track: { type: string, enum: [focus, office] }
+                    name_ar: { type: string }
+  /public/jobs/{slug}:
+    get:
+      tags: [public]
+      operationId: getPublicJob
+      summary: تفاصيل وظيفة برابطها الثابت (ومعاها JobPosting للوظايف المؤهلة)
+      security: []
+      x-roles: [anonymous, candidate]
+      parameters: [ { name: slug, in: path, required: true, schema: { type: string } } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PublicJob'
+                  - type: object
+                    properties:
+                      job_posting_jsonld: { type: [object, 'null'], description: 'schema.org JobPosting؛ null للشركة السرية لو مش مطابقة لمتطلبات جوجل' }
+                      fit_hint: { $ref: '#/components/schemas/FitHint' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { description: الوظيفة انتهت أو اتقفلت }
+  /public/company-leads:
+    post:
+      tags: [public]
+      operationId: createCompanyLead
+      summary: فورم تواصل الشركات (مفيش تسجيل ذاتي في المرحلة 1)
+      security: []
+      x-roles: [anonymous]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_name, contact_name, phone, need]
+              properties:
+                company_name: { type: string }
+                contact_name: { type: string }
+                phone: { type: string }
+                email: { type: string, format: email }
+                need: { type: string, description: الوظايف المطلوبة }
+      responses:
+        '202': { description: اتستلم — فريقنا هيتواصل }
+
+  # ------------------------------------------------------------------ auth
+  /auth/otp/request:
+    post:
+      tags: [auth]
+      operationId: requestOtp
+      summary: طلب كود تحقق SMS
+      security: []
+      x-roles: [anonymous]
+      x-rate-limit: 3 per 10 min per phone, 10 per hour per IP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone_e164]
+              properties:
+                phone_e164: { type: string, pattern: '^\+[1-9][0-9]{7,14}$' }
+                purpose: { type: string, enum: [login, phone_change, recovery], default: login }
+      responses:
+        '202': { description: اتبعت }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /auth/otp/verify:
+    post:
+      tags: [auth]
+      operationId: verifyOtp
+      summary: تأكيد الكود وإصدار توكن مرشح
+      description: OTP مرة واحدة للمرشح. إعادة التحقق إجبارية عند تغيير الرقم أو الاستعادة أو جهاز/سياق غير معتاد.
+      security: []
+      x-roles: [anonymous]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone_e164, code]
+              properties:
+                phone_e164: { type: string }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/staff/login:
+    post:
+      tags: [auth]
+      operationId: staffLogin
+      summary: دخول موظفي الشركات والأدمن (إيميل + باسورد + 2FA للأدمن)
+      security: []
+      x-roles: [anonymous]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                totp: { type: string }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ------------------------------------------------------------------ candidate
+  /me/profile:
+    get:
+      tags: [candidate]
+      operationId: getMyProfile
+      x-roles: [candidate]
+      responses:
+        '200':
+          description: البروفايل وكل معلومة بمصدرها وحالة تحققها
+          content: { application/json: { schema: { $ref: '#/components/schemas/CandidateProfile' } } }
+    patch:
+      tags: [candidate]
+      operationId: updateMyProfile
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CandidateProfileUpdate' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CandidateProfile' } } } }
+  /me/files:
+    post:
+      tags: [candidate]
+      operationId: uploadMyFile
+      summary: رفع CV أو تسجيل تعريفي أو مستند إثبات — الاستخراج بيشتغل async
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [kind, file]
+              properties:
+                kind: { type: string, enum: [cv, voice_intro, supporting_document] }
+                file: { type: string, contentEncoding: binary }
+      responses:
+        '202':
+          description: اتستلم؛ هيتعمل extraction ويرجع ProfileFacts بحالة extracted للمراجعة
+          content: { application/json: { schema: { $ref: '#/components/schemas/ExtractionJob' } } }
+        '413': { description: الملف كبير (CV ≤ 10MB، صوت ≤ 3 دقايق) }
+  /me/extractions/{id}:
+    get:
+      tags: [candidate]
+      operationId: getExtraction
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ExtractionJob' } } } }
+  /me/facts/{id}:
+    patch:
+      tags: [candidate]
+      operationId: confirmOrCorrectFact
+      summary: المرشح يأكد أو يصحح معلومة مستخرجة
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [confirm, correct, delete] }
+                value: { type: object }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProfileFact' } } } }
+  /me/applications:
+    get:
+      tags: [candidate]
+      operationId: listMyApplications
+      x-roles: [candidate]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MyApplication' } } } }
+    post:
+      tags: [candidate]
+      operationId: createApplication
+      summary: تقديم على وظيفة (أو حفظ مسودة)
+      description: |
+        الإرسال (submit=true) بيتطلب موافقة application_processing سارية — والداتابيز بترفض غير كده.
+        المصدر والـ UTM والريفيرال بيتسجلوا من الرابط اللي المرشح جه منه.
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [job_id, method]
+              properties:
+                job_id: { type: string, format: uuid }
+                method: { $ref: '#/components/schemas/ApplyMethod' }
+                answers: { type: array, items: { $ref: '#/components/schemas/Answer' } }
+                submit: { type: boolean, default: false }
+                tracking: { $ref: '#/components/schemas/Tracking' }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyApplication' } } } }
+        '409': { description: قدّم قبل كده على نفس الوظيفة }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /me/applications/{id}/withdraw:
+    post:
+      tags: [candidate]
+      operationId: withdrawApplication
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK }
+  /me/consents:
+    get:
+      tags: [candidate]
+      operationId: listMyConsents
+      x-roles: [candidate]
+      responses:
+        '200':
+          description: كل الموافقات (سارية ومسحوبة) بالغرض والنطاق ونسخة النص
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Consent' } } } }
+    post:
+      tags: [candidate]
+      operationId: grantConsent
+      summary: منح موافقة لغرض واحد (مفيش موافقات مجمّعة)
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose, text_version]
+              properties:
+                purpose: { $ref: '#/components/schemas/ConsentPurpose' }
+                text_version: { type: string }
+                company_id: { type: string, format: uuid }
+                job_id: { type: string, format: uuid }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Consent' } } } }
+        '422': { description: الغرض ده محتاج نطاق (شركة أو وظيفة) أو لسه مش متاح (cross_company_sharing) }
+  /me/consents/{id}/withdraw:
+    post:
+      tags: [candidate]
+      operationId: withdrawConsent
+      summary: سحب فوري — آثار جانبية مكتوبة في الوصف
+      description: سحب company_talent_pool بيمسح المرشح من بنك الشركة فورًا. سحب application_processing بيسحب الطلبات المفتوحة.
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Consent' } } } }
+  /me/data-access:
+    get:
+      tags: [candidate]
+      operationId: listWhoViewedMyData
+      summary: مين شاف بياناتي (من سجل التدقيق)
+      x-roles: [candidate]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    at: { type: string, format: date-time }
+                    company_name: { type: string }
+                    action: { type: string, enum: [candidate.view, contact.unlock, recording.play, recording.download] }
+  /me/data-export:
+    post:
+      tags: [candidate]
+      operationId: requestDataExport
+      x-roles: [candidate]
+      responses:
+        '202': { description: هيتبعت لينك تنزيل بـ SMS/إيميل }
+  /me/deletion-request:
+    post:
+      tags: [candidate]
+      operationId: requestDeletion
+      summary: طلب مسح الملف — يتنفذ خلال 30 يوم والشركات تتبلغ تلقائيًا
+      x-roles: [candidate]
+      responses:
+        '202': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DeletionRequest' } } } }
+  /me/appeals:
+    get:
+      tags: [candidate]
+      operationId: listMyAppeals
+      x-roles: [candidate]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Appeal' } } } } }
+    post:
+      tags: [candidate]
+      operationId: createAppeal
+      summary: تصحيح بيانات / اعتراض على نتيجة / خطأ تفريغ / طلب مراجعة بشرية
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AppealCreate' } } }
+      responses:
+        '201': { description: OK — due_at = +5 أيام عمل, content: { application/json: { schema: { $ref: '#/components/schemas/Appeal' } } } }
+  /me/interest-checks/{id}:
+    post:
+      tags: [candidate]
+      operationId: answerInterestCheck
+      summary: الرد على «مهتم؟» — بيانات المرشح مابتوصلش للشركة غير بعد «مهتم»
+      x-roles: [candidate, link_token]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [response], properties: { response: { type: string, enum: [interested, not_interested] } } }
+      responses:
+        '200': { description: OK }
+
+  # Interview management from SMS link (no login; single-use scoped token)
+  /links/interviews/{token}:
+    get:
+      tags: [candidate]
+      operationId: getInterviewByLink
+      security: []
+      x-roles: [link_token]
+      description: التوكن بيتخزن hash بس، صلاحيته لحد ما المقابلة تخلص، ومفيش أي بيانات شخصية في الرابط.
+      parameters: [ $ref: '#/components/parameters/LinkToken' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InterviewForCandidate' } } } }
+        '410': { description: اللينك انتهى }
+  /links/interviews/{token}/actions:
+    post:
+      tags: [candidate]
+      operationId: actOnInterviewByLink
+      security: []
+      x-roles: [link_token]
+      parameters: [ $ref: '#/components/parameters/LinkToken' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [choose_slot, confirm, request_reschedule, cancel] }
+                slot_index: { type: integer, minimum: 0 }
+                suggested_time: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InterviewForCandidate' } } } }
+        '409': { description: الميعاد اتاخد أو الحالة مش بتسمح }
+
+  # ------------------------------------------------------------------ pilot (voice interview & task)
+  /me/voice-interviews/{id}:
+    get:
+      tags: [pilot]
+      operationId: getMyVoiceInterview
+      summary: الإفصاح + الأسئلة (من غير الـ Rubric)
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/VoiceInterviewForCandidate' } } } }
+  /me/voice-interviews/{id}/start:
+    post:
+      tags: [pilot]
+      operationId: startVoiceInterview
+      description: mode=voice بيتطلب consent_id لموافقة voice_recording سارية لنفس الوظيفة. mode=written مالوش أي عقوبة.
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [voice, written] }
+                consent_id: { type: string, format: uuid }
+      responses:
+        '200': { description: OK }
+        '422': { description: مفيش موافقة تسجيل سارية }
+  /me/voice-interviews/{id}/answers/{question_id}:
+    put:
+      tags: [pilot]
+      operationId: submitVoiceAnswer
+      summary: إجابة سؤال (صوت أو نص) — إعادة مرة واحدة، تخطي، أو طلب إعادة صياغة
+      x-roles: [candidate]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: question_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                action: { type: string, enum: [answer, retake, skip, rephrase] }
+                audio: { type: string, contentEncoding: binary }
+                written_answer: { type: string }
+      responses:
+        '200': { description: OK — في حالة rephrase بيرجع نص السؤال بصياغة تانية }
+        '409': { description: استنفد مرات الإعادة }
+  /me/voice-interviews/{id}/complete:
+    post:
+      tags: [pilot]
+      operationId: completeVoiceInterview
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200':
+          description: نصايح عامة للمرشح (مش درجته)
+          content: { application/json: { schema: { type: object, properties: { tips: { type: array, items: { type: string } } } } } }
+  /me/applications/{id}/task:
+    get:
+      tags: [pilot]
+      operationId: getTask
+      summary: المهمة العملية (حالة افتراضية) بالوقت المتوقع وطريقة التقييم
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [pilot]
+      operationId: submitTask
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [answer], properties: { answer: { type: object } } } } }
+      responses:
+        '201': { description: OK }
+
+  # ------------------------------------------------------------------ employer
+  /company/dashboard:
+    get:
+      tags: [employer]
+      operationId: getCompanyDashboard
+      summary: المؤشرات (كل رقم من القياس الفعلي ومعاه خط الأساس لو موجود)
+      x-roles: [company_owner, recruiter]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Dashboard' } } } }
+  /company/jobs:
+    get:
+      tags: [employer]
+      operationId: listCompanyJobs
+      x-roles: [company_owner, recruiter, dept_manager]
+      description: dept_manager بيشوف الوظايف المعيّن عليها بس (staff_job_access).
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/JobStatus' } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Job' } } } } }
+    post:
+      tags: [employer]
+      operationId: createJob
+      summary: إنشاء وظيفة من قالب (تبدأ draft)
+      x-roles: [company_owner, recruiter]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/JobInput' } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /company/jobs/{id}:
+    get:
+      tags: [employer]
+      operationId: getCompanyJob
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
+    patch:
+      tags: [employer]
+      operationId: updateJob
+      description: الـ slug مابيتغيرش. تعديل وظيفة منشورة بيرجعها للمراجعة لو الشروط أو المرتب اتغيروا.
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/JobInput' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
+  /company/jobs/{id}/submit-for-review:
+    post:
+      tags: [employer]
+      operationId: submitJobForReview
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK — status=pending_review }
+  /company/jobs/{id}/close:
+    post:
+      tags: [employer]
+      operationId: closeJob
+      description: كل الطلبات المفتوحة بتاخد رد تلقائي (job_closed).
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK }
+  /company/jobs/{id}/share-links:
+    get:
+      tags: [employer]
+      operationId: getJobShareLinks
+      summary: روابط جاهزة بالـ UTM لكل قناة
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, additionalProperties: { type: string, format: uri } } } }
+  /company/jobs/{id}/ready-candidates:
+    get:
+      tags: [employer]
+      operationId: getReadyCandidates
+      summary: عدد المرشحين المحتملين في بنك الشركة (أعداد بس، من غير بيانات شخصية)
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  in_pool: { type: integer }
+                  fresh_data: { type: integer, description: بيانات أحدث من 6 شهور }
+                  covers_must: { type: integer }
+  /company/jobs/{id}/interest-checks:
+    post:
+      tags: [employer]
+      operationId: sendInterestChecks
+      summary: إرسال «مهتم؟» للمرشحين الجاهزين
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '202': { description: اتبعتت؛ الأسماء بتظهر بعد «مهتم» بس }
+  /company/jobs/{id}/applications:
+    get:
+      tags: [employer]
+      operationId: listJobApplications
+      summary: المتقدمين بالدرجات الثلاث (من غير بيانات تواصل)
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
+        - { name: view, in: query, schema: { type: string, enum: [ranked, insufficient_evidence, needs_review, all], default: ranked } }
+        - { name: sort, in: query, schema: { type: string, enum: [match, coverage, newest], default: match } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ApplicantRow' } }
+                  next_cursor: { type: [string, 'null'] }
+  /company/jobs/{id}/shortlist:
+    get:
+      tags: [employer]
+      operationId: getShortlist
+      summary: القايمة المختصرة بالدليل (shortlist_size الافتراضي 5)
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ShortlistEntry' } } } } }
+  /company/applications/{id}:
+    get:
+      tags: [employer]
+      operationId: getApplicationForCompany
+      description: بيسجّل candidate.view في audit_log.
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ApplicationDetail' } } } }
+  /company/applications/{id}/stage:
+    post:
+      tags: [employer]
+      operationId: changeApplicationStage
+      summary: تغيير المرحلة — بشري فقط؛ الاستبعاد بسبب من قايمة ثابتة
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_status]
+              properties:
+                to_status: { $ref: '#/components/schemas/ApplicationStatus' }
+                reason_code: { type: string, description: 'إجباري لو to_status=rejected' }
+                note: { type: string }
+      responses:
+        '200': { description: OK }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /company/applications/bulk-stage:
+    post:
+      tags: [employer]
+      operationId: bulkChangeStage
+      x-roles: [company_owner, recruiter]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [application_ids, to_status]
+              properties:
+                application_ids: { type: array, maxItems: 100, items: { type: string, format: uuid } }
+                to_status: { $ref: '#/components/schemas/ApplicationStatus' }
+                reason_code: { type: string }
+      responses:
+        '200': { description: 'OK — بيرجع undo_token صالح 30 ثانية' }
+  /company/applications/{id}/contact:
+    post:
+      tags: [employer]
+      operationId: unlockContact
+      summary: فتح بيانات التواصل — مسموح بعد القايمة المختصرة بس، ويتسجل
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { phone_e164: { type: string }, email: { type: [string, 'null'] } } } } }
+        '409': { description: المرشح لسه مش في القايمة المختصرة }
+  /company/applications/{id}/voice-invite:
+    post:
+      tags: [pilot]
+      operationId: inviteToVoiceInterview
+      description: مسموح للوظايف track=pilot، وللي عدّى الشروط الأساسية أو حالته insufficient_evidence. مش لكل المتقدمين.
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '202': { description: اتبعتت دعوة SMS }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /company/voice-answers/{id}/recording:
+    get:
+      tags: [pilot]
+      operationId: getRecordingUrl
+      summary: لينك تشغيل مؤقت (5 دقايق) — كل تشغيل يتسجل
+      x-roles: [company_owner, recruiter]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: purpose, in: query, schema: { type: string, enum: [play, download], default: play } }
+        - { name: reason, in: query, schema: { type: string }, description: 'إجباري للتنزيل' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { url: { type: string, format: uri }, expires_at: { type: string, format: date-time } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /company/applications/{id}/interviews:
+    post:
+      tags: [employer]
+      operationId: proposeInterview
+      summary: اقتراح مواعيد — المرشح يختار ويأكد من لينك SMS
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slots, location]
+              properties:
+                slots: { type: array, minItems: 1, maxItems: 6, items: { type: object, required: [start, end], properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } } }
+                location: { type: string }
+                confirm_deadline: { type: string, format: date-time }
+      responses:
+        '201': { description: OK }
+  /company/interviews/{id}/attendance:
+    post:
+      tags: [employer]
+      operationId: markAttendance
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [attended], properties: { attended: { type: boolean } } } } }
+      responses:
+        '200': { description: OK }
+  /company/applications/{id}/decision:
+    post:
+      tags: [employer]
+      operationId: recordDecision
+      summary: قرار نهائي — التعيين بيجدول تقييم الـ 90 يوم تلقائيًا
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [hired, rejected, offer_declined] }
+                reason_code: { type: string }
+                start_date: { type: string, format: date }
+                targets_agreed: { type: string }
+      responses:
+        '200': { description: OK }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /company/hire-results:
+    get:
+      tags: [employer]
+      operationId: listHireResults
+      summary: نتايج التعيين بالتعريف الموحد (app.hire_result) — الاستمرار ≠ النجاح
+      x-roles: [company_owner, recruiter]
+      parameters:
+        - { name: result, in: query, schema: { $ref: '#/components/schemas/HireResult' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, counts]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [decision_id, due_at, result]
+                      properties:
+                        decision_id: { type: string, format: uuid }
+                        due_at: { type: string, format: date }
+                        result: { $ref: '#/components/schemas/HireResult' }
+                  counts: { type: object, additionalProperties: { type: integer } }
+  /company/hire-outcomes/{id}:
+    put:
+      tags: [employer]
+      operationId: submitHireOutcome
+      summary: تقييم الـ 90 يوم — أسئلة موضوعية أولًا؛ للقياس الداخلي فقط
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/HireOutcomeInput' } } }
+      responses:
+        '200': { description: OK }
+  /company/talent-pool:
+    get:
+      tags: [employer]
+      operationId: listTalentPool
+      summary: بنك الشركة بس (موافقة سارية)، مع علامة «محتاج تحديث»
+      x-roles: [company_owner, recruiter]
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: 'بحث بالكلام العادي' }
+        - { name: folder, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: OK }
+  /company/team:
+    get:
+      tags: [employer]
+      operationId: listTeam
+      x-roles: [company_owner]
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [employer]
+      operationId: inviteTeamMember
+      x-roles: [company_owner]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email: { type: string, format: email }
+                role: { type: string, enum: [recruiter, dept_manager] }
+                job_ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '201': { description: OK }
+  /company/audit-log:
+    get:
+      tags: [employer]
+      operationId: getCompanyAuditLog
+      x-roles: [company_owner]
+      parameters: [ $ref: '#/components/parameters/Cursor' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } } } } }
+  /company/appeals:
+    get:
+      tags: [employer]
+      operationId: listCompanyAppeals
+      x-roles: [company_owner, recruiter]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Appeal' } } } } }
+  /company/appeals/{id}/resolve:
+    post:
+      tags: [employer]
+      operationId: resolveAppealAsCompany
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AppealResolution' } } }
+      responses:
+        '200': { description: OK }
+
+  # ------------------------------------------------------------------ admin
+  /admin/company-leads:
+    get:
+      tags: [admin]
+      operationId: listCompanyLeads
+      x-roles: [admin, senior_admin]
+      responses: { '200': { description: OK } }
+  /admin/companies:
+    post:
+      tags: [admin]
+      operationId: createCompany
+      x-roles: [admin, senior_admin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, industry: { type: string }, owner_email: { type: string, format: email } } } } }
+      responses: { '201': { description: OK } }
+  /admin/companies/{id}/verification:
+    post:
+      tags: [admin]
+      operationId: verifyCompany
+      x-roles: [admin, senior_admin]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [decision, reason_code], properties: { decision: { type: string, enum: [verified, rejected] }, reason_code: { type: string }, note: { type: string } } } } }
+      responses: { '200': { description: OK } }
+  /admin/jobs/review-queue:
+    get:
+      tags: [admin]
+      operationId: getJobReviewQueue
+      summary: وظايف pending_review (شروط تمييزية، بيانات ناقصة زي ساعات العمل)
+      x-roles: [admin, senior_admin]
+      responses: { '200': { description: OK } }
+  /admin/jobs/{id}/review:
+    post:
+      tags: [admin]
+      operationId: reviewJob
+      x-roles: [admin, senior_admin]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [publish, return_to_company] }, reason_code: { type: string }, note: { type: string } } } } }
+      responses: { '200': { description: OK } }
+  /admin/actions:
+    post:
+      tags: [admin]
+      operationId: performAdminAction
+      summary: إيقاف حساب / إخفاء وظيفة / تعليق شركة — بسبب وسجل وتراجع
+      description: suspend_company محتاج approved_by من أدمن تاني (senior_admin).
+      x-roles: [admin, senior_admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, target_type, target_id, reason_code]
+              properties:
+                action: { type: string, enum: [disable_account, enable_account, hide_job, unhide_job, suspend_company, unsuspend_company] }
+                target_type: { type: string, enum: [staff_user, candidate, job, company] }
+                target_id: { type: string, format: uuid }
+                reason_code: { type: string }
+                note: { type: string }
+                approval_token: { type: string, description: 'من أدمن تاني — لتعليق الشركات' }
+      responses:
+        '201': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/actions/{id}/revert:
+    post:
+      tags: [admin]
+      operationId: revertAdminAction
+      x-roles: [senior_admin]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses: { '200': { description: OK } }
+  /admin/appeals:
+    get:
+      tags: [admin]
+      operationId: listAppealsAdmin
+      x-roles: [admin, senior_admin]
+      parameters: [ { name: overdue, in: query, schema: { type: boolean } } ]
+      responses: { '200': { description: OK } }
+  /admin/appeals/{id}/resolve:
+    post:
+      tags: [admin]
+      operationId: resolveAppealAsAdmin
+      x-roles: [admin, senior_admin]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AppealResolution' } } }
+      responses: { '200': { description: OK } }
+  /admin/deletion-requests:
+    get:
+      tags: [admin]
+      operationId: listDeletionRequests
+      x-roles: [admin, senior_admin]
+      responses: { '200': { description: OK } }
+  /admin/deletion-requests/{id}/execute:
+    post:
+      tags: [admin]
+      operationId: executeDeletion
+      description: بيمسح الملفات والتسجيلات، ويجهّل بيانات المرشح في السجلات، ويبلّغ الشركات المعنية.
+      x-roles: [senior_admin]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses: { '200': { description: OK } }
+  /admin/complaints:
+    get:
+      tags: [admin]
+      operationId: listComplaints
+      x-roles: [admin, senior_admin]
+      responses: { '200': { description: OK } }
+  /admin/settings:
+    get:
+      tags: [admin]
+      operationId: getPlatformSettings
+      x-roles: [admin, senior_admin]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } } }
+    patch:
+      tags: [admin]
+      operationId: updatePlatformSettings
+      summary: حد الاكتمال، حجم القايمة، مدد الاحتفاظ… (كل تغيير يتسجل)
+      x-roles: [senior_admin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses: { '200': { description: OK } }
+  /admin/pilot/rating-queue:
+    get:
+      tags: [admin, pilot]
+      operationId: getBlindRatingQueue
+      summary: تجربة HR مقابل AI — إجابات للتقييم الأعمى (من غير تقييم الـ AI ولا تقييم المقيّم التاني)
+      x-roles: [pilot_rater]
+      responses: { '200': { description: OK } }
+  /admin/pilot/ratings/{voice_answer_id}:
+    put:
+      tags: [admin, pilot]
+      operationId: submitBlindRating
+      x-roles: [pilot_rater]
+      parameters: [ { name: voice_answer_id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [rubric_scores], properties: { rubric_scores: { type: object } } } } }
+      responses: { '200': { description: OK } }
+  /admin/pilot/agreement-report:
+    get:
+      tags: [admin, pilot]
+      operationId: getAgreementReport
+      summary: توافق AI/HR + قايمة حالات «AI ضعيف و HR قوي» للمراجعة
+      x-roles: [admin, senior_admin]
+      responses: { '200': { description: OK } }
+  /admin/audit-log:
+    get:
+      tags: [admin]
+      operationId: getAuditLogAdmin
+      x-roles: [admin, senior_admin]
+      parameters: [ $ref: '#/components/parameters/Cursor' ]
+      responses: { '200': { description: OK } }
+
+  # ------------------------------------------------------------------ webhooks (inbound from providers)
+  /webhooks/sms-status:
+    post:
+      tags: [webhooks]
+      operationId: smsStatusWebhook
+      security: [ { providerSignature: [] } ]
+      x-roles: [provider]
+      summary: حالة توصيل الرسايل وتكلفتها — لمقارنة القنوات بالأرقام
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses: { '204': { description: OK } }
+  /webhooks/transcription:
+    post:
+      tags: [webhooks]
+      operationId: transcriptionWebhook
+      security: [ { providerSignature: [] } ]
+      x-roles: [provider]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses: { '204': { description: OK } }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        claims: sub, actor_kind (candidate|staff|admin), company_id (staff), role, candidate_id (candidate).
+        السيرفر بيضبط app.actor_kind/app.company_id/app.candidate_id/app.user_id في كل transaction من التوكن بس.
+    providerSignature:
+      type: apiKey
+      in: header
+      name: X-Signature
+      description: HMAC-SHA256 للـ body بسر المزوّد
+
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    LinkToken: { name: token, in: path, required: true, schema: { type: string, minLength: 32 } }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+
+  responses:
+    Unauthorized: { description: مش مسجّل دخول, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: مالكش صلاحية, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: مش موجود أو مش من حقك تشوفه (نفس الرد عمدًا), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unprocessable: { description: قاعدة عمل اتكسرت, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    TooMany: { description: طلبات كتير, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          description: كود ثابت للواجهة (مثال consent_required, contact_locked, reason_required, max_must_reached, coverage_insufficient)
+        message_ar: { type: string }
+
+    HireResult:
+      type: string
+      enum: [pending, not_retained, retained_successful, retained_not_successful, not_measurable]
+      description: من app.hire_result فقط. ممنوع أي حساب تاني للنجاح في الواجهة أو التقارير.
+    JobCategory:
+      type: string
+      description: 'v1.6 — 12 قطاع. التركيز/المكتب من GET /public/categories (category_settings)، مش متثبت هنا.'
+      enum: [social_media, content, design, performance_marketing, ai_automation, marketing,
+             admin_secretarial, office_management, human_resources, accounting, sales, customer_service]
+    EmploymentType: { type: string, enum: [full_time, part_time, freelance, internship] }
+    Workplace: { type: string, enum: [onsite, remote, hybrid] }
+    JobStatus: { type: string, enum: [draft, pending_review, published, paused, hidden, closed, expired] }
+    ApplyMethod: { type: string, enum: [cv, voice, manual] }
+    ApplicationStatus: { type: string, enum: [draft, submitted, voice_requested, under_review, shortlisted, interview_scheduled, offer, hired, offer_declined, rejected, withdrawn, job_closed] }
+    ConsentPurpose: { type: string, enum: [application_processing, voice_recording, company_talent_pool, job_alerts, telegram_channel, cross_company_sharing, hire_badge] }
+    FactSource: { type: string, enum: [cv, voice_intro, manual, voice_interview, written_interview, task, document, human_verified] }
+    Confidence: { type: string, enum: [low, medium, high] }
+
+    WorkSchedule:
+      type: object
+      required: [work_days, weekly_hours]
+      properties:
+        work_days: { type: array, minItems: 1, maxItems: 7, items: { type: integer, minimum: 0, maximum: 6 }, description: '0=الأحد … 6=السبت' }
+        start_time: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]$' }
+        end_time: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]$' }
+        shift: { type: string, enum: [none, morning_evening, rotating] }
+        weekly_hours: { type: number, exclusiveMinimum: 0, maximum: 84 }
+        is_must: { type: boolean }
+
+    PublicJob:
+      type: object
+      required: [id, slug, title, category, city, employment_type, workplace, schedule]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        title: { type: string }
+        description: { type: string }
+        category: { $ref: '#/components/schemas/JobCategory' }
+        city: { type: string }
+        area: { type: [string, 'null'] }
+        employment_type: { $ref: '#/components/schemas/EmploymentType' }
+        workplace: { $ref: '#/components/schemas/Workplace' }
+        schedule: { $ref: '#/components/schemas/WorkSchedule' }
+        salary: { type: [object, 'null'], description: 'null لو الشركة اختارت تخفيه', properties: { min: { type: number }, max: { type: number }, basis: { type: string, enum: [net, gross] } } }
+        company_name: { type: [string, 'null'], description: 'null للشركة السرية' }
+        industry: { type: [string, 'null'] }
+        published_at: { type: string, format: date-time }
+        expires_at: { type: [string, 'null'], format: date-time }
+        typical_response_days: { type: [number, 'null'], description: 'من بيانات فعلية فقط؛ null = مايظهرش أي وعد' }
+
+    FitHint:
+      type: [object, 'null']
+      description: '«مناسبة ليك» — بيظهر بس لو اكتمال بيانات المرشح ≥ الحد، ومعاه السبب'
+      properties:
+        match_score: { type: number }
+        reasons: { type: array, items: { type: string } }
+
+    TokenPair:
+      type: object
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        expires_in: { type: integer }
+
+    ProfileFact:
+      type: object
+      required: [id, fact_type, value, source, status]
+      properties:
+        id: { type: string, format: uuid }
+        fact_type: { type: string }
+        value: { type: object }
+        source: { $ref: '#/components/schemas/FactSource' }
+        source_excerpt: { type: [string, 'null'] }
+        status: { type: string, enum: [extracted, candidate_confirmed, candidate_corrected, verified, disputed] }
+        fact_date: { type: [string, 'null'], format: date }
+
+    CandidateProfile:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        phone_e164: { type: string }
+        phone_verified_at: { type: [string, 'null'], format: date-time }
+        city: { type: [string, 'null'] }
+        job_search_status: { type: [string, 'null'], enum: [immediate, open_to_offers, not_looking, null] }
+        data_updated_at: { type: string, format: date-time }
+        needs_refresh: { type: boolean }
+        completeness_pct: { type: number }
+        facts: { type: array, items: { $ref: '#/components/schemas/ProfileFact' } }
+
+    CandidateProfileUpdate:
+      type: object
+      properties:
+        full_name: { type: string }
+        city: { type: string }
+        area: { type: string }
+        job_search_status: { type: string, enum: [immediate, open_to_offers, not_looking] }
+        email: { type: string, format: email }
+
+    ExtractionJob:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, done, failed] }
+        facts: { type: array, items: { $ref: '#/components/schemas/ProfileFact' } }
+
+    Tracking:
+      type: object
+      properties:
+        application_source: { type: string }
+        referral_code: { type: string }
+        utm_source: { type: string }
+        utm_medium: { type: string }
+        utm_campaign: { type: string }
+        campaign_id: { type: string, format: uuid }
+
+    Answer:
+      type: object
+      required: [question_id, answer]
+      properties:
+        question_id: { type: string, format: uuid }
+        answer: {}
+
+    MyApplication:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        job: { $ref: '#/components/schemas/PublicJob' }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        status_label_ar: { type: string }
+        submitted_at: { type: [string, 'null'], format: date-time }
+        next_step: { type: [object, 'null'], description: 'مقابلة صوتية مطلوبة / ميعاد مقابلة / مهمة' }
+        can_withdraw: { type: boolean }
+
+    Consent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        purpose: { $ref: '#/components/schemas/ConsentPurpose' }
+        purpose_label_ar: { type: string }
+        text_version: { type: string }
+        company_id: { type: [string, 'null'], format: uuid }
+        job_id: { type: [string, 'null'], format: uuid }
+        granted_at: { type: string, format: date-time }
+        withdrawn_at: { type: [string, 'null'], format: date-time }
+
+    AppealCreate:
+      type: object
+      required: [kind, body]
+      properties:
+        kind: { type: string, enum: [data_correction, result_dispute, transcription_error, human_review] }
+        application_id: { type: string, format: uuid }
+        target_fact_id: { type: string, format: uuid }
+        target_answer_id: { type: string, format: uuid }
+        body: { type: string, maxLength: 2000 }
+        proposed_value: { type: object }
+        evidence_file_id: { type: string, format: uuid }
+
+    Appeal:
+      allOf:
+        - $ref: '#/components/schemas/AppealCreate'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [submitted, in_review, accepted, rejected] }
+            due_at: { type: string, format: date-time }
+            resolution_note: { type: [string, 'null'] }
+            resolved_at: { type: [string, 'null'], format: date-time }
+
+    AppealResolution:
+      type: object
+      required: [decision, resolution_note]
+      properties:
+        decision: { type: string, enum: [accepted, rejected] }
+        resolution_note: { type: string }
+        updated_fact: { type: object }
+
+    DeletionRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [open, in_progress, done, rejected] }
+        due_at: { type: string, format: date-time }
+
+    InterviewForCandidate:
+      type: object
+      properties:
+        job_title: { type: string }
+        company_name: { type: string }
+        location: { type: string }
+        status: { type: string, enum: [proposed, confirmed, reschedule_requested, cancelled_by_candidate, cancelled_by_company, attended, no_show] }
+        slots: { type: array, items: { type: object, properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } } }
+        scheduled: { type: [object, 'null'] }
+
+    VoiceInterviewForCandidate:
+      type: object
+      required: [disclosure, questions]
+      properties:
+        disclosure:
+          type: object
+          required: [transcribed_and_auto_scored, scored_on, visible_to, retention_days, written_alternative]
+          properties:
+            transcribed_and_auto_scored: { type: boolean, const: true }
+            scored_on: { type: string, const: answer_content_only }
+            visible_to: { type: string, description: اسم الشركة/فريق التوظيف }
+            retention_days: { type: integer }
+            written_alternative: { type: boolean, const: true }
+        max_minutes: { type: integer }
+        questions: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, prompt: { type: string } } } }
+
+    JobInput:
+      type: object
+      required: [category, title, description, city, employment_type, workplace, schedule, salary, requirements]
+      properties:
+        category: { $ref: '#/components/schemas/JobCategory' }
+        title: { type: string, maxLength: 120 }
+        description: { type: string }
+        city: { type: string }
+        area: { type: string }
+        employment_type: { $ref: '#/components/schemas/EmploymentType' }
+        workplace: { $ref: '#/components/schemas/Workplace' }
+        schedule: { $ref: '#/components/schemas/WorkSchedule' }
+        salary:
+          type: object
+          required: [min, max, basis]
+          description: إجباري داخليًا
+          properties:
+            min: { type: number, exclusiveMinimum: 0 }
+            max: { type: number }
+            basis: { type: string, enum: [net, gross] }
+            structure: { type: string, enum: [fixed, fixed_plus_commission] }
+            show_in_ad: { type: boolean, default: false }
+        confidential: { type: boolean, default: false }
+        track: { type: string, enum: [standard, pilot], description: 'pilot متاح لقوالب المبيعات والسكرتارية في التجربة' }
+        shortlist_size: { type: integer, minimum: 1, maximum: 50, default: 5 }
+        requirements:
+          type: array
+          items:
+            type: object
+            required: [kind, text]
+            properties:
+              kind: { type: string, enum: [must, nice] }
+              text: { type: string }
+              weight: { type: number, exclusiveMinimum: 0, maximum: 10 }
+          description: 'حد أقصى 5 أساسية'
+        screening_questions:
+          type: array
+          items:
+            type: object
+            required: [qtype, prompt]
+            properties:
+              qtype: { type: string, enum: [yes_no, choice, text] }
+              prompt: { type: string }
+              options: { type: array, items: { type: string } }
+              required: { type: boolean }
+
+    Job:
+      allOf:
+        - $ref: '#/components/schemas/JobInput'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            slug: { type: string }
+            status: { $ref: '#/components/schemas/JobStatus' }
+            published_at: { type: [string, 'null'], format: date-time }
+            counts: { type: object, additionalProperties: { type: integer } }
+
+    Scores:
+      type: object
+      required: [data_coverage, evidence_confidence, state]
+      description: 'ثلاث درجات منفصلة — ممنوع دمجها في رقم واحد في الواجهة'
+      properties:
+        match_score: { type: [number, 'null'], description: 'على الشروط اللي ليها دليل بس' }
+        data_coverage: { type: number }
+        evidence_confidence: { $ref: '#/components/schemas/Confidence' }
+        state: { type: string, enum: [ranked, insufficient_evidence] }
+        must_met: { type: integer }
+        must_total: { type: integer }
+        model_version: { type: string }
+
+    RequirementCheck:
+      type: object
+      properties:
+        requirement: { type: string }
+        kind: { type: string, enum: [must, nice] }
+        result: { type: string, enum: [met, not_met, unverified, partial] }
+        evidence_text: { type: [string, 'null'] }
+        evidence_source: { oneOf: [ { $ref: '#/components/schemas/FactSource' }, { type: 'null' } ] }
+        confidence: { oneOf: [ { $ref: '#/components/schemas/Confidence' }, { type: 'null' } ] }
+        confidence_factors:
+          type: [object, 'null']
+          properties:
+            relevance: { type: number }
+            specificity: { type: number }
+            verifiability: { type: number }
+            recency: { type: number }
+            consistency: { type: number }
+
+    ApplicantRow:
+      type: object
+      properties:
+        application_id: { type: string, format: uuid }
+        candidate_display_name: { type: string, description: 'الاسم الأول + أول حرف لحد القايمة المختصرة' }
+        city: { type: [string, 'null'] }
+        method: { $ref: '#/components/schemas/ApplyMethod' }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        scores: { $ref: '#/components/schemas/Scores' }
+        answered: { type: string, example: '1/2' }
+        has_voice_interview: { type: boolean }
+        applied_at: { type: string, format: date-time }
+
+    ShortlistEntry:
+      allOf:
+        - $ref: '#/components/schemas/ApplicantRow'
+        - type: object
+          properties:
+            checks: { type: array, items: { $ref: '#/components/schemas/RequirementCheck' } }
+            highlights: { type: array, items: { type: object, properties: { question: { type: string }, quote: { type: string }, voice_answer_id: { type: string, format: uuid } } } }
+            plus: { type: string }
+            minus: { type: string }
+
+    ApplicationDetail:
+      allOf:
+        - $ref: '#/components/schemas/ShortlistEntry'
+        - type: object
+          properties:
+            facts: { type: array, items: { $ref: '#/components/schemas/ProfileFact' } }
+            answers: { type: array, items: { $ref: '#/components/schemas/Answer' } }
+            history: { type: array, items: { type: object } }
+            contact_unlocked: { type: boolean }
+
+    HireOutcomeInput:
+      type: object
+      required: [still_employed]
+      properties:
+        still_employed: { type: boolean }
+        passed_probation: { type: string, enum: [yes, no, no_probation] }
+        met_targets: { type: string, enum: [yes, partially, no, no_targets] }
+        left_by: { type: string, enum: [employee, company] }
+        leave_reason: { type: string, enum: [better_offer, schedule_location, performance, personal, unknown, other] }
+        quality_ratings: { type: object, additionalProperties: { type: integer, minimum: 1, maximum: 5 }, description: اختياري }
+        note: { type: string }
+
+    Dashboard:
+      type: object
+      properties:
+        time_to_qualified_shortlist_days: { type: [number, 'null'] }
+        baseline_time_to_shortlist_days: { type: [number, 'null'] }
+        hr_hours_saved: { type: [number, 'null'] }
+        interview_attendance_pct: { type: [number, 'null'] }
+        retention_90d: { type: [object, 'null'], properties: { retained: { type: integer }, total: { type: integer } } }
+        action_items: { type: array, items: { type: object, properties: { kind: { type: string }, count: { type: integer }, link: { type: string } } } }
+        jobs: { type: array, items: { type: object } }
+
+    AuditEntry:
+      type: object
+      properties:
+        at: { type: string, format: date-time }
+        actor_kind: { type: string }
+        actor_name: { type: string }
+        action: { type: string }
+        entity_type: { type: string }
+        reason: { type: [string, 'null'] }

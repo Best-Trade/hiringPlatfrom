@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفعة صناع المحتوى بالـ AI — تدريب مدفوع</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1500px;background:#F7F7F5;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<div style="background:#16181D;color:#fff;font-size:13px;padding:8px 24px;text-align:center">شاشة ما بعد الإطلاق: قبل تفعيل إطلاق التدريب، الرابط ده بيرجّع «الصفحة مش موجودة» ومش موجود في أي قايمة.</div>
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:1200px;margin:0 auto;padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:24px">
+<a href="Home.html" style="font-size:22px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<nav style="display:flex;flex-wrap:wrap;gap:20px;font-size:15px"><a href="Jobs.html" style="color:#16181D">الوظائف</a><a href="INProgram.html" style="color:#0F766E;font-weight:600">التدريب المدفوع</a></nav>
+</div>
+</header>
+
+<section style="background:#0F3D3A;color:#fff">
+<div style="max-width:1200px;margin:0 auto;padding:56px 24px;display:flex;flex-wrap:wrap;gap:32px;align-items:flex-end;justify-content:space-between">
+<div style="flex:1 1 560px;display:flex;flex-direction:column;gap:14px">
+<span style="align-self:flex-start;font-size:13px;font-weight:700;padding:4px 12px;border-radius:20px;background:#F59E0B;color:#16181D">الدفعة التجريبية الأولى · بتتنشر بس بعد تأكيد الشركات والمدربين والمكافآت</span>
+<h1 style="margin:0;font-size:42px;line-height:1.3">دفعة صناع المحتوى بالـ AI</h1>
+<p style="margin:0;font-size:18px;color:#C8DEDB;line-height:1.8;max-width:620px">8 أسابيع تدريب <strong style="color:#fff">بمكافأة شهرية</strong> في شركة حقيقية، مع مدرب شغال في المجال. تطلع منها ببورتفوليو وتوصية مكتوبة — دليل على اللي تقدر تعمله، مش شهادة حضور.</p>
+</div>
+<div style="flex:0 1 380px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
+<template data-sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+<div style="background:#174B47;border-radius:14px;padding:14px"><div style="font-size:24px;font-weight:700">{{f.v}}</div><div style="font-size:13px;color:#C8DEDB">{{f.k}}</div></div>
+</template>
+</div>
+</div>
+</section>
+
+<main style="max-width:1200px;margin:0 auto;padding:36px 24px;display:flex;flex-direction:column;gap:28px">
+<section style="display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:24px">الشركات المشاركة</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+<template data-sc-for list="{{cos}}" as="c" hint-placeholder-count="3">
+<article style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:17px">{{c.name}}</strong><span style="font-size:12px;padding:3px 8px;border-radius:6px;background:#F1F2EF">{{c.seats}}</span></div>
+<div style="font-size:14px;color:#4A4F57">{{c.role}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;font-size:13px">
+<span style="padding:3px 10px;border-radius:6px;background:#ECF6F4;color:#0F766E;font-weight:600">{{c.stipend}}</span>
+<span style="padding:3px 10px;border-radius:6px;background:#F1F2EF">{{c.hours}}</span>
+<span style="padding:3px 10px;border-radius:6px;background:#F1F2EF">{{c.place}}</span>
+</div>
+<div style="font-size:13px;color:#4A4F57">المدرب: {{c.mentor}}</div>
+</article>
+</template>
+</div>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<section style="flex:1 1 520px;background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:20px">هتتعلم وتسلّم إيه</h2>
+<template data-sc-for list="{{plan}}" as="p" hint-placeholder-count="4">
+<div style="display:flex;gap:14px;padding:12px 0;border-top:1px solid #EDEEEB">
+<span style="flex:none;width:92px;font-size:13px;font-weight:700;color:#0F766E">{{p.w}}</span>
+<div><strong>{{p.t}}</strong><div style="font-size:14px;color:#4A4F57;line-height:1.7">التسليم: {{p.d}}</div></div>
+</div>
+</template>
+<div style="font-size:13px;color:#4A4F57">+ جلسة مشتركة كل أسبوع لكل المتدربين، مع حد شغال في المجال.</div>
+</section>
+
+<aside style="flex:1 1 320px;display:flex;flex-direction:column;gap:14px">
+<div style="background:#fff;border:2px solid #0F766E;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<strong style="font-size:18px">إزاي تقدّم</strong>
+<div style="font-size:14px;line-height:1.8">1. اختار الشركة.<br>2. اكتب سطرين: ليه المجال ده.<br>3. مهمة دخول قصيرة (حوالي 30 دقيقة) — مش شغل للشركة.<br><strong>مش محتاج خبرة سابقة.</strong><br>للطلبة (سنين أخيرة) والخريجين الجداد، من 18 سنة.</div>
+<a href="#" style="text-align:center;padding:14px;border-radius:12px;background:#0F766E;color:#fff;font-weight:700">قدّم على الدفعة</a>
+<div style="font-size:12px;color:#4A4F57">آخر ميعاد: [التاريخ] · الأماكن محدودة</div>
+</div>
+<div style="background:#ECF6F4;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.7;color:#1F3D2A">
+<strong style="font-size:16px">إزاي بنحمي مكافأتك</strong>
+<span>• المكافأة الصافية ومواعيد دفعها والإجمالي مكتوبين، وبتوافق عليهم قبل ما تبدأ.</span>
+<span>• الشركة بتدفعلك مباشرة، وكل شهر بنسألك: وصلت؟ لو لأ، بنفتح بلاغ ونراجعه مع الشركة، والقرار بيبقى مكتوب بسببه.</span>
+<span>• تقييمك للتدريب مابيتشافش باسمك من الشركة.</span>
+</div>
+<div style="font-size:12px;color:#6B7078;line-height:1.7">التدريب بيقوّي فرصتك في التعيين، بس مش وعد بشغل. الأسماء والأرقام للتوضيح.</div>
+</aside>
+</div>
+</main>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+return {
+facts: [ { v:'8 أسابيع', k:'تبدأ [التاريخ]' }, { v:'مدفوع', k:'مكافأة شهرية بنتابع وصولها' }, { v:'8–12', k:'متدرب في الدفعة' }, { v:'أسبوعي', k:'جلسة مشتركة' } ],
+cos: [
+{ name:'[وكالة محتوى]', role:'متدرب صناعة محتوى بالـ AI', seats:'2 أماكن', stipend:'[س] جنيه/شهر', hours:'25 ساعة/أسبوع', place:'هجين', mentor:'مدير المحتوى · 3 ساعات إشراف أسبوعيًا' },
+{ name:'[براند أزياء]', role:'متدرب سوشيال ميديا', seats:'3 أماكن', stipend:'[س] جنيه/شهر', hours:'20 ساعة/أسبوع', place:'عن بُعد', mentor:'مسؤولة السوشيال · 2 ساعة أسبوعيًا' },
+{ name:'[متجر إلكتروني]', role:'متدرب محتوى وإعلانات', seats:'2 أماكن', stipend:'[س] جنيه/شهر', hours:'25 ساعة/أسبوع', place:'من المكتب', mentor:'مدير التسويق · 3 ساعات أسبوعيًا' }
+],
+plan: [
+{ w:'أسبوع 1–2', t:'الجمهور وأدوات الـ AI', d:'Persona + تحليل 3 منافسين' },
+{ w:'أسبوع 3–4', t:'إنتاج محتوى وتصميمات', d:'Content Calendar لشهر + 5 نماذج محتوى' },
+{ w:'أسبوع 5–6', t:'حملات ومحتوى متعدد الصيغ', d:'حملة افتراضية (نص + صورة + فيديو قصير)' },
+{ w:'أسبوع 7–8', t:'مشروع نهائي', d:'مشروع كامل + بورتفوليو جاهز' }
+]
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

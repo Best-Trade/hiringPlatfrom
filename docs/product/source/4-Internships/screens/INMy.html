@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المتدرب · تدريبي</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="width:390px;min-height:900px;box-sizing:border-box;padding:20px 18px;background:#F7F7F5;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:20px">تدريبي</strong><span style="font-size:12px;color:#4A4F57">[وكالة محتوى]</span></div>
+
+<template data-sc-if value="{{pending}}" hint-placeholder-val="{{true}}">
+<div style="background:#fff;border:2px solid #0F766E;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.8">
+<strong style="font-size:17px">اتقبلت! راجع الشروط قبل ما تبدأ</strong>
+<div style="background:#F7F7F5;border-radius:10px;padding:10px 12px">متدرب صناعة محتوى بالـ AI<br>8 أسابيع · من [التاريخ] لـ [التاريخ]<br>25 ساعة أسبوعيًا · هجين<br><strong>المكافأة: 4,000 جنيه صافي شهريًا · InstaPay</strong><br>الدفعات: 4,000 يوم [التاريخ] · 3,466.67 يوم [التاريخ]<br><strong>الإجمالي: 7,466.67 جنيه</strong><br>المدرب: [مدير المحتوى]</div>
+<button type="button" onClick="{{accept}}" style="font:inherit;font-weight:700;padding:13px;border:0;border-radius:12px;background:#0F766E;color:#fff">موافق، أبدأ</button>
+<span style="font-size:12px;color:#4A4F57">عندك سؤال قبل ما توافق؟ <a href="#">كلّم الشركة</a></span>
+</div>
+</template>
+
+<template data-sc-if value="{{active}}" hint-placeholder-val="{{false}}">
+<div style="background:#0F3D3A;color:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;font-size:14px"><span>أسبوع 4 من 8</span><span style="color:#C8DEDB">دفعة صناع المحتوى بالـ AI</span></div>
+<div style="height:8px;border-radius:4px;background:#174B47"><div style="height:8px;border-radius:4px;background:#F59E0B;width:50%"></div></div>
+</div>
+
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<div style="font-size:13px;font-weight:600;color:#0F766E">التسليم الجاي · أسبوع 3–4</div>
+<strong>Content Calendar لشهر + 5 نماذج محتوى</strong>
+<span style="font-size:13px;color:#4A4F57">سلّمت الـ Calendar · مستني مراجعة المدرب</span>
+<button type="button" style="font:inherit;font-weight:600;padding:11px;border:1px solid #0F766E;border-radius:12px;background:#fff;color:#0F766E">+ سلّم شغل (لينك أو ملف)</button>
+</div>
+
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong>مكافأة الشهر 1</strong><span style="font-size:13px">[س] جنيه</span></div>
+<template data-sc-if value="{{askPay}}" hint-placeholder-val="{{true}}">
+<span style="font-size:14px;line-height:1.7">الشركة علّمت إنها دفعت يوم [التاريخ]. وصلتك؟</span>
+<div style="display:flex;gap:8px"><button type="button" onClick="{{paidYes}}" style="flex:1;font:inherit;font-weight:700;padding:11px;border:0;border-radius:12px;background:#0F766E;color:#fff">أيوه وصلت</button><button type="button" onClick="{{paidNo}}" style="flex:1;font:inherit;padding:11px;border:1px solid #D3D5D0;border-radius:12px;background:#fff">لأ ماوصلتش</button></div>
+</template>
+<template data-sc-if value="{{paidOk}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;color:#14532D">اتأكد. شكرًا.</span></template>
+<template data-sc-if value="{{paidBad}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;line-height:1.7;color:#7A4A06">اتسجل بلاغك، وفريق المنصة هيراجع مع الشركة خلال [مدة] ويبلغك بالقرار وسببه.</span></template>
+</div>
+
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between"><strong>آخر تقييم من المدرب · أسبوع 2</strong><span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:#E6F4EA;color:#14532D">ماشي كويس</span></div>
+<span style="font-size:14px;color:#33373D;line-height:1.7">بحث الجمهور كان دقيق، محتاج تختصر في العرض.</span>
+</div>
+
+<div style="background:#ECF6F4;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.7;color:#1F3D2A">في آخر التدريب هنسألك 4 أسئلة عن التجربة. الشركة مابتشوفش ردك لوحده. والتسليمات اللي الشركة تسمح بيها بتظهر في بورتفوليو ملفك.</div>
+</template>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const m = this.state.m ?? 'pending';
+const pay = this.state.pay ?? 'ask';
+return {
+pending: m === 'pending', active: m === 'active',
+accept: () => this.setState({ m: 'active' }),
+askPay: pay === 'ask', paidOk: pay === 'yes', paidBad: pay === 'no',
+paidYes: () => this.setState({ pay: 'yes' }), paidNo: () => this.setState({ pay: 'no' })
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

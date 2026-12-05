@@ -1,0 +1,8 @@
+# Never convert line endings of imported sources: their checksums are recorded
+# in docs/technical/SPEC-IMPORT.md, and applied migrations must not change.
+supabase/migrations/** -text
+supabase/tests/** -text
+specs/** -text
+docs/product/source/** -text
+*.png binary
+*.pdf binary

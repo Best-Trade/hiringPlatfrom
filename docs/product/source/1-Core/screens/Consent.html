@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>موافقاتي وبياناتي</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1250px;background:#F7F7F5;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:1100px;margin:0 auto;padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:20px">
+<a href="Home.html" style="font-size:22px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<nav style="display:flex;flex-wrap:wrap;gap:18px;font-size:15px">
+<a href="Jobs.html" style="color:#16181D">الوظائف</a>
+<a href="MyApplications.html" style="color:#16181D">طلباتي</a>
+<a href="Profile.html" style="color:#16181D">بروفايلي</a>
+<a href="Consent.html" style="font-weight:600">موافقاتي</a>
+</nav>
+</div>
+</header>
+
+<div style="max-width:1100px;margin:0 auto;padding:28px 24px;display:flex;flex-direction:column;gap:20px">
+<div><h1 style="margin:0;font-size:28px">موافقاتي وبياناتي</h1><p style="margin:6px 0 0;color:#4A4F57">كل موافقة لغرض واحد. تقدر تسحب أي واحدة في أي وقت، والسحب بيتنفذ فورًا.</p></div>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;overflow:hidden">
+<div style="padding:16px 20px;border-bottom:1px solid #EDEEEB"><h2 style="margin:0;font-size:19px">موافقاتي</h2></div>
+<template data-sc-for list="{{items}}" as="c" hint-placeholder-count="6">
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:16px 20px;border-bottom:1px solid #EDEEEB">
+<div style="flex:1 1 380px;display:flex;flex-direction:column;gap:4px">
+<strong style="font-size:15px">{{c.name}}</strong>
+<span style="font-size:13px;color:#4A4F57;line-height:1.6">{{c.purpose}}</span>
+<span style="font-size:12px;color:#6B7078">{{c.scope}} · {{c.date}} · نص الموافقة إصدار {{c.ver}}</span>
+</div>
+<span style="{{c.badge}}">{{c.state}}</span>
+<button type="button" onClick="{{c.toggle}}" style="{{c.btn}}">{{c.action}}</button>
+</div>
+</template>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:19px">مين شاف بياناتي</h2>
+<div style="display:grid;grid-template-columns:2fr 2fr 1fr;gap:8px;font-size:13px;color:#4A4F57;font-weight:600"><span>الشركة</span><span>شاف إيه</span><span>امتى</span></div>
+<template data-sc-for list="{{views}}" as="v" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:2fr 2fr 1fr;gap:8px;font-size:14px;padding:8px 0;border-top:1px solid #EDEEEB"><span>{{v.co}}</span><span>{{v.what}}</span><span style="color:#4A4F57">{{v.when}}</span></div>
+</template>
+</section>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<section style="flex:1 1 300px;background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:17px">نزّل نسخة من بياناتي</h2>
+<p style="margin:0;font-size:14px;color:#4A4F57;line-height:1.7">ملف فيه بروفايلك وطلباتك وموافقاتك.</p>
+<button type="button" style="font:inherit;padding:10px;border:1px solid #D3D5D0;border-radius:10px;background:#fff">اطلب الملف</button>
+</section>
+<section style="flex:1 1 300px;background:#fff;border:1px solid #F0C2BD;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:17px;color:#8A1C1C">امسح ملفي</h2>
+<p style="margin:0;font-size:14px;color:#5C2A26;line-height:1.7">بيتنفذ خلال 30 يوم. الشركات اللي قدّمت عندها هتتبلغ تلقائيًا. طلباتك المفتوحة هتتسحب.</p>
+<button type="button" style="font:inherit;padding:10px;border:1px solid #F0C2BD;border-radius:10px;background:#fff;color:#B42318">اطلب مسح الملف</button>
+</section>
+</div>
+<div style="font-size:12px;color:#6B7078">نصوص الموافقات ومدد الاحتفاظ تحت المراجعة القانونية.</div>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const C = [
+{ id:'app', name:'معالجة طلباتي', purpose:'نستخدم بياناتي في تقييم طلبي للوظايف اللي قدّمت عليها بس.', scope:'كل وظيفة قدّمت عليها', date:'من 12 نوفمبر', ver:'1.0', req:true },
+{ id:'rec', name:'تسجيل المقابلة الصوتية', purpose:'تفريغ وتقييم مضمون إجاباتي للوظيفة دي. التسجيل بيتمسح بعد قفل الوظيفة بـ 90 يوم.', scope:'مسؤول مبيعات — [شركة]', date:'من 14 نوفمبر', ver:'1.0' },
+{ id:'pool', name:'بنك مواهب [شركة]', purpose:'الشركة تقدر ترجعلي في وظايف جاية عندها هي بس.', scope:'[شركة]', date:'من 14 نوفمبر', ver:'1.0' },
+{ id:'jobs', name:'رسايل عن وظايف مناسبة', purpose:'بحد أقصى رسالتين في الأسبوع.', scope:'SMS', date:'—', ver:'1.0' },
+{ id:'tg', name:'قناة تليجرام', purpose:'التأكيدات والتذكيرات على تليجرام بدل SMS.', scope:'تليجرام', date:'—', ver:'1.0' },
+{ id:'share', name:'عرض ملفي على شركات تانية', purpose:'قريبًا — مش متاحة دلوقتي. لما تتفتح، كل فرصة هيوصلك عنها سؤال «مهتم؟» الأول.', scope:'—', date:'—', ver:'—', soon:true }
+];
+const st = this.state.on ?? { app:true, rec:true, pool:true, jobs:false, tg:false, share:false };
+const onB = 'padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#E6F4EA;color:#14532D';
+const offB = 'padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#F1F2EF;color:#4A4F57';
+const btnOff = 'font:inherit;font-size:14px;padding:9px 14px;border:1px solid #F0C2BD;border-radius:10px;background:#fff;color:#B42318;min-width:110px';
+const btnOn = 'font:inherit;font-size:14px;padding:9px 14px;border:1px solid #0F766E;border-radius:10px;background:#fff;color:#0F766E;min-width:110px';
+return {
+items: C.map((c) => {
+const on = !!st[c.id];
+return { ...c, date: on ? c.date : 'غير مفعّلة', state: c.soon ? 'قريبًا' : (on ? 'مفعّلة' : 'غير مفعّلة'), badge: on ? onB : offB,
+action: c.soon ? '—' : (on ? (c.req ? 'اسحب طلباتي' : 'اسحب الموافقة') : 'فعّل'), btn: on ? btnOff : btnOn,
+toggle: () => { if (!c.soon) this.setState({ on: { ...st, [c.id]: !on } }); } };
+}),
+views: [
+{ co:'[شركة]', what:'بروفايلك وإجابات المقابلة', when:'من يومين' },
+{ co:'[شركة]', what:'بيانات التواصل (بعد القايمة المختصرة)', when:'امبارح' },
+{ co:'[شركة تانية]', what:'بروفايلك (قدّمت عندهم)', when:'من أسبوع' }
+]
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

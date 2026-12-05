@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مركز تحكم الأدمن</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1200px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<div style="display:flex;flex-wrap:wrap;min-height:1200px">
+<nav style="flex:1 1 220px;max-width:240px;background:#16181D;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px" aria-label="قائمة الأدمن">
+<a href="Main.html" style="font-size:20px;font-weight:700;color:#fff;padding:0 10px 4px">[اسم الموقع]</a>
+<span style="font-size:12px;color:#9A9EA5;padding:0 10px 14px">مركز تحكم الأدمن</span>
+<template data-sc-for list="{{tabs}}" as="t" hint-placeholder-count="7">
+<button type="button" onClick="{{t.pick}}" style="{{t.style}}"><span>{{t.name}}</span><span style="{{t.cstyle}}">{{t.count}}</span></button>
+</template>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+<h1 style="margin:0;font-size:26px">{{title}}</h1>
+<label style="flex:0 1 320px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">بحث</span><input type="text" placeholder="ابحث بالاسم أو الرقم أو الـ ID…" style="width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+<template data-sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:14px;padding:14px"><div style="font-size:13px;color:#4A4F57">{{k.k}}</div><div style="font-size:24px;font-weight:700">{{k.v}}</div></div>
+</template>
+</div>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;overflow:hidden">
+<div style="padding:14px 18px;border-bottom:1px solid #EDEEEB;font-weight:700">{{listTitle}}</div>
+<template data-sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid #EDEEEB">
+<div style="flex:1 1 320px;display:flex;flex-direction:column;gap:3px"><strong style="font-size:15px">{{r.a}}</strong><span style="font-size:13px;color:#4A4F57">{{r.b}}</span></div>
+<span style="{{r.badge}}">{{r.state}}</span>
+<span style="font-size:13px;color:#4A4F57;min-width:90px">{{r.due}}</span>
+<a href="#" style="font-size:14px;padding:8px 14px;border:1px solid #0F766E;border-radius:10px">{{r.act}}</a>
+</div>
+</template>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px">
+<strong style="font-size:16px">إجراءات على الحسابات — كل واحد بسبب مكتوب وسجل وإمكانية تراجع</strong>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;font-size:14px">
+<div style="border:1px solid #E3E4E0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px"><strong>إيقاف حساب</strong><span style="color:#4A4F57;line-height:1.6">مستخدم واحد مايقدرش يدخل. بياناته بتفضل.</span></div>
+<div style="border:1px solid #E3E4E0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px"><strong>إخفاء وظيفة</strong><span style="color:#4A4F57;line-height:1.6">الوظيفة ماتظهرش، والمتقدمين ياخدوا رد تلقائي.</span></div>
+<div style="border:1px solid #F0C2BD;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px"><strong style="color:#8A1C1C">تعليق شركة</strong><span style="color:#5C2A26;line-height:1.6">كل وظايفها تتوقف، والمرشحين يتبلغوا. محتاج موافقة أدمن تاني.</span></div>
+</div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">السبب (إجباري)<select style="font:inherit;font-weight:400;padding:10px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>اختار سبب…</option><option>محتوى مخالف أو شروط تمييزية</option><option>شكوى مؤكدة من مرشح</option><option>بيانات الشركة مش متوثّقة</option><option>طلب من الشركة نفسها</option></select></label>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px;font-size:14px">
+<div style="display:flex;justify-content:space-between"><strong style="font-size:16px">سجل التدقيق</strong><a href="#" style="font-size:13px">تصدير</a></div>
+<template data-sc-for list="{{audit}}" as="l" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:1fr 3fr 1fr;gap:8px;padding:8px 0;border-top:1px solid #EDEEEB"><span>{{l.who}}</span><span>{{l.what}}</span><span style="color:#4A4F57">{{l.when}}</span></div>
+</template>
+</section>
+</main>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const pend = 'padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#FFF1DB;color:#7A4A06';
+const ok = 'padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#E6F4EA;color:#14532D';
+const late = 'padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#FBEBEB;color:#8A1C1C';
+const T = [
+{ id:'companies', name:'طلبات الشركات', count:3, title:'طلبات الشركات (من فورم التواصل)', list:'محتاجة تحقق قبل التفعيل', kpis:[['طلبات جديدة','3'],['شركات نشطة','[س]'],['متعلّقة','0'],['متوسط وقت التحقق','[س] يوم']], rows:[
+{ a:'[شركة معارض ديكور]', b:'سجل تجاري ✓ · بطاقة ضريبية ناقصة', state:'ناقص مستند', badge:pend, due:'من يومين', act:'راجع' },
+{ a:'[شركة استيراد]', b:'كل المستندات موجودة', state:'جاهزة للتفعيل', badge:ok, due:'النهارده', act:'فعّل' } ] },
+{ id:'jobs', name:'مراجعة الوظايف', count:2, title:'مراجعة الوظايف قبل النشر', list:'وظايف فيها حاجة محتاجة مراجعة', kpis:[['منتظرة مراجعة','2'],['منشورة','[س]'],['مخفية','0'],['منتهية لسه ظاهرة','0']], rows:[
+{ a:'سكرتيرة — [شركة]', b:'شرط «آنسة فقط» — شرط تمييزي محتاج تعديل', state:'مرفوضة مؤقتًا', badge:late, due:'من ساعة', act:'كلّم الشركة' },
+{ a:'مسؤول مبيعات — [شركة]', b:'ساعات العمل مش محددة', state:'ناقص بيانات', badge:pend, due:'النهارده', act:'راجع' } ] },
+{ id:'appeals', name:'اعتراضات الـ AI', count:4, title:'اعتراضات على الذكاء الاصطناعي', list:'مهلة الرد: 5 أيام عمل', kpis:[['مفتوحة','4'],['اتقبلت الشهر ده','[س]'],['متأخرة','1'],['أكتر نوع','التفريغ']], rows:[
+{ a:'[مرشح] — التفريغ، سؤال 4', b:'«الكلام اتكتب غلط في جزء الأرقام»', state:'متأخر يوم', badge:late, due:'من 6 أيام', act:'راجع التسجيل' },
+{ a:'[مرشح] — سنين الخبرة', b:'رافع شهادة خبرة', state:'قيد المراجعة', badge:pend, due:'من يومين', act:'راجع' } ] },
+{ id:'deletion', name:'طلبات الحذف', count:1, title:'طلبات مسح البيانات', list:'مهلة التنفيذ: 30 يوم', kpis:[['مفتوحة','1'],['اتنفذت الشهر ده','[س]'],['متوسط التنفيذ','[س] يوم'],['متأخرة','0']], rows:[
+{ a:'[مرشح]', b:'قدّم عند شركتين — هيتبلغوا تلقائيًا', state:'قيد التنفيذ', badge:pend, due:'باقي 24 يوم', act:'نفّذ' } ] },
+{ id:'complaints', name:'الشكاوى', count:0, title:'الشكاوى', list:'مفيش شكاوى مفتوحة', kpis:[['مفتوحة','0'],['اتقفلت','[س]'],['من مرشحين','[س]'],['من شركات','[س]']], rows:[] },
+{ id:'settings', name:'إعدادات المنصة', count:'', title:'إعدادات المنصة', list:'قيم قابلة للضبط', kpis:[['حد اكتمال البيانات','60%'],['القايمة المختصرة','5'],['تحديث البيانات بعد','6 شهور'],['حذف التسجيلات بعد','90 يوم']], rows:[
+{ a:'حد أدنى لاكتمال البيانات', b:'أقل منه = «أدلة غير كافية»، مش مرفوض', state:'60%', badge:ok, due:'تجريبي', act:'عدّل' },
+{ a:'مدة الاحتفاظ بالتسجيلات', b:'بعد قفل الوظيفة', state:'90 يوم', badge:ok, due:'تحت مراجعة قانونية', act:'عدّل' } ] }
+];
+const cur = this.state.t ?? 'companies';
+const t = T.find((x) => x.id === cur);
+const on = 'font:inherit;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:10px;border:0;background:#2A2D33;color:#fff;font-weight:600;cursor:pointer;text-align:right';
+const off = 'font:inherit;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:10px;border:0;background:none;color:#C9CBD0;cursor:pointer;text-align:right';
+return {
+tabs: T.map((x) => ({ name: x.name, count: x.count === 0 ? '' : x.count, cstyle: x.count ? 'font-size:12px;padding:1px 8px;border-radius:20px;background:#F59E0B;color:#16181D' : 'display:none', style: x.id === cur ? on : off, pick: () => this.setState({ t: x.id }) })),
+title: t.title, listTitle: t.list,
+kpis: t.kpis.map(([k, v]) => ({ k, v })),
+rows: t.rows,
+audit: [
+{ who:'[أدمن 1]', what:'فعّل [شركة استيراد] — السبب: المستندات مكتملة', when:'من ساعة' },
+{ who:'[أدمن 2]', what:'فتح ملف [مرشح] — السبب: اعتراض مفتوح', when:'من 3 ساعات' },
+{ who:'[أدمن 1]', what:'أخفى وظيفة «سكرتيرة» — السبب: شرط تمييزي', when:'امبارح' }
+]
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البحث عن وظائف</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1300px;background:#F7F7F5;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:20px">
+<a href="Home.html" style="font-size:22px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<form style="flex:1 1 420px;display:flex;gap:8px;flex-wrap:wrap">
+<label style="flex:2 1 200px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">الوظيفة</span><input type="text" value="علاقات عامة" style="width:100%;box-sizing:border-box;font:inherit;padding:10px 14px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="flex:1 1 140px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">المكان</span><input type="text" value="القاهرة" style="width:100%;box-sizing:border-box;font:inherit;padding:10px 14px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<button type="button" style="font:inherit;font-weight:600;padding:10px 20px;border:0;border-radius:10px;background:#0F766E;color:#fff">ابحث</button>
+</form>
+<a href="#" style="padding:10px 14px;border-radius:10px;border:1px solid #D3D5D0;color:#16181D">حسابي</a>
+</div>
+</header>
+
+<div style="max-width:1200px;margin:0 auto;padding:28px 24px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<aside style="flex:1 1 240px;max-width:280px;background:#fff;border:1px solid #E3E4E0;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:17px">فلترة</strong><button type="button" style="font:inherit;font-size:14px;border:0;background:none;color:#0F766E">مسح الكل</button></div>
+<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px">
+<legend style="font-weight:600;margin-bottom:8px">التخصص</legend>
+<span style="font-size:12px;font-weight:700;color:#0F766E">ديجيتال وماركتنج وAI</span>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> سوشيال ميديا</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> كتابة محتوى</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> ديزاين وموشن</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> تسويق رقمي وإعلانات</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> أتمتة وأدوات AI</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> تسويق عام</label>
+<span style="font-size:12px;font-weight:700;color:#4A4F57;margin-top:4px">وظايف المكتب</span>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> سكرتارية وإدارة</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> أوفيس مانجر</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> موارد بشرية</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> حسابات</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> مبيعات</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> خدمة عملاء</label>
+</fieldset>
+<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px">
+<legend style="font-weight:600;margin-bottom:8px">المدينة</legend>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked=""> القاهرة <span style="margin-right:auto;color:#4A4F57;font-size:13px">(124)</span></label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> الجيزة <span style="margin-right:auto;color:#4A4F57;font-size:13px">(58)</span></label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> الإسكندرية <span style="margin-right:auto;color:#4A4F57;font-size:13px">(21)</span></label>
+</fieldset>
+<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px">
+<legend style="font-weight:600;margin-bottom:8px">نوع الدوام</legend>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked=""> دوام كامل</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> دوام جزئي</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> فريلانس / مشروع</label>
+</fieldset>
+<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px">
+<legend style="font-weight:600;margin-bottom:8px">مكان العمل</legend>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> من المكتب</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> عن بُعد</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> هجين</label>
+</fieldset>
+<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px">
+<legend style="font-weight:600;margin-bottom:8px">سنين الخبرة</legend>
+<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="exp"> أقل من سنة</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="exp" checked=""> 1 – 3 سنين</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="exp"> 3 – 5 سنين</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="exp"> أكتر من 5</label>
+</fieldset>
+<div style="padding:12px;border-radius:10px;background:#FFF6E8;font-size:14px;line-height:1.6;color:#5B3A0A">فعّل تنبيه SMS للبحث ده. بموافقة منفصلة، وتقدر توقفه في أي وقت.</div>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+<div><h1 style="margin:0;font-size:24px">وظايف ديجيتال وماركتنج في القاهرة</h1><div style="color:#4A4F57;font-size:14px">[عدد] وظيفة <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:#FFF1DB;color:#7A4A06;vertical-align:middle;margin-right:8px">بيانات توضيحية</span></div></div>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px">ترتيب حسب
+<select style="font:inherit;padding:8px 10px;border:1px solid #D3D5D0;border-radius:8px;background:#fff"><option>الأنسب ليك</option><option>الأحدث</option></select></label>
+</div>
+<template data-sc-for list="{{jobs}}" as="j" hint-placeholder-count="6">
+<a href="JobDetails.html" style="background:#fff;border:1px solid #E3E4E0;border-radius:14px;padding:20px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;color:#16181D">
+<div style="width:52px;height:52px;border-radius:12px;background:#ECF6F4;color:#0F766E;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px">{{j.ini}}</div>
+<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:6px">
+<div style="font-weight:600;font-size:18px">{{j.title}}</div>
+<div style="font-size:14px;color:#4A4F57">{{j.co}} · {{j.city}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;font-size:13px">
+<span style="padding:3px 10px;border-radius:6px;background:#F1F2EF">{{j.type}}</span>
+<span style="padding:3px 10px;border-radius:6px;background:#F1F2EF">{{j.place}}</span>
+<span style="padding:3px 10px;border-radius:6px;background:#F1F2EF">{{j.exp}}</span>
+</div>
+<div style="font-size:13px;color:#0F766E;font-weight:600">{{j.fit}} <span style="color:#7A4A06;font-weight:500">{{j.gap}}</span></div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+<span style="padding:4px 10px;border-radius:20px;background:#F1F2EF;color:#33373D;font-size:12px;font-weight:600">{{j.cat}}</span>
+<span style="font-size:13px;color:#4A4F57">{{j.ago}}</span>
+</div>
+</a>
+</template>
+<nav style="display:flex;gap:6px;justify-content:center;padding-top:8px" aria-label="الصفحات">
+<a href="#" style="padding:8px 14px;border-radius:8px;background:#0F766E;color:#fff">1</a>
+<a href="#" style="padding:8px 14px;border-radius:8px;background:#fff;border:1px solid #E3E4E0;color:#16181D">2</a>
+<a href="#" style="padding:8px 14px;border-radius:8px;background:#fff;border:1px solid #E3E4E0;color:#16181D">3</a>
+</nav>
+</main>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+return { jobs: [
+{ ini:'و', title:'مسؤول سوشيال ميديا', cat:'سوشيال ميديا', co:'[شركة]', city:'مدينة نصر', type:'دوام كامل', place:'هجين', exp:'1–3 سنين', fit:'عندك 3 من 3 شروط أساسية', gap:'', ago:'من يوم' },
+{ ini:'ب', title:'صانع محتوى (AI)', cat:'كتابة محتوى', co:'[شركة]', city:'عن بُعد', type:'دوام كامل', place:'عن بُعد', exp:'سنة+', fit:'عندك 2 من 3 شروط أساسية', gap:'ناقص: لينك بورتفوليو', ago:'من يومين' },
+{ ini:'ع', title:'مسؤول علاقات عامة ومحتوى', cat:'تسويق عام', co:'[شركة]', city:'التجمع الخامس', type:'دوام كامل', place:'من المكتب', exp:'2–4 سنين', fit:'عندك 2 من 3 شروط أساسية', gap:'بياناتك ناقصة: الإنجليزي', ago:'من 3 أيام' },
+{ ini:'م', title:'مصمم جرافيك وموشن', cat:'ديزاين وموشن', co:'[شركة]', city:'الشيخ زايد', type:'فريلانس', place:'عن بُعد', exp:'1–3 سنين', fit:'عندك 1 من 3 شروط أساسية', gap:'ناقص: نماذج موشن', ago:'من 4 أيام' },
+{ ini:'ت', title:'أخصائي إعلانات ممولة', cat:'تسويق رقمي', co:'[شركة]', city:'المعادي', type:'دوام كامل', place:'هجين', exp:'2+ سنين', fit:'عندك 2 من 2 شروط أساسية', gap:'', ago:'من أسبوع' },
+{ ini:'س', title:'سكرتير تنفيذي', cat:'سكرتارية وإدارة', co:'[شركة]', city:'مدينة نصر', type:'دوام كامل', place:'من المكتب', exp:'سنة+', fit:'عندك 2 من 3 شروط أساسية', gap:'بياناتك ناقصة: Office', ago:'من أسبوع' }
+] };
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

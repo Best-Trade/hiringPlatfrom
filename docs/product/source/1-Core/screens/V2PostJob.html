@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>النسخة 2 — نشر وظيفة بقالب</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1100px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<header style="background:#fff;border-bottom:1px solid #E3E4E0">
+<div style="max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+<a href="V2Dashboard.html" style="font-size:21px;font-weight:700;color:#16181D">[اسم الموقع]</a>
+<span style="color:#4A4F57">وظيفة جديدة</span>
+</div>
+</header>
+
+<div style="max-width:1200px;margin:0 auto;padding:24px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px">
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:19px">1. اختار نوع الوظيفة <span style="font-size:13px;font-weight:500;color:#4A4F57">— كل نوع ليه أسئلة واختبار مختلف</span></h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+<template data-sc-for list="{{tpls}}" as="t" hint-placeholder-count="5">
+<button type="button" onClick="{{t.pick}}" style="{{t.style}}"><strong style="font-size:15px">{{t.name}}</strong><span style="font-size:12px;color:#4A4F57">{{t.tag}}</span></button>
+</template>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المسمى<input type="text" value="{{cur.title}}" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المنطقة<input type="text" value="مدينة نصر، القاهرة" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">نوع الدوام<select style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>دوام كامل</option><option>دوام جزئي</option><option>فريلانس</option><option>تدريب</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">مكان العمل<select style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>من المكتب</option><option>عن بُعد</option><option>هجين</option></select></label>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><strong style="font-size:14px">ساعات العمل <span style="font-weight:500;color:#4A4F57">— بتظهر للمرشح دايمًا</span></strong>
+<div style="display:flex;flex-wrap:wrap;gap:6px;font-size:13px">
+<span style="padding:6px 10px;border-radius:8px;background:#ECF6F4;border:1px solid #9CC9C2">السبت</span><span style="padding:6px 10px;border-radius:8px;background:#ECF6F4;border:1px solid #9CC9C2">الأحد</span><span style="padding:6px 10px;border-radius:8px;background:#ECF6F4;border:1px solid #9CC9C2">الاتنين</span><span style="padding:6px 10px;border-radius:8px;background:#ECF6F4;border:1px solid #9CC9C2">التلات</span><span style="padding:6px 10px;border-radius:8px;background:#ECF6F4;border:1px solid #9CC9C2">الأربع</span><span style="padding:6px 10px;border-radius:8px;background:#ECF6F4;border:1px solid #9CC9C2">الخميس</span><span style="padding:6px 10px;border-radius:8px;border:1px solid #D3D5D0">الجمعة</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">من<input type="text" value="9:00 ص" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">إلى<input type="text" value="5:00 م" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">ورديات<select style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>لا</option><option>صباحي/مسائي</option><option>متغيرة</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">ساعات أسبوعيًا<input type="text" value="48 ساعة" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+</div>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox"> المواعيد شرط أساسي</label>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">المرتب (إجباري داخليًا)<input type="text" value="[من] – [إلى] جنيه" style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">نوع المرتب<select style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>ثابت</option><option>ثابت + عمولة</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">صافي أم إجمالي<select style="font:inherit;font-weight:400;padding:10px 12px;border:1px solid #D3D5D0;border-radius:10px;background:#fff"><option>صافي</option><option>إجمالي</option></select></label>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px;align-self:end;padding-bottom:10px"><input type="checkbox"> اعرض المرتب في الإعلان</label>
+</div>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox"> شركة سرية (الإعلان يظهر بالمجال والمنطقة بس)</label>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:19px">2. الشروط</h2>
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><strong style="font-size:14px;color:#8A1C1C">أساسية (لازم)</strong>
+<template data-sc-for list="{{cur.must}}" as="m" hint-placeholder-count="3"><span style="padding:8px 12px;border-radius:10px;background:#FDF3F2;font-size:14px">{{m}}</span></template></div>
+<div style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><strong style="font-size:14px;color:#14532D">تفضيلية (يا ريت)</strong>
+<template data-sc-for list="{{cur.nice}}" as="n" hint-placeholder-count="3"><span style="padding:8px 12px;border-radius:10px;background:#F0F8F2;font-size:14px">{{n}}</span></template></div>
+</div>
+<div style="font-size:13px;color:#4A4F57">مفيش رفض تلقائي: اللي ناقصه شرط أساسي بيتعلّم عليه، وانت اللي تقرر.</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:19px">3. خطوات الفرز</h2>
+<label style="display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid #E3E4E0;border-radius:12px"><input type="checkbox" checked style="margin-top:5px"><span><strong>تقديم بـ CV أو برسالة صوتية</strong><br><span style="font-size:13px;color:#4A4F57">مناسب جداً للمبيعات وخدمة العملاء</span></span></label>
+<label style="display:flex;gap:12px;align-items:flex-start;padding:12px;border:2px solid #0F766E;border-radius:12px;background:#F4FAF9"><input type="checkbox" checked style="margin-top:5px"><span><strong>مقابلة صوتية بالمصري — 7 دقايق</strong><br><span style="font-size:13px;color:#4A4F57">{{cur.voice}}</span></span></label>
+<label style="display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid #E3E4E0;border-radius:12px"><input type="checkbox" checked style="margin-top:5px"><span><strong>مهمة عملية: {{cur.task}}</strong><br><span style="font-size:13px;color:#4A4F57">اختيارية للمرشح — اللي يعملها بيبان عنده دليل أكتر</span></span></label>
+<label style="display:flex;gap:12px;align-items:center;font-size:14px">ترد على كل متقدم خلال
+<select style="font:inherit;padding:8px;border:1px solid #D3D5D0;border-radius:8px;background:#fff"><option>5 أيام</option><option>7 أيام</option><option>10 أيام</option></select>
+<span style="color:#4A4F57">(بيظهر للمرشح كوعد)</span></label>
+</section>
+</main>
+
+<aside style="flex:1 1 300px;max-width:360px;display:flex;flex-direction:column;gap:14px">
+<div style="background:#0F3D3A;color:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;color:#F5B547;font-weight:700">مرشحين جاهزين قبل ما تنشر</div>
+<div style="font-size:30px;font-weight:700">{{cur.ready}}</div>
+<div style="font-size:14px;color:#C8DEDB;line-height:1.7">في بنك المواهب، بياناتهم حديثة ووافقوا يتم التواصل معاهم. هنبعتلهم سؤال على تليجرام: «مهتم بالفرصة دي؟»</div>
+<div style="font-size:13px;color:#C8DEDB;background:#14504B;border-radius:10px;padding:10px;line-height:1.6">مش هتشوف بيانات حد غير لما هو يأكد إنه مهتم.</div>
+<button type="button" style="font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:#F59E0B;color:#16181D">ابعت سؤال الاهتمام</button>
+</div>
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px;font-size:14px">
+<strong>هدف الوظيفة دي</strong>
+<div style="display:flex;justify-content:space-between"><span style="color:#4A4F57">قايمة مؤهلين خلال</span><strong>[س] أيام</strong></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#4A4F57">آخر مرة بالطريقة القديمة</span><span>[س] يوم</span></div>
+</div>
+<button type="button" style="font:inherit;font-size:17px;font-weight:700;padding:14px;border:0;border-radius:12px;background:#0F766E;color:#fff">انشر الوظيفة</button>
+</aside>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const T = [
+{ name:'سوشيال ميديا', tag:'تركيز', title:'مسؤول سوشيال ميديا', must:['إدارة صفحات سنة على الأقل','بورتفوليو أو صفحات اشتغل عليها'], nice:['إعلانات ممولة','أدوات AI للمحتوى'], voice:'أسئلة عن صفحات اشتغل عليها وأرقامها', task:'3 بوستات لمنتج حقيقي بأي أداة AI + اشرح عدّلت إيه وليه', ready:'11 أكدوا من 34' },
+{ name:'محتوى بالـ AI', tag:'تركيز', title:'صانع محتوى (AI)', must:['كتابة عربي كويسة','استخدام أدوات AI للنص والصور'], nice:['فيديو قصير','إنجليزي'], voice:'أسئلة عن طريقة شغله مع أدوات الـ AI', task:'خطة محتوى أسبوع + 2 بوست جاهزين (الـ AI مسموح ومُعلن)', ready:'8 أكدوا من 27' },
+{ name:'مبيعات', tag:'مكتب', title:'مسؤول مبيعات — معرض', must:['خبرة مبيعات سنة على الأقل','ساكن في القاهرة أو الجيزة'], nice:['خبرة في الديكور أو مواد البناء','عنده عملاء'], voice:'أسئلة عن البيع والاعتراضات والتارجت', task:'محاكاة بيع مع عميل متردد (AI)', ready:'4 أكدوا من 18' },
+{ name:'سكرتارية وإدارة', tag:'مكتب', title:'سكرتير تنفيذي', must:['Office كويس','إنجليزي متوسط'], nice:['خبرة مع مدير تنفيذي','تنظيم سفريات'], voice:'أسئلة عن التنظيم والأولويات والتواصل', task:'رتّب جدول أسبوع ورد على إيميل', ready:'6 أكدوا من 22' },
+{ name:'حسابات', tag:'مكتب', title:'محاسب', must:['بكالوريوس تجارة','Excel'], nice:['خبرة استيراد','برامج محاسبة'], voice:'أسئلة عن التسويات والفواتير', task:'راجع شيت فيه أخطاء', ready:'5 أكدوا من 14' },
+{ name:'خدمة عملاء', tag:'مكتب', title:'خدمة عملاء', must:['صبر وكلام واضح'], nice:['خبرة كول سنتر'], voice:'أسئلة عن مواقف زباين صعبة', task:'رد على شكوى عميل زعلان (AI)', ready:'7 أكدوا من 25' }
+];
+const i = this.state.i ?? 0;
+const on = 'font:inherit;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:2px solid #0F766E;background:#ECF6F4;cursor:pointer;color:#16181D';
+const off = 'font:inherit;display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid #E3E4E0;background:#fff;cursor:pointer;color:#16181D';
+return {
+tpls: T.map((t, k) => ({ name: t.name, tag: t.tag, style: k === i ? on : off, pick: () => this.setState({ i: k }) })),
+cur: T[i]
+};
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>

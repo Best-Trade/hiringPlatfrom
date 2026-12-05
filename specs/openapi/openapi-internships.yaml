@@ -1,0 +1,615 @@
+openapi: 3.1.0
+info:
+  title: منصة التوظيف بالدليل — التدريب المدفوع (Internships)
+  version: 0.1.0
+  description: |
+    مكمّل لـ openapi.yaml بنفس القواعد العامة (x-roles، الشركة من التوكن بس، أخطاء RFC 9457).
+    المرجع: Blueprint v1.6 القسم 10-هـ، و 003_internships.sql.
+
+    قواعد:
+    - التدريب كيان مستقل عن الوظيفة، بنفس ملف المرشح والموافقات.
+    - مكافأة > 0 في كل تدريب (صافي/إجمالي مكتوب، والإجمالي طول المدة ظاهر). الشركة بتدفع مباشرة؛ المنصة بتسجّل «اتدفع» من الشركة و«وصل/ماوصلش» من المتدرب.
+    - «ماوصلش» = بلاغ تحت المراجعة، مابيوقفش حاجة. الإيقاف بقرار أدمن مكتوب بسببه بس.
+    - قبل الإطلاق (internships_public_enabled = false): كل عمليات public-internships وصفحة الدفعة بترجع 404 بكود not_launched، ومفيش لينك ليها في أي قايمة. ولا دفعة بتظهر قبل ما يبقى فيها شركات منشورة كفاية.
+    - البداية بالدفعات (programs). التدريب المفتوح مقفول لحد ما الأدمن يفعّله.
+    - مفيش شرط خبرة. مهمة الدخول قصيرة ومش شغل تجاري.
+    - تقييم المتدرب للتدريب مايتشافش فردي من الشركة (ملخص من 3 أو أكتر).
+servers:
+  - url: https://api.example.com/v1
+tags:
+  - name: public-internships
+  - name: candidate-internships
+  - name: employer-internships
+  - name: admin-internships
+security:
+  - bearer: []
+
+paths:
+  # ------------------------------------------------------------------ public
+  /public/internship-programs:
+    get:
+      tags: [public-internships]
+      operationId: listInternshipPrograms
+      summary: 'الدفعات المفتوحة للتقديم (مثال — دفعة صناع المحتوى بالـ AI)'
+      security: []
+      x-roles: [anonymous, candidate]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Program' } } } } }
+  /public/internships:
+    get:
+      tags: [public-internships]
+      operationId: listPublicInternships
+      security: []
+      x-roles: [anonymous, candidate]
+      parameters:
+        - { name: program, in: query, schema: { type: string }, description: slug الدفعة }
+        - { name: category, in: query, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PublicInternship' } } } } }
+  /public/internships/{id}:
+    get:
+      tags: [public-internships]
+      operationId: getPublicInternship
+      description: التفاصيل + خطة التعلّم (المخرجات) + المكافأة والساعات + اسم المدرب ودوره. مهمة الدخول بتظهر بعد بدء التقديم.
+      security: []
+      x-roles: [anonymous, candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InternshipDetail' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ------------------------------------------------------------------ candidate
+  /me/internship-applications:
+    get:
+      tags: [candidate-internships]
+      operationId: listMyInternshipApplications
+      x-roles: [candidate]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/InternApplication' } } } } }
+    post:
+      tags: [candidate-internships]
+      operationId: applyToInternship
+      description: محتاج موافقة معالجة الطلب (consent_required). الشركة بتتحدد من التدريب نفسه.
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [internship_id]
+              properties:
+                internship_id: { type: string, format: uuid }
+                motivation: { type: string, maxLength: 600 }
+                entry_task_answer: { type: string, maxLength: 4000 }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/InternApplication' } } } }
+        '409': { description: قدّمت قبل كده }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /me/internship-applications/{id}/withdraw:
+    post:
+      tags: [candidate-internships]
+      operationId: withdrawInternshipApplication
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '204': { description: اتسحب }
+  /me/placements:
+    get:
+      tags: [candidate-internships]
+      operationId: listMyPlacements
+      description: تدريباتي — بالمكافآت وتقييمات المدرب والتسليمات.
+      x-roles: [candidate]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Placement' } } } } }
+  /me/placements/{id}/accept-terms:
+    post:
+      tags: [candidate-internships]
+      operationId: acceptPlacementTerms
+      description: المتدرب بيأكد إنه شاف المكافأة ومواعيد الدفع والساعات (app.intern_accept_terms).
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Placement' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /me/stipends/{id}/confirm:
+    post:
+      tags: [candidate-internships]
+      operationId: confirmStipend
+      description: وصلت = confirmed. ماوصلتش (بعد ميعادها بس) = بلاغ تحت المراجعة (مابيوقفش الشركة لوحده).
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [received]
+              properties:
+                received: { type: boolean }
+                note: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StipendPayment' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: لسه ماجاش ميعادها، أو اتقفلت }
+  /me/placements/{id}/deliverables:
+    post:
+      tags: [candidate-internships]
+      operationId: submitDeliverable
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, link]
+              properties:
+                title: { type: string }
+                link: { type: string, description: لينك أو مفتاح ملف مرفوع }
+                outcome_id: { type: [string, 'null'], format: uuid, description: المخرج في خطة التعلّم }
+                kind: { type: string, enum: [training, commercial], default: training }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Deliverable' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /me/placements/{id}/feedback:
+    post:
+      tags: [candidate-internships]
+      operationId: submitInternFeedback
+      description: مرة واحدة. الشركة مابتشوفش ردك لوحده؛ بتشوف ملخص بس لما يبقى فيه 3 ردود أو أكتر.
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [learned, paid_on_time, mentor_available, tasks_matched_plan]
+              properties:
+                learned: { type: integer, minimum: 1, maximum: 5 }
+                paid_on_time: { type: string, enum: ['yes', partly, 'no'] }
+                mentor_available: { type: integer, minimum: 1, maximum: 5 }
+                tasks_matched_plan: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, maxLength: 1000 }
+      responses:
+        '201': { description: Created }
+        '409': { description: اتبعت قبل كده }
+
+  # ------------------------------------------------------------------ employer
+  /employer/internships:
+    get:
+      tags: [employer-internships]
+      operationId: listCompanyInternships
+      x-roles: [company_owner, recruiter, dept_manager]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Internship' } } } } }
+    post:
+      tags: [employer-internships]
+      operationId: createInternshipDraft
+      description: مسودة. النشر من endpoint منفصل وبيعدّي على بوابة النشر.
+      x-roles: [company_owner, recruiter]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/InternshipInput' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Internship' } } } }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /employer/internships/{id}:
+    patch:
+      tags: [employer-internships]
+      operationId: updateInternship
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/InternshipInput' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Internship' } } } }
+  /employer/internships/{id}/learning-plan:
+    put:
+      tags: [employer-internships]
+      operationId: replaceLearningPlan
+      description: 3 مخرجات على الأقل، كل واحد بأسابيعه وتسليمه، وجوه مدة التدريب.
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: array, minItems: 3, maxItems: 12, items: { $ref: '#/components/schemas/LearningOutcome' } } } }
+      responses:
+        '200': { description: OK }
+  /employer/internships/{id}/publish:
+    post:
+      tags: [employer-internships]
+      operationId: publishInternship
+      description: |
+        بوابة النشر (internship_publish_gate): التزام الشركة، و3 مخرجات، ومدرب نشط من الشركة، ومفيش إيقاف،
+        والدفعة بتستقبل ومطابقة، والحد الأدنى للمكافأة لو اتحدد.
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [commitment]
+              properties:
+                commitment: { type: boolean, const: true, description: الشركة بتلتزم بالمكافأة في ميعادها وبساعات الإشراف }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Internship' } } } }
+        '422':
+          description: |
+            company_internships_on_hold | company_commitment_required | learning_plan_needs_3_outcomes |
+            learning_outcome_outside_duration | mentor_must_be_active_company_staff | stipend_below_platform_minimum |
+            open_internships_not_enabled | program_not_recruiting | internship_must_match_program | program_full
+  /employer/internships/{id}/applications:
+    get:
+      tags: [employer-internships]
+      operationId: listInternshipApplications
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/InternApplication' } } } } }
+  /employer/internship-applications/{id}/decision:
+    post:
+      tags: [employer-internships]
+      operationId: decideInternApplication
+      description: accept → app.accept_intern (placement + جدول المكافآت + تقييمات كل أسبوعين). reject لازم سبب.
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [shortlist, accept, reject] }
+                reason_code: { type: string }
+      responses:
+        '200': { description: OK }
+        '409': { description: no_seats_left أو الحالة مش بتسمح }
+  /employer/placements:
+    get:
+      tags: [employer-internships]
+      operationId: listCompanyPlacements
+      description: المدرب بيشوف المتدربين بتوعه بس.
+      x-roles: [company_owner, recruiter, dept_manager]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Placement' } } } } }
+  /employer/stipends/{id}/mark-paid:
+    post:
+      tags: [employer-internships]
+      operationId: markStipendPaid
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                proof: { type: string, contentMediaType: application/octet-stream, description: إثبات تحويل (اختياري) }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StipendPayment' } } } }
+  /employer/mentor-reviews/{id}:
+    put:
+      tags: [employer-internships]
+      operationId: submitMentorReview
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating, note]
+              properties:
+                rating: { type: string, enum: [on_track, partial, off_track] }
+                note: { type: string, minLength: 10, maxLength: 1000 }
+      responses:
+        '200': { description: OK }
+  /employer/deliverables/{id}/review:
+    post:
+      tags: [employer-internships]
+      operationId: reviewDeliverable
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accepted, feedback]
+              properties:
+                accepted: { type: boolean }
+                feedback: { type: string, minLength: 5 }
+                portfolio_allowed: { type: boolean, default: false }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Deliverable' } } } }
+  /employer/placements/{id}/complete:
+    post:
+      tags: [employer-internships]
+      operationId: completePlacement
+      description: النهاية بتتحول لدليل متحقق منه في ملف المتدرب. job_offer بيكمّل من خلال وظيفة + خطاب عرض عادي.
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome]
+              properties:
+                outcome: { type: string, enum: [job_offer, recommendation, completed_no_offer, ended_early] }
+                recommendation: { type: string, minLength: 30 }
+                note: { type: string }
+      responses:
+        '200': { description: OK }
+  /employer/internship-feedback-summary:
+    get:
+      tags: [employer-internships]
+      operationId: getInternFeedbackSummary
+      description: فاضي لحد ما يبقى فيه 3 ردود أو أكتر.
+      x-roles: [company_owner, recruiter]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: [object, 'null']
+                properties:
+                  responses: { type: integer }
+                  learned_avg: { type: number }
+                  mentor_available_avg: { type: number }
+                  tasks_matched_avg: { type: number }
+                  paid_on_time_pct: { type: number }
+
+  # ------------------------------------------------------------------ admin
+  /admin/internship-programs:
+    post:
+      tags: [admin-internships]
+      operationId: createInternshipProgram
+      x-roles: [admin, senior_admin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Program' } } }
+      responses:
+        '201': { description: Created }
+  /admin/internship-signals:
+    get:
+      tags: [admin-internships]
+      operationId: getInternshipCompanySignals
+      description: مؤشرات مجمعة لكل شركة (مكافآت، شكاوى، تقييمات المدرب، ردود المتدربين، عروض شغل). مفيش مؤشر لوحده بيحكم.
+      x-roles: [admin, senior_admin]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CompanySignals' } } } } }
+  /admin/internship-reports/{id}/decision:
+    post:
+      tags: [admin-internships]
+      operationId: decideInternshipReport
+      description: قرار مسبّب على بلاغ (app.admin_decide_internship_report). uphold = إيقاف نشر تدريبات الشركة؛ dismiss = رفض البلاغ.
+      x-roles: [admin, senior_admin]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uphold, note]
+              properties:
+                uphold: { type: boolean }
+                note: { type: string, minLength: 10 }
+      responses:
+        '204': { description: اتسجل القرار }
+        '409': { description: البلاغ مش تحت المراجعة }
+  /admin/internship-holds/{id}/lift:
+    post:
+      tags: [admin-internships]
+      operationId: liftInternshipHold
+      x-roles: [admin, senior_admin]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, minLength: 10 } } } } }
+      responses:
+        '204': { description: اتشال }
+  /admin/placements/{id}/repeat-exception:
+    post:
+      tags: [admin-internships]
+      operationId: grantRepeatException
+      description: استثناء لتدريب تاني في نفس الشركة ونفس القطاع (مستوى أعلى مثلًا)، بسبب مكتوب.
+      x-roles: [senior_admin]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, minLength: 10 } } } } }
+      responses:
+        '204': { description: OK }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT, description: نفس التوكن في openapi.yaml. }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    NotFound: { description: مش موجود أو مش من حقك تشوفه (نفس الرد عمدًا), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unprocessable: { description: قاعدة عمل اتكسرت, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string }
+        message_ar: { type: string }
+    Program:
+      type: object
+      required: [slug, title, category, starts_on, weeks, max_companies, max_interns]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        title: { type: string }
+        category: { type: string }
+        starts_on: { type: string, format: date }
+        weeks: { type: integer, minimum: 4, maximum: 12 }
+        max_companies: { type: integer }
+        max_interns: { type: integer }
+        shared_session: { type: [string, 'null'] }
+        status: { type: string, enum: [draft, recruiting, running, completed, cancelled] }
+    InternshipInput:
+      type: object
+      required: [category, title, description, workplace, hours_per_week, starts_on, weeks, stipend_monthly, stipend_method,
+                 mentor_staff_id, mentor_hours_per_week, mentor_background, entry_task, entry_task_minutes]
+      properties:
+        program_id: { type: [string, 'null'], format: uuid }
+        category: { type: string }
+        title: { type: string }
+        description: { type: string }
+        city: { type: [string, 'null'] }
+        workplace: { type: string, enum: [onsite, remote, hybrid] }
+        hours_per_week: { type: integer, minimum: 5, maximum: 48 }
+        starts_on: { type: string, format: date }
+        weeks: { type: integer, minimum: 4, maximum: 12 }
+        seats: { type: integer, minimum: 1, maximum: 10 }
+        stipend_monthly: { type: number, exclusiveMinimum: 0, description: مفيش تدريب ببلاش }
+        stipend_basis: { type: string, enum: [net, gross], default: net }
+        stipend_method: { type: string, enum: [bank_transfer, instapay, wallet, cash] }
+        mentor_staff_id: { type: string, format: uuid }
+        mentor_hours_per_week: { type: number, minimum: 1 }
+        mentor_background: { type: string, minLength: 20 }
+        entry_task: { type: string, description: قصيرة ومش شغل تجاري }
+        entry_task_minutes: { type: integer, minimum: 10, maximum: 90 }
+    Internship:
+      allOf:
+        - $ref: '#/components/schemas/InternshipInput'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [draft, published, closed, cancelled] }
+            published_at: { type: [string, 'null'], format: date-time }
+            learning_plan: { type: array, items: { $ref: '#/components/schemas/LearningOutcome' } }
+    LearningOutcome:
+      type: object
+      required: [week_from, week_to, title, deliverable]
+      properties:
+        id: { type: string, format: uuid }
+        week_from: { type: integer, minimum: 1 }
+        week_to: { type: integer, minimum: 1 }
+        title: { type: string }
+        deliverable: { type: string, minLength: 10 }
+    PublicInternship:
+      type: object
+      required: [id, title, category, starts_on, weeks, stipend_monthly, hours_per_week, seats_left]
+      properties:
+        id: { type: string, format: uuid }
+        program_slug: { type: [string, 'null'] }
+        program_title: { type: [string, 'null'] }
+        category: { type: string }
+        title: { type: string }
+        city: { type: [string, 'null'] }
+        workplace: { type: string }
+        hours_per_week: { type: integer }
+        starts_on: { type: string, format: date }
+        weeks: { type: integer }
+        stipend_monthly: { type: number }
+        stipend_basis: { type: string, enum: [net, gross] }
+        stipend_total: { type: number, description: إجمالي المكافأة طول مدة التدريب (من stipend_schedule) }
+        seats_left: { type: integer }
+        company_name: { type: string }
+        entry_task_minutes: { type: integer }
+    InternshipDetail:
+      allOf:
+        - $ref: '#/components/schemas/PublicInternship'
+        - type: object
+          properties:
+            description: { type: string }
+            learning_plan: { type: array, items: { $ref: '#/components/schemas/LearningOutcome' } }
+            mentor_role: { type: string, description: 'مثال: مدير المحتوى (مش الاسم الشخصي للعامة)' }
+            mentor_hours_per_week: { type: number }
+            stipend_method: { type: string }
+    InternApplication:
+      type: object
+      required: [id, internship_id, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        internship_id: { type: string, format: uuid }
+        status: { type: string, enum: [submitted, shortlisted, accepted, rejected, withdrawn] }
+        motivation: { type: [string, 'null'] }
+        entry_task_submitted_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+    StipendPayment:
+      type: object
+      required: [id, period_no, amount, due_on, status]
+      properties:
+        id: { type: string, format: uuid }
+        period_no: { type: integer }
+        amount: { type: number }
+        due_on: { type: string, format: date }
+        status: { type: string, enum: [due, marked_paid, confirmed, disputed, resolved] }
+        company_marked_paid_at: { type: [string, 'null'], format: date-time }
+        has_proof: { type: boolean }
+        intern_confirmed_at: { type: [string, 'null'], format: date-time }
+    Deliverable:
+      type: object
+      required: [id, title, kind, submitted_at]
+      properties:
+        id: { type: string, format: uuid }
+        outcome_id: { type: [string, 'null'], format: uuid }
+        title: { type: string }
+        kind: { type: string, enum: [training, commercial] }
+        link: { type: string }
+        submitted_at: { type: string, format: date-time }
+        accepted: { type: [boolean, 'null'] }
+        mentor_feedback: { type: [string, 'null'] }
+        portfolio_allowed: { type: boolean }
+    Placement:
+      type: object
+      required: [id, internship_id, status, starts_on, ends_on, stipend_monthly]
+      properties:
+        id: { type: string, format: uuid }
+        internship_id: { type: string, format: uuid }
+        status: { type: string, enum: [pending_terms, active, completed, ended_early] }
+        starts_on: { type: string, format: date }
+        ends_on: { type: string, format: date }
+        stipend_monthly: { type: number }
+        stipends: { type: array, items: { $ref: '#/components/schemas/StipendPayment' } }
+        mentor_reviews:
+          type: array
+          items:
+            type: object
+            properties:
+              week_no: { type: integer }
+              due_on: { type: string, format: date }
+              rating: { type: [string, 'null'] }
+              note: { type: [string, 'null'] }
+        deliverables: { type: array, items: { $ref: '#/components/schemas/Deliverable' } }
+        outcome: { type: [string, 'null'], enum: [job_offer, recommendation, completed_no_offer, ended_early, null] }
+        recommendation: { type: [string, 'null'] }
+    CompanySignals:
+      type: object
+      properties:
+        company_id: { type: string, format: uuid }
+        interns: { type: integer }
+        stipends_due: { type: integer }
+        stipends_confirmed: { type: integer }
+        stipend_disputes: { type: integer }
+        mentor_reviews_due: { type: integer }
+        mentor_reviews_done: { type: integer }
+        feedback_n: { type: integer }
+        learned_avg: { type: [number, 'null'] }
+        job_offers: { type: integer }
+        open_holds: { type: integer }
+        reports_under_review: { type: integer }

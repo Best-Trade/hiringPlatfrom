@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>النسخة 2 — لوحة التحكم</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+</style>
+
+</head>
+<body>
+<div id="dc-root"></div>
+<div aria-hidden="true" style="position:fixed;bottom:10px;left:10px;z-index:9999;font:600 11px 'IBM Plex Sans Arabic',system-ui,sans-serif;background:#16181D;color:#fff;padding:4px 10px;border-radius:20px;opacity:.82;pointer-events:none">نموذج تصميم · كل الأسماء والأرقام للتوضيح</div>
+<template id="dc-tpl">
+
+<div dir="rtl" style="min-height:1150px;background:#F4F5F3;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#16181D">
+<div style="display:flex;flex-wrap:wrap;min-height:1150px">
+<nav style="flex:1 1 220px;max-width:240px;background:#0F3D3A;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px" aria-label="قائمة صاحب العمل">
+<a href="V2Strategy.html" style="font-size:21px;font-weight:700;color:#fff;padding:0 10px 18px">[اسم الموقع]</a>
+<a href="V2Dashboard.html" style="padding:11px 12px;border-radius:10px;background:#1C5A55;color:#fff;font-weight:600">الرئيسية</a>
+<a href="V2PostJob.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">نشر وظيفة</a>
+<a href="V2Shortlist.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">القايمة المختصرة</a>
+<a href="H90Employees.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الموظفين الجداد</a>
+<a href="INTracker.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">التدريب المدفوع</a>
+<a href="TalentPool.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">بنك المواهب</a>
+<a href="V2Checkin.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">تقييم 3 شهور</a>
+<a href="Settings.html" style="padding:11px 12px;border-radius:10px;color:#C8DEDB">الإعدادات</a>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+<div><h1 style="margin:0;font-size:26px">صباح الخير يا [الاسم]</h1><div style="color:#4A4F57">عندك 3 حاجات محتاجة قرارك النهارده <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:#FFF1DB;color:#7A4A06;vertical-align:middle;margin-right:8px">بيانات توضيحية</span></div></div>
+<a href="V2PostJob.html" style="padding:12px 22px;border-radius:12px;background:#0F766E;color:#fff;font-weight:600">+ وظيفة جديدة</a>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+<div style="background:#0F3D3A;color:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:13px;color:#F5B547;font-weight:700">الوقت لحد قايمة مؤهلين</div>
+<div style="font-size:32px;font-weight:700">[س] يوم</div>
+<div style="font-size:13px;color:#C8DEDB">قبل المنصة: [س] يوم</div>
+</div>
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:13px;color:#4A4F57">ساعات HR اللي اتوفرت الشهر ده</div>
+<div style="font-size:32px;font-weight:700">[س] ساعة</div>
+<div style="font-size:13px;color:#4A4F57">بسبب المقابلات الصوتية</div>
+</div>
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:13px;color:#4A4F57">حضور المقابلات</div>
+<div style="font-size:32px;font-weight:700">[س]%</div>
+<div style="font-size:13px;color:#4A4F57">بعد التأكيد والتذكير</div>
+</div>
+<div style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:13px;color:#4A4F57">نجحوا بعد 3 شهور</div>
+<div style="font-size:32px;font-weight:700">[س] من [س]</div>
+<div style="font-size:13px;color:#4A4F57">من اللي اتعيّنوا من المنصة</div>
+</div>
+</div>
+<div style="font-size:12px;color:#6B7078;margin-top:-10px">[س] = يتملا من القياس الحقيقي — أول خطوة نقيس الطريقة القديمة</div>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:19px">محتاج قرارك</h2>
+<a href="V2Shortlist.html" style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:12px;background:#E6F4EA;color:#14532D"><strong style="font-size:22px;width:36px;text-align:center">5</strong><span style="flex:1"><strong>قايمة مختصرة جاهزة — مسؤول مبيعات</strong><br><span style="font-size:14px">20 عملوا المقابلة الصوتية امبارح، دول أحسن 5 بالدليل</span></span><span>←</span></a>
+<a href="#" style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:12px;background:#FFF6E8;color:#5B3A0A"><strong style="font-size:22px;width:36px;text-align:center">2</strong><span style="flex:1"><strong>مقابلات بكرة لسه ماتأكدتش</strong><br><span style="font-size:14px">اتبعتلهم تذكير على تليجرام — لو مارّدوش لحد 6 المسا نقترح بديل</span></span><span>←</span></a>
+<a href="V2Checkin.html" style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:12px;background:#E7F0FB;color:#1E3A8A"><strong style="font-size:22px;width:36px;text-align:center">1</strong><span style="flex:1"><strong>تقييم 3 شهور: [موظف] — سكرتير تنفيذي</strong><br><span style="font-size:14px">دقيقة واحدة — بتحسّن ترشيحاتك الجاية</span></span><span>←</span></a>
+</section>
+
+<section style="background:#fff;border:1px solid #E3E4E0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:19px">وظايفك</h2>
+<template data-sc-for list="{{jobs}}" as="j" hint-placeholder-count="2">
+<div style="border:1px solid #E3E4E0;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><strong>{{j.title}}</strong><span style="font-size:13px;color:#4A4F57">{{j.meta}}</span></div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:13px;text-align:center">
+<template data-sc-for list="{{j.funnel}}" as="f" hint-placeholder-count="5"><div style="background:#F1F2EF;border-radius:8px;padding:8px 4px"><div style="font-weight:700;font-size:17px">{{f.n}}</div><div style="color:#4A4F57">{{f.k}}</div></div></template>
+</div>
+</div>
+</template>
+</section>
+</main>
+</div>
+</div>
+</template>
+<script>
+// Minimal standalone runtime for the exported prototype screens.
+// Renders the <template id="dc-tpl"> markup with values from Component.renderVals().
+(function () {
+  class DCLogic {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { this.state = Object.assign({}, this.state, patch); window.__dcRender(); }
+    forceUpdate() { window.__dcRender(); }
+  }
+  window.DCLogic = DCLogic;
+
+  function resolve(path, scope) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    if (/^(['"]).*\1$/.test(path)) return path.slice(1, -1);
+    let cur = scope;
+    for (const part of path.split('.')) {
+      if (cur == null) return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+  const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
+  const ANY = /\{\{([^}]+)\}\}/g;
+  function interp(str, scope) {
+    return str.replace(ANY, (_, p) => { const v = resolve(p, scope); return v == null ? '' : String(v); });
+  }
+
+  function processChildren(parent, scope) {
+    for (const child of Array.from(parent.childNodes)) processNode(child, scope);
+  }
+
+  function processNode(node, scope) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue.includes('{{')) node.nodeValue = interp(node.nodeValue, scope);
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-for')) {
+      const m = (node.getAttribute('list') || '').match(WHOLE);
+      const list = m ? resolve(m[1], scope) : [];
+      const as = node.getAttribute('as') || 'item';
+      const frag = document.createDocumentFragment();
+      (list || []).forEach((item, i) => {
+        const inner = node.content.cloneNode(true);
+        const s = Object.assign({}, scope, { [as]: item, $index: i });
+        processChildren(inner, s);
+        frag.appendChild(inner);
+      });
+      node.replaceWith(frag);
+      return;
+    }
+    if (node.tagName === 'TEMPLATE' && node.hasAttribute('data-sc-if')) {
+      const m = (node.getAttribute('value') || '').match(WHOLE);
+      const ok = m ? resolve(m[1], scope) : false;
+      if (ok) {
+        const inner = node.content.cloneNode(true);
+        processChildren(inner, scope);
+        node.replaceWith(inner);
+      } else node.remove();
+      return;
+    }
+    for (const attr of Array.from(node.attributes)) {
+      if (!attr.value.includes('{{')) continue;
+      const whole = attr.value.match(WHOLE);
+      if (attr.name.startsWith('on') && whole) {
+        const fn = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (typeof fn === 'function') node.addEventListener(attr.name.slice(2), fn);
+      } else if (whole && (attr.name === 'checked' || attr.name === 'selected' || attr.name === 'disabled')) {
+        const v = resolve(whole[1], scope);
+        node.removeAttribute(attr.name);
+        if (v) node.setAttribute(attr.name, '');
+        node[attr.name] = !!v;
+      } else {
+        node.setAttribute(attr.name, interp(attr.value, scope));
+      }
+    }
+    processChildren(node, scope);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const tpl = document.getElementById('dc-tpl');
+    const root = document.getElementById('dc-root');
+    const comp = new window.Component({});
+    window.__dcRender = function () {
+      const vals = comp.renderVals ? comp.renderVals() : {};
+      const frag = tpl.content.cloneNode(true);
+      processChildren(frag, vals);
+      root.replaceChildren(frag);
+    };
+    window.__dcRender();
+  });
+})();
+
+</script>
+<script>
+
+class Component extends DCLogic {
+renderVals() {
+const f = (a) => ['قدّموا','مقابلة صوتية','مهمة','قايمة مختصرة','مقابلة'].map((k, i) => ({ k, n: a[i] }));
+return { jobs: [
+{ title:'مسؤول مبيعات — معرض', meta:'من المرشحين الجاهزين: 4 أكدوا اهتمامهم', funnel: f([46, 20, 11, 5, 0]) },
+{ title:'سكرتير تنفيذي', meta:'منشورة من 6 أيام', funnel: f([31, 18, 9, 4, 2]) }
+] };
+}
+}
+
+window.Component = Component;
+</script>
+</body>
+</html>
