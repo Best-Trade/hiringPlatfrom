@@ -4,7 +4,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { withSession, type Db } from '../src/db/session.js';
-import { SECRET, PEPPER, makeTestDb } from './helpers.js';
+import { JWT_CFG, PEPPER, makeTestDb } from './helpers.js';
 
 let db: Db; let raw: PGlite; let app: FastifyInstance;
 const sent: Record<string, string> = {};     // آخر كود اتبعت لكل رقم
@@ -13,7 +13,7 @@ const phone = () => `+2011000${String(++n).padStart(5, '0')}`;
 
 before(async () => {
   ({ db, raw } = await makeTestDb());
-  app = buildApp({ db, jwtSecret: SECRET, otpPepper: PEPPER, sms: { async sendOtp(p, c) { sent[p] = c; } } });
+  app = buildApp({ db, jwt: JWT_CFG, otpPepper: PEPPER, sms: { async sendOtp(p, c) { sent[p] = c; } } });
   await app.ready();
 });
 let ipn = 0;
@@ -130,6 +130,6 @@ test('B14 حساب اتمسح (anonymized) مايدخلش تاني', async () =>
 test('B15 توكن الدخول مابيحملش غير النوع والمعرّف (مفيش دور ولا company_id)', async () => {
   const t = await login();
   const payload = JSON.parse(Buffer.from(t.access_token.split('.')[1]!, 'base64url').toString());
-  assert.deepEqual(Object.keys(payload).sort(), ['actor_kind', 'candidate_id', 'exp', 'iat', 'sub']);
+  assert.deepEqual(Object.keys(payload).sort(), ['actor_kind', 'aud', 'candidate_id', 'exp', 'iat', 'iss', 'sub']);
   assert.equal(payload.actor_kind, 'candidate');
 });

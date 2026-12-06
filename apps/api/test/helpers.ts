@@ -6,9 +6,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Db, Tx } from '../src/db/session.js';
+import type { JwtConfig } from '../src/auth/jwt.js';
 
 export const PEPPER = 'pepper-pepper-pepper-pepper-pepper-123';
 export const SECRET = 'test-secret-test-secret-test-secret-123';
+export const KID = 'test-k1';
+export const ISSUER = 'https://api.hiring.test';
+export const AUDIENCE = 'hiring-api';
+export const JWT_CFG: JwtConfig = { keys: { [KID]: SECRET }, activeKid: KID, issuer: ISSUER, audience: AUDIENCE };
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../supabase/migrations');
 
 export const A = 'a0000000-0000-0000-0000-000000000001';
@@ -42,8 +47,26 @@ export async function makeTestDb(): Promise<{ db: Db; raw: PGlite }> {
   return { db, raw };
 }
 
-export async function token(claims: Record<string, unknown>, secret = SECRET): Promise<string> {
-  return new SignJWT(claims).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('5m').sign(new TextEncoder().encode(secret));
+export interface TokenOptions {
+  secret?: string;
+  /** null = leave the header/claim out */
+  kid?: string | null;
+  iss?: string | null;
+  aud?: string | null;
+  /** jose time string ('5m') or null to leave exp out */
+  exp?: string | null;
+  alg?: 'HS256' | 'HS512';
+}
+
+/** A valid access token by default; each option breaks exactly one thing so tests can prove it is refused. */
+export async function token(claims: Record<string, unknown>, o: TokenOptions = {}): Promise<string> {
+  const jwt = new SignJWT(claims)
+    .setProtectedHeader({ alg: o.alg ?? 'HS256', ...(o.kid === null ? {} : { kid: o.kid ?? KID }) })
+    .setIssuedAt();
+  if (o.iss !== null) jwt.setIssuer(o.iss ?? ISSUER);
+  if (o.aud !== null) jwt.setAudience(o.aud ?? AUDIENCE);
+  if (o.exp !== null) jwt.setExpirationTime(o.exp ?? '5m');
+  return jwt.sign(new TextEncoder().encode(o.secret ?? SECRET));
 }
 export const candidateToken = () => token({ actor_kind: 'candidate', sub: CAND, candidate_id: CAND });
 export const staffToken = (sub: string, company_id: string) => token({ actor_kind: 'staff', sub, company_id });

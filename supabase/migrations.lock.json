@@ -1,0 +1,10 @@
+{
+  "_note": "Migrations 001-005 are frozen: they match the archive imported in commit 48901ab. 006-core and 007 were never applied anywhere and are not frozen yet; freeze them when they are first applied to a shared database.",
+  "frozen": {
+    "20261202000001_schema.sql": "03af37feac888eac19bbf9b0c55ae1435c80a6b475a2e1218311106c2251404a",
+    "20261202000002_post_hire.sql": "744ab39fbed2a2fd2e26825b8901bece5b4d29cb4d3a264e62433432912146b4",
+    "20261202000003_internships.sql": "3532446e29adf549829fc62276b944f28627ce3d342020fb149ad1d3000a7cb8",
+    "20261202000004_growth_trust.sql": "3babd2bdc28d4261a1c13dd8c5d783561c3d980ad74ef31361fc2ce3be6c8b87",
+    "20261202000005_otp_sessions.sql": "23781206cc2498e14b73a1dbf13f2278b4ab9a1a50e92b7d9d2d8ff9300b1c01"
+  }
+}

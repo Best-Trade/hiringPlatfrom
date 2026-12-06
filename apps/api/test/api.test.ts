@@ -2,14 +2,14 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildApp } from '../src/app.js';
 import { withSession } from '../src/db/session.js';
-import { SECRET, PEPPER, makeTestDb, token, candidateToken, staffToken, A, B, OWNER_A, RECRUITER_A, CAND } from './helpers.js';
+import { JWT_CFG, PEPPER, makeTestDb, token, candidateToken, staffToken, A, B, OWNER_A, RECRUITER_A, CAND } from './helpers.js';
 import type { Db } from '../src/db/session.js';
 import type { FastifyInstance } from 'fastify';
 
 let db: Db; let app: FastifyInstance;
 before(async () => {
   ({ db } = await makeTestDb());
-  app = buildApp({ db, jwtSecret: SECRET, otpPepper: PEPPER, sms: { async sendOtp() {} } });
+  app = buildApp({ db, jwt: JWT_CFG, otpPepper: PEPPER, sms: { async sendOtp() {} } });
   app.get('/__boom_limit', { config: { public: true } }, async () => { throw new Error('weekly_application_limit_reached'); });
   app.get('/__boom_perm', { config: { public: true } }, async () => { throw Object.assign(new Error('permission denied for table x'), { code: '42501' }); });
   app.get('/__boom_unknown', { config: { public: true } }, async () => { throw new Error('something secret about the database'); });
@@ -19,7 +19,7 @@ const get = (url: string, tok?: string) => app.inject({ method: 'GET', url, head
 
 test('A1 بدون توكن = 401', async () => { assert.equal((await get('/me/application-quota')).statusCode, 401); });
 test('A2 توكن بسر غلط = 401', async () => {
-  assert.equal((await get('/me/application-quota', await token({ actor_kind: 'candidate', sub: CAND, candidate_id: CAND }, 'x'.repeat(40)))).statusCode, 401);
+  assert.equal((await get('/me/application-quota', await token({ actor_kind: 'candidate', sub: CAND, candidate_id: CAND }, { secret: 'x'.repeat(40) }))).statusCode, 401);
 });
 test('A3 توكن بنوع مجهول أو ناقص = 401', async () => {
   assert.equal((await get('/me/application-quota', await token({ actor_kind: 'root', sub: CAND }))).statusCode, 401);
@@ -66,4 +66,11 @@ test('A11 أخطاء الداتابيز بتتحوّل لكود ثابت ورس�
   const u = await get('/__boom_unknown'); assert.equal(u.statusCode, 500);
   assert.doesNotMatch(JSON.stringify(u.json()), /secret|database/);
   assert.match(u.headers['content-type'] as string, /problem\+json/);
+});
+test('A12 توكن من غير iss أو aud أو kid أو exp = 401 على المسار المحمي (S11, S17)', async () => {
+  const c = { actor_kind: 'candidate', sub: CAND, candidate_id: CAND };
+  for (const o of [{ iss: null }, { aud: null }, { kid: null }, { exp: null }, { iss: 'https://evil.test' }, { aud: 'x' }, { kid: 'nope' }]) {
+    assert.equal((await get('/me/application-quota', await token(c, o))).statusCode, 401, JSON.stringify(o));
+  }
+  assert.equal((await get('/me/application-quota', await token(c))).statusCode, 200);
 });

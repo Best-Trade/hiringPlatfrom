@@ -14,7 +14,8 @@
     "test": "turbo run test test:db",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm format:check && turbo run lint typecheck test test:db build"
+    "check": "pnpm format:check && pnpm check:migrations && turbo run lint typecheck test test:db build",
+    "check:migrations": "node scripts/check-migrations.mjs"
   },
   "devDependencies": {
     "prettier": "3.10.2",

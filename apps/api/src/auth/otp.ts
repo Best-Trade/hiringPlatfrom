@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import { SignJWT } from 'jose';
+import { activeKey, type JwtConfig } from './jwt.js';
 
 /** مزوّد الـ SMS لسه ما اتختارش (TEAM-SCHEDULE-COST.md). أي مزوّد بيتوصّل من هنا من غير ما نغيّر باقي الكود. */
 export interface SmsSender { sendOtp(phone: string, code: string): Promise<void> }
@@ -9,7 +10,7 @@ export class ConsoleSmsSender implements SmsSender {
   async sendOtp(phone: string, code: string): Promise<void> { console.log(`[DEV SMS] ${phone}: ${code}`); }
 }
 
-export interface AuthConfig { jwtSecret: string; otpPepper: string; accessTtlSeconds: number }
+export interface AuthConfig { jwt: JwtConfig; otpPepper: string; accessTtlSeconds: number }
 
 export const newCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, '0');
 // الكود بيتربط بالرقم، فكود رقم مايتقبلش لرقم تاني
@@ -20,8 +21,10 @@ export const newRefreshToken = (): string => randomBytes(32).toString('base64url
 export const hashRefresh = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 export async function signAccessToken(cfg: AuthConfig, candidateId: string): Promise<string> {
+  const { kid, key } = activeKey(cfg.jwt);
   return new SignJWT({ actor_kind: 'candidate', candidate_id: candidateId })
-    .setProtectedHeader({ alg: 'HS256' }).setSubject(candidateId)
+    .setProtectedHeader({ alg: 'HS256', kid }).setSubject(candidateId)
+    .setIssuer(cfg.jwt.issuer).setAudience(cfg.jwt.audience)
     .setIssuedAt().setExpirationTime(`${cfg.accessTtlSeconds}s`)
-    .sign(new TextEncoder().encode(cfg.jwtSecret));
+    .sign(key);
 }
