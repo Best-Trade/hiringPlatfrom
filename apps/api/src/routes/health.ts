@@ -1,16 +1,15 @@
-import type { FastifyInstance } from 'fastify';
 import { withSession, type Db } from '../db/session.js';
+import type { Router } from '../types.js';
 
 /** Liveness never touches the database. Readiness runs SELECT 1 through the same app role every request uses, and reports no detail on failure. */
-export function registerHealthRoutes(app: FastifyInstance, db: Db): void {
-  const pub = { config: { public: true } };
-  app.get('/health/live', pub, async () => ({ status: 'ok' }));
-  app.get('/health/ready', pub, async (_req, reply) => {
+export function registerHealthRoutes(app: Router, db: Db): void {
+  app.get('/health/live', (c) => c.json({ status: 'ok' }));
+  app.get('/health/ready', async (c) => {
     try {
       await withSession(db, null, (tx) => tx.query('SELECT 1'));
-      return { status: 'ready' };
+      return c.json({ status: 'ready' });
     } catch {
-      return reply.status(503).send({ status: 'unavailable' });
+      return c.json({ status: 'unavailable' }, 503);
     }
   });
 }

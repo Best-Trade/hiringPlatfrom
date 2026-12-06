@@ -1,4 +1,4 @@
-import type { FastifyReply } from 'fastify';
+import type { Context } from 'hono';
 
 interface Mapped { status: number; message_ar: string }
 
@@ -39,8 +39,8 @@ export class HttpError extends Error {
 export const forbidden = () => new HttpError(403, 'forbidden', CODES.forbidden!.message_ar);
 export const unauthorized = () => new HttpError(401, 'unauthorized', 'سجّل دخول الأول.');
 
-export function sendError(reply: FastifyReply, err: unknown): FastifyReply {
-  const e = err as { code?: string; message?: string; statusCode?: number; issues?: unknown };
+export function sendError(c: Context, err: unknown): Response {
+  const e = err as { code?: string; message?: string; status?: number; issues?: unknown };
   let status = 500, code = 'internal_error', message_ar = 'حصل خطأ عندنا. جرّب تاني.';
   if (err instanceof HttpError) { status = err.status; code = err.code; message_ar = err.message_ar; }
   else if (e.issues) { status = 400; code = 'invalid_input'; message_ar = 'البيانات المبعوتة مش صح.'; }
@@ -53,10 +53,14 @@ export function sendError(reply: FastifyReply, err: unknown): FastifyReply {
     const m = CODES[key];
     if (m) { status = m.status; code = key; message_ar = m.message_ar; }
   }
-  if (e.statusCode && e.statusCode >= 400 && e.statusCode < 500 && status === 500) {
-    status = e.statusCode; code = 'bad_request'; message_ar = 'الطلب مش صح.';
+  if (e.status && e.status >= 400 && e.status < 500 && status === 500) {
+    status = e.status; code = 'bad_request'; message_ar = 'الطلب مش صح.';
   }
-  return reply.status(status).type('application/problem+json').send({
-    type: 'about:blank', title: code, status, code, message_ar,
+  return problem(c, status, code, message_ar);
+}
+
+export function problem(c: Context, status: number, code: string, message_ar: string): Response {
+  return c.newResponse(JSON.stringify({ type: 'about:blank', title: code, status, code, message_ar }), status as 400, {
+    'content-type': 'application/problem+json',
   });
 }

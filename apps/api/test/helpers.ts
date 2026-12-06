@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Db, Tx } from '../src/db/session.js';
 import type { JwtConfig } from '../src/auth/jwt.js';
+import type { Router, Ctx } from '../src/types.js';
 
 export const PEPPER = 'pepper-pepper-pepper-pepper-pepper-123';
 export const SECRET = 'test-secret-test-secret-test-secret-123';
@@ -70,3 +71,23 @@ export async function token(claims: Record<string, unknown>, o: TokenOptions = {
 }
 export const candidateToken = () => token({ actor_kind: 'candidate', sub: CAND, candidate_id: CAND });
 export const staffToken = (sub: string, company_id: string) => token({ actor_kind: 'staff', sub, company_id });
+
+/** Tests choose the caller's IP with this header; production runtimes read the socket or a trusted proxy header instead. */
+export const testClientIp = (c: Ctx): string => c.req.header('x-test-ip') ?? '127.0.0.1';
+
+export interface InjectOptions { method: string; url: string; headers?: Record<string, string>; payload?: unknown; remoteAddress?: string; rawBody?: string }
+// Test responses are untyped on purpose: each test asserts the fields it cares about.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface Injected { statusCode: number; body: string; headers: Record<string, string>; json(): any }
+
+/** Sends one request through the app in-process, with no network. */
+export async function inject(app: Router, o: InjectOptions): Promise<Injected> {
+  const headers: Record<string, string> = { ...(o.headers ?? {}) };
+  if (o.remoteAddress) headers['x-test-ip'] = o.remoteAddress;
+  let body: string | undefined = o.rawBody;
+  if (o.payload !== undefined) { body = JSON.stringify(o.payload); headers['content-type'] = 'application/json'; }
+  else if (o.rawBody !== undefined) headers['content-type'] = 'application/json';
+  const res = await app.request(o.url, { method: o.method, headers, body });
+  const text = await res.text();
+  return { statusCode: res.status, body: text, headers: Object.fromEntries(res.headers.entries()), json: () => JSON.parse(text) };
+}
