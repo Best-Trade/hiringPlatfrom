@@ -10,6 +10,13 @@ export class ConsoleSmsSender implements SmsSender {
   async sendOtp(phone: string, code: string): Promise<void> { console.log(`[DEV SMS] ${phone}: ${code}`); }
 }
 
+/** Preview has no SMS contract: nothing is sent and the caller sees the same generic reply as for a send failure. */
+export class DisabledSmsSender implements SmsSender {
+  async sendOtp(): Promise<void> {
+    throw new Error('sms_disabled');
+  }
+}
+
 export interface AuthConfig { jwt: JwtConfig; otpPepper: string; accessTtlSeconds: number }
 
 export const newCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, '0');

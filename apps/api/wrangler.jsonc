@@ -1,0 +1,18 @@
+{
+  // Preview Worker for the hiring API. Production does not exist yet and must not be created from this file.
+  "name": "hiring-api-preview",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "vars": {
+    "APP_ENV": "preview",
+    "JWT_ISSUER": "https://hiring-api-preview.invalid",
+    "JWT_AUDIENCE": "hiring-api-preview",
+    "SMS_PROVIDER": "disabled",
+  },
+  // Secrets (JWT_SECRET, OTP_PEPPER) are never written here: `wrangler secret put` for Preview, `.dev.vars` for local runs.
+  // Hyperdrive: create the config with caching DISABLED (row-level security context must not be cached), then put its id below.
+  // Local runs read the database address from CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+}

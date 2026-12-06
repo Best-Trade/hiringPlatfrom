@@ -60,3 +60,7 @@ test('E7 error messages never contain a secret value', () => {
   assert.ok(m);
   assert.doesNotMatch(m, /hunter2|abc/);
 });
+test('E8 the disabled SMS sender is allowed in local and preview, never in production', () => {
+  for (const APP_ENV of ['local', 'preview']) assert.equal(message({ ...valid, APP_ENV, SMS_PROVIDER: 'disabled' }), null, APP_ENV);
+  assert.ok(message({ ...valid, APP_ENV: 'production', SMS_PROVIDER: 'disabled' })?.includes('SMS_PROVIDER'));
+});

@@ -9,7 +9,7 @@ import tseslint from 'typescript-eslint';
  */
 export function nodeConfig(tsconfigRootDir) {
   return defineConfig(
-    globalIgnores(['dist/', 'coverage/', '.turbo/']),
+    globalIgnores(['dist/', 'coverage/', '.turbo/', '.wrangler/']),
     js.configs.recommended,
     tseslint.configs.recommended,
     {

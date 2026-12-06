@@ -21,8 +21,9 @@ const EnvSchema = z
     JWT_ISSUER: z.string().min(1),
     JWT_AUDIENCE: z.string().min(1),
     OTP_PEPPER: z.string().min(32, 'must be at least 32 characters'),
-    // 'console' prints codes to the log. More providers are added here when one is chosen.
-    SMS_PROVIDER: z.enum(['console']).default('console'),
+    // 'console' prints codes to the log (local only). 'disabled' sends nothing: used by Preview, which has no SMS contract.
+    // More providers are added here when one is chosen.
+    SMS_PROVIDER: z.enum(['console', 'disabled']).default('console'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     TRUST_PROXY: flag,
   })
@@ -30,6 +31,9 @@ const EnvSchema = z
     if (env.OTP_PEPPER === env.JWT_SECRET) ctx.addIssue({ code: 'custom', path: ['OTP_PEPPER'], message: 'must differ from JWT_SECRET' });
     if (env.SMS_PROVIDER === 'console' && env.APP_ENV !== 'local') {
       ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'the console SMS sender is allowed only when APP_ENV=local' });
+    }
+    if (env.SMS_PROVIDER === 'disabled' && env.APP_ENV === 'production') {
+      ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'production needs a real SMS provider' });
     }
   });
 
