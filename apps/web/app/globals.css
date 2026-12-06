@@ -1,0 +1,77 @@
+/* Mobile first: written for a 360 px screen, widened later. Logical properties only, so RTL needs no mirrored rules. */
+:root {
+  --ink: #1b1f24;
+  --muted: #5b6570;
+  --brand: #0b5cad;
+  --surface: #ffffff;
+  --line: #d9dee3;
+  --tap: 44px; /* rule G3: every touch target is at least this size */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+main {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+p {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--tap);
+  min-inline-size: var(--tap);
+  padding-inline: 1.25rem;
+  border-radius: 0.5rem;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button.secondary {
+  background: transparent;
+  color: var(--brand);
+  border: 1px solid var(--brand);
+}
+
+.button:focus-visible {
+  outline: 3px solid #f2b705;
+  outline-offset: 2px;
+}
+
+.state {
+  border: 1px dashed var(--line);
+  border-radius: 0.75rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}

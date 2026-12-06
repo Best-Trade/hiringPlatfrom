@@ -55,3 +55,22 @@ jobs:
           set -o pipefail   # without it, tee's exit code would hide a failing suite
           echo "### SQL suites on $(docker exec pg psql -U postgres -Atc 'show server_version')" >> "$GITHUB_STEP_SUMMARY"
           bash scripts/run-sql-suites.sh pg | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The web app in a real browser: Arabic, right-to-left, self-hosted font, 360 px phone and desktop. Uses the Chrome that is
+  # already on the runner, so no browser is downloaded.
+  e2e:
+    name: Browser smoke test (360 px)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (pnpm version comes from packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: google-chrome --version
+      - run: pnpm --filter @hiring/web test:e2e
+        env:
+          CI: 'true'
