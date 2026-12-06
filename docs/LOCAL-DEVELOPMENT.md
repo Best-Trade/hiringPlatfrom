@@ -138,6 +138,7 @@ Local work needs nothing from them. The rules:
 | `pnpm test:sql`: container not found | Run `pnpm db:up` first |
 | Browser test cannot launch Chrome | Install Google Chrome |
 | Your database looks wrong after pulling new migrations | `pnpm db:reset` |
+| A `*.workers.dev` Preview address times out in the browser (`ERR_CONNECTION_TIMED_OUT`) | Some networks cannot reach the `188.114.96.x` / `188.114.97.x` addresses that many DNS servers return for workers.dev, while `104.18.x` and `172.67.x` work. The Worker is fine. Switch the computer's DNS to Google's (8.8.8.8, 8.8.4.4), use a VPN or mobile data, or from a script use `curl --resolve <host>:443:104.18.2.35`. The owner chose to stay on workers.dev for Preview (2026-12-06); revisit with a custom domain if real users are affected |
 | A secret-scan or format check fails in CI | Run `pnpm check` locally; it is the same set |
 | `pnpm --filter @hiring/web cf:build` fails on Windows with `EPERM ... symlink` | pnpm links packages with symlinks and Windows refuses them without Developer Mode (Settings, System, For developers). Turn it on, or build in CI or a Linux shell. The Worker build is not needed for everyday work: `pnpm dev` and `pnpm check` run the web app without it |
 
