@@ -1,5 +1,7 @@
 # Decision log
 
+> From 2026-12-06 decisions are recorded one per file in [`docs/adr`](../adr/README.md). This log is kept as history; where it disagrees with an ADR (for example it still names Fastify), the ADR is current.
+
 Status: **Accepted** (owner approved), **Proposed** (recommended, awaiting approval or evidence), **Open**.
 
 | ID | Date | Decision | Status |
