@@ -1,0 +1,14 @@
+import { chromium } from '@playwright/test';
+const host = 'hiring-web-preview.bstalent7.workers.dev';
+const b = await chromium.launch({ channel: 'chrome', args: [`--host-resolver-rules=MAP ${host} 104.18.2.35`] });
+const p = await b.newPage({ locale: 'ar-EG' });
+const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type()==='error' && errs.push(m.text()));
+await p.goto(`https://${host}/spike`, { waitUntil: 'networkidle' });
+console.log('api line:', (await p.locator('#api').innerText()).slice(0, 60));
+console.log('img natural:', await p.locator('img').evaluate(i => `${i.naturalWidth}x${i.naturalHeight} src=${i.currentSrc.slice(-60)}`));
+await p.click('button[type=submit]');
+await p.waitForURL('**/company/inbox');
+console.log('after server action ->', p.url(), '| h1:', await p.locator('h1').innerText());
+console.log('cookie set:', (await p.context().cookies()).map(c => c.name).join(','));
+console.log('console errors:', JSON.stringify(errs));
+await b.close();

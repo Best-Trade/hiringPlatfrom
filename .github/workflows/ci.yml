@@ -74,3 +74,25 @@ jobs:
       - run: pnpm --filter @hiring/web test:e2e
         env:
           CI: 'true'
+
+  web-worker:
+    name: Web Worker build (OpenNext)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (pnpm version comes from packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hiring/web cf:build
+      # A dry run needs no Cloudflare login. It prints the size the Worker would upload; the Free plan allows 3 MiB gzip.
+      - name: Check the Worker size (fail above 2 MiB gzip)
+        working-directory: apps/web
+        run: |
+          pnpm exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker" | tee "$RUNNER_TEMP/dry.txt"
+          kib=$(sed -n 's/.*gzip: \([0-9]*\)\..*/\1/p' "$RUNNER_TEMP/dry.txt" | head -1)
+          echo "gzip size: ${kib} KiB"
+          test -n "$kib" && test "$kib" -le 2048

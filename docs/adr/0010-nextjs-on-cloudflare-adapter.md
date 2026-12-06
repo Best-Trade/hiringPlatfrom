@@ -1,32 +1,50 @@
 # ADR-0010: Next.js on Cloudflare: OpenNext or vinext
 
-Status: **Proposed** · 2026-12-06 · Owner decision **DR-07 is open**; nothing is deployed from `apps/web` yet
+Status: **Proposed, recommending OpenNext** · 2026-12-06 · Owner decision **DR-07 is open**. The adapter is wired into `apps/web` and deployed to Preview as a spike result; it is not a commitment until the owner accepts it.
 
 ## Context
 
-Next.js does not run on Workers by itself; an adapter is needed. Two were tried in Phase 0 on the same toy app.
+Next.js does not run on Workers by itself; an adapter is needed. Two were tried in Phase 0 on a toy app; the OpenNext adapter has now been run on the real `apps/web` and deployed.
 
 ## Options
 
 | | OpenNext (`@opennextjs/cloudflare` 1.20.20, Next 16.5.0) | vinext 1.4.7 (Vite 8.4.1) |
 |---|---|---|
 | Phase 0 toy app (Arabic RTL page, API route, middleware redirect, 404) | 6 of 6 pass | 6 of 6 pass |
-| Build | 13 s, on Windows | 6 s, after `vinext init` |
-| Worker size | 4.2 MiB, 910 KiB gzip | about 0.95 MiB, about 307 KiB gzip (estimate) |
+| Real `apps/web` | **built, deployed, smoke test 22 of 22 live** | **not tried** |
+| Worker size | real app 4.3 MiB, **918 KiB gzip**; with the extra spike routes 1,016 KiB gzip | toy app about 307 KiB gzip (estimate) |
 | Maturity | widely used | labelled experimental by its authors [R] |
+
+## Evidence (OpenNext on the real app) [V]
+
+- **Local Worker** (`wrangler dev`): the existing Playwright smoke test (360 px and desktop, Arabic RTL, self-hosted font, 44 px targets, no foreign origin, 404) passed **22 of 22**.
+- **Deployed Preview** (`hiring-web-preview` on the project's Cloudflare account): same test, **22 of 22**, start-up 16 ms.
+- A spike copy with extra routes, deployed and checked in Chrome:
+  - **server action** set a cookie and redirected;
+  - **middleware** redirected `/company/*` without a cookie (307) and let a request with one through;
+  - **`next/image`** returned a resized PNG through the Images binding;
+  - the server component called the API Worker through a **service binding** and got HTTP 200. Source: `docs/phase-0/validation/spike-s-a-opennext-real-app/`.
+- CI now builds the Worker on Linux and fails if it exceeds 2 MiB gzip (the Free plan limit is 3 MiB gzip [R]).
+
+## Findings that shape the work
+
+- **A Worker cannot call another workers.dev Worker by its public URL** (Cloudflare refuses it); the web server must use the service binding `API` declared in `apps/web/wrangler.jsonc`.
+- **The Preview API Worker is stale**: it still returns `price_egp` as a string, because it was deployed before the contract fix (`f02ee5a`). It needs redeploying before the web app depends on it.
+- **The build fails on Windows** with `EPERM: symlink`, because pnpm's linked layout needs Developer Mode. A flat install (`nodeLinker: hoisted`) in a scratch copy worked, and CI on Linux needs neither. Documented in `docs/LOCAL-DEVELOPMENT.md`; the repository keeps its normal layout.
+- The adapter pulls in many dependencies (215 packages added) and the Worker is about three times the size of vinext's toy app.
+
+## Not tested
+
+vinext on the real app; ISR and the incremental cache (none configured, by design: nothing may cache personal data without a decision); queue and scheduled exports; real traffic, cold starts under load, and the cost of the Images binding beyond the free allowance.
 
 ## Recommendation
 
-**OpenNext**, re-evaluated when vinext leaves experimental status. Size is the main argument for vinext; the Worker size limits (3 MiB gzip on Free, 10 MiB on Paid [R]) are the risk for OpenNext and need checking against the real app.
-
-## Evidence still missing
-
-The real `apps/web` (self-hosted font, server actions, `next/image`, the cache layer, a call to the API Worker) has **not** been built for Workers with either adapter, and nothing has been **deployed** (S-A's deployed half). Until it is, this stays Proposed.
+Accept **OpenNext**, and re-evaluate vinext when it leaves experimental status or if the 3 MiB limit becomes a problem. The size guard in CI will show that early.
 
 ## Consequences if accepted
 
-`apps/web` adds the adapter's config and a second Preview Worker; the web app reaches the API over a service binding or its public URL.
+`apps/web` keeps the adapter, `wrangler.jsonc` and the CI build; the web app reaches the API only through the service binding; a deploy step for the web Worker is added when Preview deployment is automated.
 
 ## Exit
 
-Either adapter can be swapped for the other without changing application code; Vercel or a Node host remain fallbacks if both fail.
+Either adapter can be swapped for the other without changing application code; Vercel or a Node host remain fallbacks.

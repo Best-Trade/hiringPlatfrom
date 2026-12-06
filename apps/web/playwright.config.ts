@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
 const PORT = 3100;
+// Set E2E_BASE_URL to run the same tests against a server that is already running (the Worker build, a Preview URL).
+const external = process.env.E2E_BASE_URL;
 
 // Uses the Google Chrome already installed on the machine (and on GitHub's runners), so no browser is downloaded.
 export default defineConfig({
@@ -10,8 +12,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
   use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
+    baseURL: external ?? `http://127.0.0.1:${PORT}`,
     channel: 'chrome',
+    // Only for a machine whose DNS cannot reach a workers.dev address: e.g. "MAP host 104.18.2.35".
+    launchOptions: process.env.E2E_HOST_RESOLVER_RULES ? { args: [`--host-resolver-rules=${process.env.E2E_HOST_RESOLVER_RULES}`] } : {},
     locale: 'ar-EG',
     timezoneId: 'Africa/Cairo',
     trace: 'retain-on-failure',
@@ -21,10 +25,12 @@ export default defineConfig({
     { name: 'mobile-360', use: { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
   ],
-  webServer: {
-    command: `pnpm build && pnpm exec next start -p ${PORT} -H 127.0.0.1`,
-    url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 240_000,
-  },
+  webServer: external
+    ? undefined
+    : {
+        command: `pnpm build && pnpm exec next start -p ${PORT} -H 127.0.0.1`,
+        url: `http://127.0.0.1:${PORT}`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 240_000,
+      },
 });

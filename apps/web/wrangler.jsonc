@@ -1,0 +1,17 @@
+// Preview Worker for the web app, built with the OpenNext adapter (docs/adr/0010-nextjs-on-cloudflare-adapter.md).
+// Nothing secret lives here. Build: `pnpm --filter @hiring/web cf:build` (Linux or CI, see docs/LOCAL-DEVELOPMENT.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hiring-web-preview",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // next/image resizes through Cloudflare Images (verified in Preview: /_next/image returned a resized PNG).
+  "images": { "binding": "IMAGES" },
+  // Server code reaches the API Worker through a service binding. A request from one workers.dev Worker to another
+  // by public URL is refused by Cloudflare, so the binding is the only way. Unused until the web app calls the API.
+  "services": [{ "binding": "API", "service": "hiring-api-preview" }],
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+}

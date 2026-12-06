@@ -133,6 +133,7 @@ Local work needs nothing from them. The rules:
 | Browser test cannot launch Chrome | Install Google Chrome |
 | Your database looks wrong after pulling new migrations | `pnpm db:reset` |
 | A secret-scan or format check fails in CI | Run `pnpm check` locally; it is the same set |
+| `pnpm --filter @hiring/web cf:build` fails on Windows with `EPERM ... symlink` | pnpm links packages with symlinks and Windows refuses them without Developer Mode (Settings, System, For developers). Turn it on, or build in CI or a Linux shell. The Worker build is not needed for everyday work: `pnpm dev` and `pnpm check` run the web app without it |
 
 ## Where things are
 
