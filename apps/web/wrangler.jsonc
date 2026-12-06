@@ -11,7 +11,7 @@
   // next/image resizes through Cloudflare Images (verified in Preview: /_next/image returned a resized PNG).
   "images": { "binding": "IMAGES" },
   // Server code reaches the API Worker through a service binding. A request from one workers.dev Worker to another
-  // by public URL is refused by Cloudflare, so the binding is the only way. Unused until the web app calls the API.
+  // by public URL is refused by Cloudflare, so the binding is the only way. Used by apps/web/lib/api.ts for the jobs list.
   "services": [{ "binding": "API", "service": "hiring-api-preview" }],
   "observability": { "enabled": true, "head_sampling_rate": 1 },
 }

@@ -24,12 +24,13 @@ Next.js does not run on Workers by itself; an adapter is needed. Two were tried 
   - **middleware** redirected `/company/*` without a cookie (307) and let a request with one through;
   - **`next/image`** returned a resized PNG through the Images binding;
   - the server component called the API Worker through a **service binding** and got HTTP 200. Source: `docs/phase-0/validation/spike-s-a-opennext-real-app/`.
+- **End to end on Preview:** `/jobs` on the web Worker shows jobs read from the Preview database through the service binding, the API Worker and Hyperdrive (two synthetic jobs; a confidential job shows no company name and a hidden salary shows nothing). The browser tests pass against it, and against a stand-in API in CI.
 - CI now builds the Worker on Linux and fails if it exceeds 2 MiB gzip (the Free plan limit is 3 MiB gzip [R]).
 
 ## Findings that shape the work
 
 - **A Worker cannot call another workers.dev Worker by its public URL** (Cloudflare refuses it); the web server must use the service binding `API` declared in `apps/web/wrangler.jsonc`.
-- **The Preview API Worker is stale**: it still returns `price_egp` as a string, because it was deployed before the contract fix (`f02ee5a`). It needs redeploying before the web app depends on it.
+- **The Preview API Worker was stale** (it still returned `price_egp` as a string, deployed before the contract fix `f02ee5a`); it was redeployed, and now also serves `GET /v1/public/jobs`.
 - **The build fails on Windows** with `EPERM: symlink`, because pnpm's linked layout needs Developer Mode. A flat install (`nodeLinker: hoisted`) in a scratch copy worked, and CI on Linux needs neither. Documented in `docs/LOCAL-DEVELOPMENT.md`; the repository keeps its normal layout.
 - The adapter pulls in many dependencies (215 packages added) and the Worker is about three times the size of vinext's toy app.
 

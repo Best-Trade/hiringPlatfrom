@@ -2,6 +2,7 @@ import { withSession, type Db } from '../db/session.js';
 import { forbidden, unauthorized } from '../errors.js';
 import type { Claims } from '../auth/jwt.js';
 import type { Ctx, Router } from '../types.js';
+import { registerPublicJobRoutes } from './public-jobs.js';
 
 /** The verified token claims. Only routes behind the auth middleware may call this. */
 export function claimsOf(c: Ctx): Claims {
@@ -11,6 +12,8 @@ export function claimsOf(c: Ctx): Claims {
 }
 
 export function registerRoutes(app: Router, db: Db): void {
+  registerPublicJobRoutes(app, db);
+
   // مسار عام: الباقات
   app.get('/plans', async (c) =>
     c.json(

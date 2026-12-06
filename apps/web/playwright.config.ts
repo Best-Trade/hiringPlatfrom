@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 const PORT = 3100;
+const FAKE_API_PORT = 3101;
 // Set E2E_BASE_URL to run the same tests against a server that is already running (the Worker build, a Preview URL).
 const external = process.env.E2E_BASE_URL;
 
@@ -27,10 +28,20 @@ export default defineConfig({
   ],
   webServer: external
     ? undefined
-    : {
-        command: `pnpm build && pnpm exec next start -p ${PORT} -H 127.0.0.1`,
-        url: `http://127.0.0.1:${PORT}`,
-        reuseExistingServer: !process.env.CI,
-        timeout: 240_000,
-      },
+    : [
+        // The web server asks this instead of the real API, so the jobs page can be tested with known data.
+        {
+          command: 'node e2e/fake-api.mjs',
+          url: `http://127.0.0.1:${FAKE_API_PORT}/v1/public/jobs`,
+          env: { FAKE_API_PORT: String(FAKE_API_PORT) },
+          reuseExistingServer: !process.env.CI,
+        },
+        {
+          command: `pnpm build && pnpm exec next start -p ${PORT} -H 127.0.0.1`,
+          url: `http://127.0.0.1:${PORT}`,
+          env: { API_URL: `http://127.0.0.1:${FAKE_API_PORT}` },
+          reuseExistingServer: !process.env.CI,
+          timeout: 240_000,
+        },
+      ],
 });

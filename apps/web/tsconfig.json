@@ -9,6 +9,6 @@
     "allowJs": false,
     "plugins": [{ "name": "next" }]
   },
-  "include": ["next-env.d.ts", "app", "e2e", "*.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  "include": ["next-env.d.ts", "app", "lib", "e2e", "*.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
   "exclude": ["node_modules"]
 }

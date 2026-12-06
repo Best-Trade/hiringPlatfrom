@@ -19,7 +19,12 @@ const op = (id: string): Operation => {
 const sent: Record<string, string> = {};
 let app: Router;
 before(async () => {
-  const { db } = await makeTestDb();
+  const { db, raw } = await makeTestDb();
+  // One shown-salary job and one confidential job, so the public list is checked with real content, not only empty.
+  for (const [slug, show, conf, at] of [['c-open', true, false, '2026-12-01T10:00:00Z'], ['c-conf', false, true, '2026-12-02T10:00:00Z']] as const) {
+    await raw.exec(`INSERT INTO app.jobs(company_id,slug,category,title,description,city,employment_type,workplace,work_days,start_time,end_time,weekly_hours,salary_min,salary_max,salary_basis,show_salary,confidential,status,published_at,created_by)
+      VALUES ('${A}','${slug}','sales','وظيفة','وصف','القاهرة','full_time','onsite','{0,1,2}','09:00','17:00',40,8000,10000,'net',${show},${conf},'published','${at}','${OWNER_A}')`);
+  }
   app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp(p, c) { sent[p] = c; } } });
 });
 
@@ -129,4 +134,16 @@ test('C9 how much of the spec is built (informational): the rest is the plan', (
   const done = implemented().filter(([key]) => byKey.has(key)).length;
   console.log(`contract coverage: ${done} of ${spec.operations.length} operations in the spec are implemented`);
   assert.ok(done <= spec.operations.length);
+});
+test('C10 GET /public/jobs matches the spec, with jobs in it and for a filter that matches none, and a bad request', async () => {
+  const full = await call(op('listPublicJobs'), {});
+  assert.equal(full.status, 200);
+  assert.equal((full.body as { items: unknown[] }).items.length, 2);
+  conforms(op('listPublicJobs'), full);
+  const empty = await call(op('listPublicJobs'), { url: '/v1/public/jobs?category=design' });
+  assert.equal((empty.body as { items: unknown[] }).items.length, 0);
+  conforms(op('listPublicJobs'), empty);
+  const bad = await call(op('listPublicJobs'), { url: '/v1/public/jobs?limit=0' });
+  assert.equal(bad.status, 400);
+  isProblem(bad);
 });

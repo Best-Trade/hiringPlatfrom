@@ -80,3 +80,57 @@ test('an unknown address is a clear 404 in Arabic, not a blank page', async ({ p
   expect(res?.status()).toBe(404);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 });
+
+// The jobs list with known data. It needs the stand-in API, so it does not run against a deployed Worker (which has the real API).
+test.describe('jobs list', () => {
+  test.skip(Boolean(process.env.E2E_BASE_URL), 'uses the stand-in API');
+
+  test('shows each job with its company, place and salary, and says so when the company is confidential', async ({ page }) => {
+    await open(page, '/jobs');
+    const cards = page.locator('ul.jobs > li');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0)).toContainText('مندوب مبيعات تجريبي');
+    await expect(cards.nth(0)).toContainText('شركة تجريبية');
+    await expect(cards.nth(0)).toContainText('دوام كامل');
+    await expect(cards.nth(0)).toContainText('جنيه (صافي)');
+    await expect(cards.nth(1)).toContainText('شركة غير معلنة');
+    await expect(cards.nth(1)).toContainText('عن بُعد');
+    await expect(cards.nth(1).locator('.salary')).toHaveCount(0); // hidden salary shows nothing, not a placeholder
+  });
+
+  test('"more jobs" loads the next page', async ({ page }) => {
+    await open(page, '/jobs');
+    await page.getByRole('link', { name: 'شوف وظايف أكتر' }).click();
+    await expect(page).toHaveURL(/cursor=page-2/);
+    await expect(page.locator('ul.jobs > li')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'شوف وظايف أكتر' })).toHaveCount(0);
+  });
+
+  test('a search with no match says so and offers a way back', async ({ page }) => {
+    await open(page, '/jobs?q=none');
+    await expect(page.getByText('مفيش وظايف بتطابق بحثك')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'شوف كل الوظايف' })).toBeVisible();
+  });
+
+  test('when the API fails the page says so, shows a retry, and leaks nothing about the failure', async ({ page }) => {
+    const { errors } = await open(page, '/jobs?q=boom');
+    await expect(page.locator('section.state[role="alert"]')).toContainText('مقدرناش نحمّل الوظايف');
+    await expect(page.getByRole('link', { name: 'حاول تاني' })).toBeVisible();
+    const text = await page.locator('body').innerText();
+    expect(text).not.toMatch(/500|internal_error|127\.0\.0\.1/);
+    expect(errors).toEqual([]);
+  });
+
+  test('the search form keeps its text and fits 360 px', async ({ page }) => {
+    await open(page, '/jobs');
+    await page.fill('#q', 'مبيعات');
+    await page.getByRole('button', { name: 'بحث' }).click();
+    await expect(page).toHaveURL(/q=/);
+    await expect(page.locator('#q')).toHaveValue('مبيعات');
+    const { scroll, client } = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }));
+    expect(scroll).toBeLessThanOrEqual(client);
+  });
+});

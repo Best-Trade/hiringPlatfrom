@@ -27,6 +27,7 @@ export interface AppOptions {
  */
 export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   'GET /v1/plans',
+  'GET /v1/public/jobs',
   'POST /v1/auth/otp/request',
   'POST /v1/auth/otp/verify',
   'POST /v1/auth/refresh',

@@ -77,6 +77,10 @@ curl -H "authorization: Bearer <access_token>" http://127.0.0.1:3000/v1/me/appli
 | `pnpm format` | Prettier, writes |
 | `pnpm --filter recruit-server dev:worker` | Run the API as a Worker under `wrangler dev` |
 
+## How the web app reaches the API
+
+The web server (not the browser) calls the API. Under `pnpm dev` it uses http://127.0.0.1:3000 without any setting. To point it elsewhere (for example the Preview API) set `API_URL` in `apps/web/.env.local` (see `apps/web/.env.example`). On Cloudflare the service binding `API` is used instead. The jobs page shows what the API's `GET /v1/public/jobs` returns, so seed a published job locally to see one; with none it shows the empty state, and with the API down it shows the error state.
+
 ## Environment variables (API)
 
 `pnpm setup:env` fills these from `apps/api/.env.example` into `apps/api/.env.local`. The API refuses to start, and says which variable, if one is missing or malformed. Error messages never print a value.
