@@ -27,3 +27,4 @@ supabase/.branches/
 *.log
 .DS_Store
 Thumbs.db
+.pnpm-store-local/

@@ -1,0 +1,45 @@
+
+=== probe_orig: attacks as login role app_api (real connection, pool max 1) ===
+VULNERABLE S1   company A staff changes an applicant's login phone         SUCCEEDS (1 row)
+VULNERABLE S2   company A staff deletes an applicant                       SUCCEEDS (1 row)
+VULNERABLE S13  company A staff deletes applicant profile facts            SUCCEEDS (1 row)
+VULNERABLE S6   company A staff reads applicant phone before shortlist     SUCCEEDS (1 row)
+VULNERABLE S5   candidate shortlists own application                       SUCCEEDS (1 row)
+VULNERABLE S7   recruiter promotes self to company_owner                   SUCCEEDS (1 row)
+VULNERABLE S3   staff inserts a senior_admin                               SUCCEEDS (1 row)
+VULNERABLE S4   company B adds a requirement to company A's job            SUCCEEDS (1 row)
+protected  S16  company A creates an application for a candidate           blocked: application_processing consent required before submit
+VULNERABLE S8   company B writes an audit row in company A's name          SUCCEEDS (1 row)
+VULNERABLE S9   company B reads company A's notifications                  SUCCEEDS (1 row)
+VULNERABLE S14  dept manager reads an unassigned job application           SUCCEEDS (1 row)
+protected  X1   company B reads company A job (cross-tenant read)          no effect (0 rows)
+protected  X2   company B updates company A job (cross-tenant write)       no effect (0 rows)
+protected  X3   NO CONTEXT: reads any candidate / job / application        no effect (0 rows)
+protected  X4   forged actor: staff context claims admin role on admin_users no effect (0 rows)
+attack summary: 11 vulnerable, 5 protected
+
+=== transaction-context behaviour (pool max 1, same physical connection) ===
+PASS  C1 context in tx sees only own company  - A has 2 jobs
+PASS  C2 next request reuses the SAME backend connection  - pid 2732
+PASS  C3 after ROLLBACK the context is empty on reuse  - value=""
+PASS  C4 reused connection without context sees ZERO jobs (fail closed)
+PASS  C5 context does not survive an errored transaction
+PASS  C6 set_config(...,true) WITHOUT a transaction is discarded at once (fails closed)
+PASS  C7 NEGATIVE CONTROL: session-level set_config leaks to the next request (so it must be banned)  - saw 2 jobs
+PASS  C8 400 concurrent requests, pool of 4, alternating companies: zero cross-tenant visibility  - 0 wrong
+
+=== catalog audit (real PostgreSQL) ===
+PASS  A1 functions in schema app executable by PUBLIC
+PASS  A2 SECURITY DEFINER functions without search_path ending in pg_temp
+FAIL  A3 tables in app without ENABLE+FORCE row level security: admin_actions, admin_users, campaigns, category_settings, consent_texts, job_titles, notifications, plans, platform_settings, referral_codes, skills
+FAIL  A4 tables where app_user has write privileges but RLS is off: campaigns, referral_codes, notifications, admin_users, admin_actions
+INFO  A5 tables with RLS on and NO policy (closed to app_user, by design for security tables): auth_refresh_tokens, otp_challenges
+PASS  A6 roles app_user/app_api/app_jobs with superuser, BYPASSRLS, CREATEROLE or CREATEDB
+PASS  A7 app_jobs holds ANY table privilege in schema app
+PASS  A8 app_user can CREATE in schema public or app
+FAIL  A9 app_user can read candidates.phone_e164 / email columns directly: phone_e164, email
+PASS  A10 owners of SECURITY DEFINER functions that can NOT bypass RLS (would silently see nothing)
+PASS  A11 audit_log: privileges app_user holds (must be INSERT/SELECT only)
+INFO  inventory: {"tables":"68","policies":"62","secdef":"75"}
+
+context checks failed: 0
