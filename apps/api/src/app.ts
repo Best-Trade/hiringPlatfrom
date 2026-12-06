@@ -4,6 +4,7 @@ import { verifyToken, type JwtConfig } from './auth/jwt.js';
 import type { SmsSender } from './auth/otp.js';
 import type { Db } from './db/session.js';
 import { problem, sendError, unauthorized } from './errors.js';
+import { serializeError } from './logging.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerRoutes } from './routes/index.js';
@@ -36,6 +37,28 @@ const MAX_BODY_BYTES = 1024 * 1024;
 
 export function buildApp(opts: AppOptions): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
+  const log = opts.log ?? noopLogger;
+
+  // First, so that every response (including a refused or oversized request) gets an id and one log line.
+  // The line carries the route pattern, never the raw path, query string, headers or body.
+  app.use('*', async (c, next) => {
+    const started = Date.now();
+    const requestId = crypto.randomUUID();
+    c.set('requestId', requestId);
+    await next();
+    c.res.headers.set('x-request-id', requestId);
+    const status = c.res.status;
+    if (c.req.path === '/health/live' && status < 400) return; // probes would drown everything else
+    log[status >= 500 ? 'error' : 'info']('request', {
+      request_id: requestId,
+      cf_ray: c.req.header('cf-ray')?.slice(0, 40),
+      method: c.req.method,
+      route: status === 404 ? '(unmatched)' : c.req.routePath,
+      status,
+      duration_ms: Date.now() - started,
+      actor_kind: c.get('claims')?.actor_kind,
+    });
+  });
 
   app.use(
     '*',
@@ -53,16 +76,23 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
     if (!h?.startsWith('Bearer ')) throw unauthorized();
     try {
       c.set('claims', await verifyToken(h.slice(7), opts.jwt));
-    } catch {
+    } catch (e) {
+      log.warn('token_rejected', { request_id: c.get('requestId'), reason: e instanceof Error ? e.name : 'unknown' });
       throw unauthorized();
     }
     return next();
   });
 
-  app.onError((err, c) => sendError(c, err));
+  app.onError((err, c) => {
+    const res = sendError(c, err);
+    if (res.status >= 500) {
+      log.error('unhandled_error', { request_id: c.get('requestId'), method: c.req.method, route: c.req.routePath, error: serializeError(err) });
+    }
+    return res;
+  });
   app.notFound((c) => problem(c, 404, 'not_found', 'مش موجود.'));
 
-  registerHealthRoutes(app, opts.db);
+  registerHealthRoutes(app, opts.db, log);
 
   const v1 = new Hono<AppEnv>();
   registerRoutes(v1, opts.db);
@@ -72,7 +102,7 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
     { jwt: opts.jwt, otpPepper: opts.otpPepper, accessTtlSeconds: opts.accessTtlSeconds ?? 900 },
     opts.sms,
     opts.clientIp,
-    opts.log ?? noopLogger,
+    log,
   );
   app.route('/v1', v1);
   return app;

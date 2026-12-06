@@ -5,6 +5,8 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  // Workers Logs: keeps the JSON lines the API writes (see src/logging.ts, which redacts before anything is written).
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
   "vars": {
     "APP_ENV": "preview",
     "JWT_ISSUER": "https://hiring-api-preview.invalid",

@@ -2,6 +2,7 @@ import { buildApp } from './app.js';
 import { DisabledSmsSender } from './auth/otp.js';
 import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createClientDb } from './db/pg-client.js';
+import { createLogger } from './logging.js';
 import { workersClientIp } from './runtime/workers.js';
 import type { Hono } from 'hono';
 import type { AppEnv } from './types.js';
@@ -12,7 +13,7 @@ export interface WorkerBindings {
   [name: string]: unknown;
 }
 
-const log = (event: string, fields: Record<string, unknown> = {}): void => console.error(JSON.stringify({ level: 'error', event, ...fields }));
+const logger = createLogger();
 
 export function buildWorkerApp(bindings: WorkerBindings): Hono<AppEnv> {
   const source: Record<string, string | undefined> = {};
@@ -25,7 +26,7 @@ export function buildWorkerApp(bindings: WorkerBindings): Hono<AppEnv> {
     otpPepper: env.OTP_PEPPER,
     sms: new DisabledSmsSender(),
     clientIp: workersClientIp,
-    log: { error: log },
+    log: logger,
   });
 }
 
@@ -37,7 +38,7 @@ export default {
       cached ??= buildWorkerApp(bindings);
     } catch (e) {
       // Messages name the variable and the rule, never a value (see config/env.ts).
-      log('bad_environment', { detail: e instanceof EnvError ? e.message : 'unknown' });
+      logger.error('bad_environment', { detail: e instanceof EnvError ? e.message : 'unknown' });
       return new Response(JSON.stringify({ type: 'about:blank', title: 'Service unavailable', status: 503, code: 'misconfigured' }), {
         status: 503,
         headers: { 'content-type': 'application/problem+json' },
