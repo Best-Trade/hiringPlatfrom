@@ -30,6 +30,7 @@ export async function makeTestDb(): Promise<{ db: Db; raw: PGlite }> {
   for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) await raw.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
   await raw.exec(`
     CREATE ROLE tester LOGIN; GRANT app_user TO tester;
+    INSERT INTO app.environment_marker(env) VALUES ('local');
     INSERT INTO app.companies(id,name,status,verification) VALUES ('${A}','A','active','verified'),('${B}','B','active','verified');
     INSERT INTO app.staff_users(id,company_id,full_name,email,role) VALUES
       ('${OWNER_A}','${A}','Owner A','oa@a.test','company_owner'),

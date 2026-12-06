@@ -74,6 +74,7 @@ curl -H "authorization: Bearer <access_token>" http://127.0.0.1:3000/v1/me/appli
 | `pnpm --filter @hiring/web test:e2e` | The browser smoke test: 360 px phone and desktop, Arabic RTL, self-hosted font, 44 px touch targets (builds the web app first, about 40 s) |
 | `pnpm db:up` / `db:reset` / `db:down` / `db:psql` | Start / rebuild from the migrations / delete / open a psql shell |
 | `pnpm setup:env` | Create the local env files (never overwrites) |
+| `pnpm check:preview` | Checks the **Preview** database against the repository (marker, migrations recorded, role and grant audits). Needs the Supabase CLI logged in; read-only in effect. `node scripts/check-preview.mjs --local` runs the same checks on your Docker database |
 | `pnpm format` | Prettier, writes |
 | `pnpm --filter recruit-server dev:worker` | Run the API as a Worker under `wrangler dev` |
 
@@ -119,7 +120,8 @@ Local work needs nothing from them. The rules:
 
 - **Preview** exists: the Worker `hiring-api-preview` on Cloudflare, a Hyperdrive config with caching off, and the Supabase project `hiringplatform-dev` with the `app_api` login and the Data API turned off. It holds **synthetic data only**.
 - **Production does not exist.** Do not create it. A second Supabase project named `-prod` is empty and untouched: leave it alone.
-- Deploying, resetting or changing the Preview database needs the owner's approval. Never run `supabase db push` there: its migration history is the rebuilt chain, applied on the owner's say.
+- Deploying, resetting or changing the Preview database needs the owner's approval. Its migration history is exactly the files in `supabase/migrations` (`pnpm check:preview` proves it), so a new migration is applied with `supabase db push --remote` only on the owner's say, after `--dry-run` shows just the new file. Applied migrations are **frozen** in `supabase/migrations.lock.json`: never edit one, add a new migration.
+- **Every database has an environment marker** (`app.environment_marker`: local, ci, preview or production), set by whoever sets that database up. The API reports not ready (503) when the marker is missing or names another environment than its `APP_ENV`, so a Preview API cannot serve another environment's data. After pulling this change run `pnpm db:reset` once so your local database gets its marker.
 - The repository is **public**. Never commit a secret, a `.env*` or `.dev.vars` file, or real personal data. CI scans for secrets, and the failure is the right outcome.
 - These accounts are separate from the other company's systems. Never point this project at their resources.
 - The owner decides when something that only exists on a hosted service changes (passwords, secrets, deploys). Say what you need rather than doing it.

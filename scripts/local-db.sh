@@ -31,6 +31,7 @@ build_database() {
   for f in "$ROOT"/supabase/migrations/*.sql; do
     psql_owner -q -d "$DB" < "$f" >/dev/null || { echo "migration failed: $(basename "$f")" >&2; exit 1; }
   done
+  psql_owner -q -d "$DB" -c "INSERT INTO app.environment_marker(env) VALUES ('local')" >/dev/null
   psql_owner -q -d "$DB" < "$ROOT/supabase/roles/app_api.sql" >/dev/null
   psql_owner -q -c "ALTER ROLE app_api PASSWORD '$LOCAL_ONLY'" >/dev/null
   echo "database '$DB' ready on 127.0.0.1:$PORT (login app_api, local-only password; see apps/api/.env.example)"

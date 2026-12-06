@@ -27,6 +27,7 @@ export function buildWorkerApp(bindings: WorkerBindings): Hono<AppEnv> {
     sms: new DisabledSmsSender(),
     clientIp: workersClientIp,
     log: logger,
+    expectedEnv: env.APP_ENV,
   });
 }
 

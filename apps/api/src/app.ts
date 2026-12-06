@@ -19,6 +19,11 @@ export interface AppOptions {
   clientIp: (c: Ctx) => string;
   accessTtlSeconds?: number;
   log?: Logger;
+  /**
+   * The environment this API is configured for (APP_ENV). When set, /health/ready also requires the database's
+   * environment marker to name the same environment, so an API can never report ready against another environment's data.
+   */
+  expectedEnv?: string;
 }
 
 /**
@@ -93,7 +98,7 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
   });
   app.notFound((c) => problem(c, 404, 'not_found', 'مش موجود.'));
 
-  registerHealthRoutes(app, opts.db, log);
+  registerHealthRoutes(app, opts.db, log, opts.expectedEnv);
 
   const v1 = new Hono<AppEnv>();
   registerRoutes(v1, opts.db);

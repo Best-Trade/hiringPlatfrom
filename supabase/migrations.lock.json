@@ -1,10 +1,14 @@
 {
-  "_note": "Migrations 001-005 are frozen: they match the archive imported in commit 48901ab. 006-core and 007 were never applied anywhere and are not frozen yet; freeze them when they are first applied to a shared database.",
+  "_note": "Frozen migrations are never edited: a change goes in a new migration. 001-005 match the archive imported in commit 48901ab. extensions_in_public, 006-core, 007 and the environment marker were frozen on 2026-12-06, when they were applied to the Preview database (node scripts/check-preview.mjs proves it holds what these files say).",
   "frozen": {
+    "20261201000000_extensions_in_public.sql": "6e37d97cbe5febc38f78c95c295602559cfbd58664f93bff4c30c266b993d9c3",
     "20261202000001_schema.sql": "03af37feac888eac19bbf9b0c55ae1435c80a6b475a2e1218311106c2251404a",
     "20261202000002_post_hire.sql": "744ab39fbed2a2fd2e26825b8901bece5b4d29cb4d3a264e62433432912146b4",
     "20261202000003_internships.sql": "3532446e29adf549829fc62276b944f28627ce3d342020fb149ad1d3000a7cb8",
     "20261202000004_growth_trust.sql": "3babd2bdc28d4261a1c13dd8c5d783561c3d980ad74ef31361fc2ce3be6c8b87",
-    "20261202000005_otp_sessions.sql": "23781206cc2498e14b73a1dbf13f2278b4ab9a1a50e92b7d9d2d8ff9300b1c01"
+    "20261202000005_otp_sessions.sql": "23781206cc2498e14b73a1dbf13f2278b4ab9a1a50e92b7d9d2d8ff9300b1c01",
+    "20261205000006_security_hardening_core.sql": "f77c6ef60e2d00ad30f57b3a9fadcbf1c73b0cb7f2fe8f532ed6ed63b31b8523",
+    "20261205000007_internships_same_company.sql": "5767c93887e998bd89199ebea94883f5602aef600329ab0e431e7cab21575a70",
+    "20261206000008_environment_marker.sql": "3a364bd26816b05a6b8769539be9bbb96d58292296b5850a813eba6bfd5783f2"
   }
 }

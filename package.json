@@ -18,6 +18,7 @@
     "check:migrations": "node scripts/check-migrations.mjs",
     "check:sql-safety": "node scripts/check-sql-safety.mjs",
     "check:secrets": "node scripts/scan-secrets.mjs",
+    "check:preview": "node scripts/check-preview.mjs",
     "test:sql": "bash scripts/run-sql-suites.sh hiring-local-pg",
     "db:up": "bash scripts/local-db.sh up",
     "db:reset": "bash scripts/local-db.sh reset",

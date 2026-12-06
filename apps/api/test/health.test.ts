@@ -36,3 +36,20 @@ test('H4 health endpoints are public: a bad token is ignored, as on /plans', asy
   const r = await inject(app, { method: 'GET', url: '/health/ready', headers: { authorization: 'Bearer not-a-token' } });
   assert.equal(r.statusCode, 200); // public: a bad token on a public route is ignored, as for /plans
 });
+
+test('H5 with an expected environment, /health/ready needs the database marker to match it', async () => {
+  const { db } = await makeTestDb(); // its marker says local
+  const ok = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: noSms, expectedEnv: 'local' });
+  assert.equal((await inject(ok, { method: 'GET', url: '/health/ready' })).statusCode, 200);
+  const wrong = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: noSms, expectedEnv: 'production' });
+  const r = await inject(wrong, { method: 'GET', url: '/health/ready' });
+  assert.equal(r.statusCode, 503);
+  assert.deepEqual(r.json(), { status: 'unavailable' });
+  assert.doesNotMatch(r.body, /local|production|mismatch/); // the caller learns nothing about either environment
+});
+test('H6 a database with no marker is not ready for an API that knows its environment', async () => {
+  const { db, raw } = await makeTestDb();
+  await raw.exec('DELETE FROM app.environment_marker');
+  const a = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: noSms, expectedEnv: 'local' });
+  assert.equal((await inject(a, { method: 'GET', url: '/health/ready' })).statusCode, 503);
+});

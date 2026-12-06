@@ -24,5 +24,6 @@ const app = buildApp({
   sms: new ConsoleSmsSender(), // loadEnv refuses the console sender outside APP_ENV=local
   clientIp: nodeClientIp(env.TRUST_PROXY),
   log: createLogger(),
+  expectedEnv: env.APP_ENV,
 });
 serve({ fetch: app.fetch, port: env.PORT, hostname: '0.0.0.0' });
