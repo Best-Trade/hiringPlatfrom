@@ -12,7 +12,7 @@
     "SMS_PROVIDER": "disabled",
   },
   // Secrets (JWT_SECRET, OTP_PEPPER) are never written here: `wrangler secret put` for Preview, `.dev.vars` for local runs.
-  // Hyperdrive: create the config with caching DISABLED (row-level security context must not be cached), then put its id below.
+  // Hyperdrive config hiring-preview-db: created with caching DISABLED (row-level security context must not be cached), origin = dev session pooler as app_api.
   // Local runs read the database address from CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "03ff2122a19141af8912c9f99e2a847d" }],
 }
