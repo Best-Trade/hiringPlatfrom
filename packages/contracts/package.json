@@ -1,0 +1,27 @@
+{
+  "name": "@hiring/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The API contract: loads the OpenAPI documents in specs/openapi and checks real responses against them.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@hiring/config": "workspace:*",
+    "@types/node": "^22.0.0",
+    "eslint": "10.16.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -39,9 +39,9 @@ test('A6 توكن مرشح على مسار الشركة = 403، وتوكن شر�
 test('A7 عزل الشركات: company_id في الـ query أو الـ body أو الهيدر بيتجاهل', async () => {
   const t = await staffToken(OWNER_A, A);
   const r = await inject(app, { method: 'GET', url: `/v1/employer/subscription?company_id=${B}`, headers: { authorization: `Bearer ${t}`, 'x-company-id': B } });
-  assert.equal(r.statusCode, 200); assert.equal(r.json().plan_code, 'growth');          // شركة A مش B (B على pro)
+  assert.equal(r.statusCode, 200); assert.equal(r.json().plan.code, 'growth');          // شركة A مش B (B على pro)
   const rb = await get('/v1/employer/subscription', await staffToken(OWNER_B_ID, B));
-  assert.equal(rb.json().plan_code, 'pro');
+  assert.equal(rb.json().plan.code, 'pro');
 });
 const OWNER_B_ID = 'b1000000-0000-0000-0000-000000000001';
 test('A8 الدور من الداتابيز: موظف مش مالك = 403 حتى لو التوكن بيقول غير كده', async () => {

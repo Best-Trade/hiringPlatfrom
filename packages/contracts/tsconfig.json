@@ -1,0 +1,4 @@
+{
+  "extends": "@hiring/config/tsconfig.node.json",
+  "include": ["src", "test"]
+}

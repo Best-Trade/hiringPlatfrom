@@ -1,0 +1,132 @@
+// Contract test: the API is checked against the OpenAPI documents in specs/openapi (package @hiring/contracts).
+// The spec is the source of truth. A route the spec does not describe, a public/protected mismatch, or a response whose
+// shape differs from the spec fails here.
+import assert from 'node:assert/strict';
+import test, { before } from 'node:test';
+import { checkRequestBody, checkResponse, loadSpec, normalizePath, type Operation } from '@hiring/contracts';
+import { buildApp, PUBLIC_ROUTES } from '../src/app.js';
+import type { Router } from '../src/types.js';
+import { candidateToken, inject, makeTestDb, staffToken, testClientIp, JWT_CFG, PEPPER, A, OWNER_A, RECRUITER_A } from './helpers.js';
+
+const spec = loadSpec();
+const byKey = new Map(spec.operations.map((o) => [`${o.method} ${o.servedPath}`, o]));
+const op = (id: string): Operation => {
+  const o = spec.operations.find((x) => x.operationId === id);
+  assert.ok(o, `operation ${id} is not in the spec`);
+  return o;
+};
+
+const sent: Record<string, string> = {};
+let app: Router;
+before(async () => {
+  const { db } = await makeTestDb();
+  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp(p, c) { sent[p] = c; } } });
+});
+
+// Only /v1 routes are the product contract; /health/* are operational endpoints outside it.
+const implemented = () => {
+  const seen = new Map<string, { method: string; path: string }>();
+  for (const r of app.routes) {
+    if (r.method === 'ALL' || !r.path.startsWith('/v1/')) continue;
+    seen.set(`${r.method} ${normalizePath(r.path)}`, { method: r.method, path: normalizePath(r.path) });
+  }
+  return [...seen.entries()];
+};
+
+let ip = 0;
+const freshIp = () => `10.30.${Math.floor(++ip / 250)}.${ip % 250}`;
+async function call(operation: Operation, o: { url?: string; headers?: Record<string, string>; payload?: unknown }) {
+  const res = await inject(app, { method: operation.method, url: o.url ?? operation.servedPath, headers: o.headers, payload: o.payload as object, remoteAddress: freshIp() });
+  const contentType = res.headers['content-type'] ?? '';
+  const body = res.body === '' ? undefined : contentType.includes('json') ? res.json() : res.body;
+  return { status: res.statusCode, contentType, body };
+}
+const conforms = (operation: Operation, r: { status: number; contentType: string; body: unknown }) => {
+  const v = checkResponse(operation, r.status, r.contentType, r.body);
+  assert.ok(v.ok, `${operation.operationId} ${r.status}: ${v.errors.join('; ')}\nbody: ${JSON.stringify(r.body)}`);
+};
+/** Errors follow RFC 9457 everywhere (the spec says so once, globally), whether or not an operation lists each status. */
+const isProblem = (r: { status: number; contentType: string; body: unknown }) => {
+  const v = checkResponse(op('verifyOtp'), 401, r.contentType, r.body);
+  assert.match(r.contentType, /application\/problem\+json/);
+  assert.ok(v.ok, `${r.status} is not a valid problem document: ${v.errors.join('; ')}`);
+};
+
+test('C1 every /v1 route the API serves is described in the spec', () => {
+  const missing = implemented().filter(([key]) => !byKey.has(key)).map(([key]) => key);
+  assert.deepEqual(missing, [], `routes with no entry in specs/openapi: ${missing.join(', ')}`);
+  assert.ok(implemented().length >= 7);
+});
+test('C2 a route is public in the API exactly when the spec says security: []', () => {
+  for (const [key] of implemented()) {
+    const o = byKey.get(key);
+    if (!o) continue; // C1 reports it
+    const apiKey = [...PUBLIC_ROUTES].find((r) => normalizePath(r) === key);
+    assert.equal(Boolean(apiKey), o.public, `${key}: API public=${Boolean(apiKey)}, spec public=${o.public}`);
+  }
+});
+test('C3 GET /plans matches the spec', async () => conforms(op('listPlans'), await call(op('listPlans'), {})));
+test('C4 GET /me/application-quota matches the spec', async () => {
+  const o = op('getMyApplicationQuota');
+  conforms(o, await call(o, { headers: { authorization: `Bearer ${await candidateToken()}` } }));
+});
+test('C5 GET /employer/subscription matches the spec for the owner, and a non-owner gets a problem document', async () => {
+  const o = op('getMySubscription');
+  conforms(o, await call(o, { headers: { authorization: `Bearer ${await staffToken(OWNER_A, A)}` } }));
+  const denied = await call(o, { headers: { authorization: `Bearer ${await staffToken(RECRUITER_A, A)}` } });
+  assert.equal(denied.status, 403);
+  conforms(o, denied);
+});
+test('C6 the sign-in flow matches the spec: request code, verify, refresh, logout', async () => {
+  const phone = '+201100099001';
+  const reqOp = op('requestOtp');
+  const body = { phone_e164: phone };
+  assert.ok(checkRequestBody(reqOp, 'application/json', body).ok);
+  const r1 = await call(reqOp, { payload: body });
+  assert.equal(r1.status, 202);
+  conforms(reqOp, r1);
+
+  const verifyOp = op('verifyOtp');
+  const ok = await call(verifyOp, { payload: { phone_e164: phone, code: sent[phone] } });
+  assert.equal(ok.status, 200);
+  conforms(verifyOp, ok);
+  const tokens = ok.body as { access_token: string; refresh_token: string; expires_in: number };
+  assert.ok(tokens.access_token && tokens.refresh_token && Number.isInteger(tokens.expires_in));
+
+  const bad = await call(verifyOp, { payload: { phone_e164: phone, code: '000000' } });
+  assert.equal(bad.status, 401);
+  conforms(verifyOp, bad);
+
+  const refreshOp = op('refreshSession');
+  const rf = await call(refreshOp, { payload: { refresh_token: tokens.refresh_token } });
+  assert.equal(rf.status, 200);
+  conforms(refreshOp, rf);
+
+  const logoutOp = op('logout');
+  const lo = await call(logoutOp, { payload: { refresh_token: (rf.body as { refresh_token: string }).refresh_token } });
+  assert.equal(lo.status, 204);
+  conforms(logoutOp, lo);
+});
+test('C7 request validation follows the spec: phone numbers the spec forbids are refused with 400', async () => {
+  const o = op('requestOtp');
+  for (const phone of ['12345', '+0123456789', '+201', 'not a phone', '+2011000990011234567']) {
+    assert.ok(!checkRequestBody(o, 'application/json', { phone_e164: phone }).ok, `${phone} should be invalid in the spec`);
+    const r = await call(o, { payload: { phone_e164: phone } });
+    assert.equal(r.status, 400, `${phone} must be refused`);
+    isProblem(r);
+  }
+});
+test('C8 every error the API produces is a problem document the spec accepts', async () => {
+  isProblem(await call(op('getMyApplicationQuota'), {})); // 401, no token
+  const wrongKind = await call(op('getMyApplicationQuota'), { headers: { authorization: `Bearer ${await staffToken(OWNER_A, A)}` } });
+  assert.equal(wrongKind.status, 403);
+  isProblem(wrongKind);
+  const nope = await call(op('listPlans'), { url: '/v1/does-not-exist', headers: { authorization: `Bearer ${await candidateToken()}` } });
+  assert.equal(nope.status, 404);
+  isProblem(nope);
+});
+test('C9 how much of the spec is built (informational): the rest is the plan', () => {
+  const done = implemented().filter(([key]) => byKey.has(key)).length;
+  console.log(`contract coverage: ${done} of ${spec.operations.length} operations in the spec are implemented`);
+  assert.ok(done <= spec.operations.length);
+});
