@@ -17,7 +17,7 @@ The access rules are in the database. PGlite 0.6.1 is a WebAssembly PostgreSQL b
 ## Evidence
 
 - **[V]** All seven earlier SQL suites and the role audit pass on PostgreSQL 16.16 and on Supabase's 17.12 image, and on the Preview database (`hiringplatform-dev`).
-- **Partly open:** TD-18 (target 17, matrix 16 + 17) awaits the owner's confirmation (DR-06). A pool-of-size-1 test of context leakage does not exist yet (ADR-0004).
+- **Partly open:** TD-18 (target 17, matrix 16 + 17) awaits the owner's confirmation (DR-06). The pool-of-size-1 test of context leakage runs in CI (ADR-0004).
 
 ## Consequences
 

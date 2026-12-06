@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "test:db": "tsx --test test/db/*.test.ts",
-    "dev:worker": "wrangler dev --port 8788 --ip 127.0.0.1"
+    "dev:worker": "wrangler dev --port 8788 --ip 127.0.0.1",
+    "test:pool": "tsx --test test/pool/*.test.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",

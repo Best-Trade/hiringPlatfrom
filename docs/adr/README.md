@@ -11,7 +11,7 @@ Evidence labels used in the records: **[V]** verified by running it in this proj
 | [0001](0001-modular-monolith-monorepo.md) | Modular monolith in a pnpm and Turborepo monorepo, strict TypeScript | Accepted |
 | [0002](0002-api-on-hono-runtime-neutral.md) | API on Hono, with a runtime-neutral core and thin Node and Workers entries | Accepted, implemented |
 | [0003](0003-supabase-as-managed-postgres.md) | Supabase as managed PostgreSQL only; least-privilege roles; Data API off | Accepted, implemented |
-| [0004](0004-tenant-isolation-per-request-context.md) | Tenant isolation: one transaction per request, transaction-local context, a pooler | Accepted, implemented (gaps listed) |
+| [0004](0004-tenant-isolation-per-request-context.md) | Tenant isolation: one transaction per request, transaction-local context, a pooler | Accepted, implemented |
 | [0005](0005-authentication-and-token-rules.md) | Own OTP sign-in and JWT access tokens, hardened, default deny | Accepted, implemented (owner confirmation of signing pending) |
 | [0006](0006-hyperdrive-caching-off-connection-limit.md) | Hyperdrive with caching off and a low origin connection limit | Accepted, implemented |
 | [0007](0007-openapi-is-the-contract.md) | The OpenAPI documents are the API contract, checked by a test | Accepted, implemented |

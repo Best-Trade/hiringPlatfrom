@@ -39,3 +39,38 @@ test('S8 a field the schema does not declare is reported as drift, at any depth'
   assert.ok(checkResponse(op, 200, 'application/json', { plan: { code: 'basic' }, status: 'active' }).ok);
   assert.ok(!checkResponse(op, 200, 'application/json', { plan: { code: 'basic', secret_cost: 1 }, status: 'active' }).ok);
 });
+
+// Structure, not just references: each document must be a valid OpenAPI 3.1 document (the official meta-schema).
+// Before this, the documents had never been through a validator (Phase 0 roadmap, step 5).
+test('S9 every document is a valid OpenAPI 3.1 document', async () => {
+  const { Validator } = await import('@seriousme/openapi-schema-validator');
+  const { readFileSync } = await import('node:fs');
+  const { parse } = await import('yaml');
+  const { SPEC_DIR, SPEC_FILES } = await import('../src/spec.js');
+  type Doc = Record<string, unknown> & { components?: Record<string, Record<string, unknown>> };
+  const read = (file: string): Doc => parse(readFileSync(SPEC_DIR + file, 'utf8')) as Doc;
+  const root = read('openapi.yaml');
+  // The validator resolves only references inside one document. The other files point at
+  // "./openapi.yaml#/components/...", so for them the shared components are copied in and the
+  // pointers made local. Their own components win; a name clash would be a spec error anyway.
+  const standalone = (file: string): Doc => {
+    const doc = read(file);
+    if (file === 'openapi.yaml') return doc;
+    const copy = JSON.parse(JSON.stringify(doc).replaceAll('"./openapi.yaml#/', '"#/')) as Doc;
+    copy.components ??= {};
+    for (const [kind, entries] of Object.entries(root.components ?? {})) {
+      copy.components[kind] = { ...entries, ...(copy.components[kind] ?? {}) };
+    }
+    return copy;
+  };
+  for (const file of SPEC_FILES) {
+    const validator = new Validator();
+    const result = await validator.validate(standalone(file));
+    assert.ok(
+      result.valid,
+      `${file} is not a valid OpenAPI document:
+  ${JSON.stringify(result.errors ?? []).slice(0, 800)}`,
+    );
+    assert.equal(validator.version, '3.1', `${file} should be OpenAPI 3.1`);
+  }
+});

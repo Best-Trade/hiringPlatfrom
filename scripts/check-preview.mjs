@@ -6,6 +6,8 @@
 //   2. every migration file in the repository is recorded as applied, in order, with the same statements, and nothing else is recorded
 //   3. the role and grant audit (supabase/tests/role_audit_test.sql) passes
 //   4. what the API login role can and cannot do (supabase/preview-checks/app_api_login_audit.sql) passes
+//   5. the Supabase Data API is closed: the public (anon) key reads nothing over HTTP, and the anon and authenticated roles hold no
+//      privilege on any table in the app schema. The key is fetched with the CLI, used in memory and never printed or written.
 // It never changes data: the two audits only read the catalog and attempt writes that must be refused. It refuses to run against
 // anything but the Preview project and names Production explicitly. It is run by a person, not by CI (CI has no Supabase login).
 import { spawnSync } from 'node:child_process';
@@ -140,6 +142,68 @@ for (const [name, file] of [
 ]) {
   const r = run({ file: path.join(root, file) });
   check(name, r.ok, r.ok ? '' : r.message);
+}
+
+// 5. the Data API is closed (hosted only: a local Docker database has no Data API and no anon role)
+if (local) {
+  console.log('SKIP  Data API closed (the local database has no Data API)');
+} else {
+  const grants = run({
+    sql: `SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          CROSS JOIN (SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated')) r
+          WHERE n.nspname = 'app' AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
+            AND has_table_privilege(r.rolname, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')`,
+  });
+  check(
+    'anon and authenticated hold no privilege on any app table',
+    grants.ok && grants.rows[0]?.n === 0,
+    grants.ok ? `${grants.rows[0]?.n} grants` : grants.message,
+  );
+
+  const keys = spawnSync('pnpm', ['exec', 'supabase', 'projects', 'api-keys', `--remote=${ref}`, '-o', 'json'], {
+    cwd: root,
+    encoding: 'utf8',
+    shell: true,
+  });
+  let anon;
+  try {
+    const out = keys.stdout ?? '';
+    anon = JSON.parse(out.slice(out.indexOf('['))).find((k) => (k.name ?? k.id) === 'anon')?.api_key;
+  } catch {
+    /* handled below */
+  }
+  if (!anon) check('Data API closed to the anon key', false, 'could not read the anon key with the CLI');
+  else {
+    const base = `https://${ref}.supabase.co/rest/v1/`;
+    const probe = async (suffix) => {
+      try {
+        const res = await fetch(base + suffix, {
+          headers: { apikey: anon, authorization: `Bearer ${anon}` },
+          signal: AbortSignal.timeout(20000),
+        });
+        const body = await res.text();
+        let rows = null;
+        try {
+          const j = JSON.parse(body);
+          if (Array.isArray(j)) rows = j.length;
+        } catch {
+          /* not JSON */
+        }
+        return { status: res.status, rows };
+      } catch (e) {
+        return { error: e.cause?.code ?? e.name };
+      }
+    };
+    const results5 = await Promise.all(['', 'jobs?select=id&limit=1', 'public_jobs?select=id&limit=1'].map(probe));
+    const unreachable = results5.find((r) => r.error);
+    // Closed means: no probe answers with rows, and none answers 200 with data. Any 4xx/5xx is a closed door.
+    const open = results5.find((r) => r.rows !== null || r.status === 200);
+    check(
+      'Data API closed to the anon key (no rows, no schema)',
+      !unreachable && !open,
+      unreachable ? `could not reach it: ${unreachable.error}` : `statuses ${results5.map((r) => r.status).join(', ')}`,
+    );
+  }
 }
 
 const failed = results.filter((ok) => !ok).length;

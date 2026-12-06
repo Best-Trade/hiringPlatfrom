@@ -74,7 +74,9 @@ curl -H "authorization: Bearer <access_token>" http://127.0.0.1:3000/v1/me/appli
 | `pnpm --filter @hiring/web test:e2e` | The browser smoke test: 360 px phone and desktop, Arabic RTL, self-hosted font, 44 px touch targets (builds the web app first, about 40 s) |
 | `pnpm db:up` / `db:reset` / `db:down` / `db:psql` | Start / rebuild from the migrations / delete / open a psql shell |
 | `pnpm setup:env` | Create the local env files (never overwrites) |
-| `pnpm check:preview` | Checks the **Preview** database against the repository (marker, migrations recorded, role and grant audits). Needs the Supabase CLI logged in; read-only in effect. `node scripts/check-preview.mjs --local` runs the same checks on your Docker database |
+| `pnpm test:pool` | Context-isolation test on real PostgreSQL through a pool of one connection (needs `pnpm db:up`; CI runs it on PostgreSQL 17) |
+| `pnpm check:web-bundle` | Scans what the built web app sends to browsers for secrets, connection strings and server-only names (run after a build; `pnpm check` includes it) |
+| `pnpm check:preview` | Checks the **Preview** database against the repository (marker, migrations recorded, role and grant audits, Data API closed to the public key). Needs the Supabase CLI logged in; read-only in effect. `node scripts/check-preview.mjs --local` runs the same checks on your Docker database |
 | `pnpm format` | Prettier, writes |
 | `pnpm --filter recruit-server dev:worker` | Run the API as a Worker under `wrangler dev` |
 
