@@ -22,6 +22,8 @@
   },
   "devDependencies": {
     "prettier": "3.10.2",
-    "turbo": "2.11.13"
+    "supabase": "3.5.0",
+    "turbo": "2.11.13",
+    "wrangler": "4.171.0"
   }
 }

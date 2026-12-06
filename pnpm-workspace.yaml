@@ -8,3 +8,5 @@ engineStrict: true
 # Dependency install scripts do not run unless listed here.
 allowBuilds:
   esbuild: true
+  supabase: true
+  workerd: true
