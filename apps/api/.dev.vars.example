@@ -1,0 +1,3 @@
+# Secrets for `wrangler dev` (the Worker). `pnpm setup:env` creates the real .dev.vars with random values; it is never committed.
+JWT_SECRET=
+OTP_PEPPER=

@@ -18,7 +18,12 @@
     "check:migrations": "node scripts/check-migrations.mjs",
     "check:sql-safety": "node scripts/check-sql-safety.mjs",
     "check:secrets": "node scripts/scan-secrets.mjs",
-    "test:sql": "bash scripts/run-sql-suites.sh"
+    "test:sql": "bash scripts/run-sql-suites.sh hiring-local-pg",
+    "db:up": "bash scripts/local-db.sh up",
+    "db:reset": "bash scripts/local-db.sh reset",
+    "db:down": "bash scripts/local-db.sh down",
+    "db:psql": "bash scripts/local-db.sh psql",
+    "setup:env": "node scripts/init-local-env.mjs"
   },
   "devDependencies": {
     "prettier": "3.10.2",
