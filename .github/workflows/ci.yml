@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+# CI only reads the repository. Nothing here deploys or touches a shared database.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Format, migration hashes, destructive-SQL scan, secret scan, lint, typecheck, unit and API tests, build.
+  check:
+    name: Check (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (pnpm version comes from packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  # Every SQL suite on an empty real PostgreSQL, each suite on its own database. 17 is the target, 16 is the version the specs name.
+  sql-suites:
+    name: SQL suites (PostgreSQL ${{ matrix.pg }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ['17', '16']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start PostgreSQL ${{ matrix.pg }}
+        run: |
+          docker run -d --name pg -e POSTGRES_PASSWORD=ci-only-throwaway postgres:${{ matrix.pg }}
+          # The image starts a temporary server, restarts, and only then is the real one up: wait for the second "ready" line.
+          for i in $(seq 1 60); do
+            if [ "$(docker logs pg 2>&1 | grep -c 'ready to accept connections')" -ge 2 ] && docker exec pg psql -U postgres -Atc 'select 1' >/dev/null 2>&1; then
+              echo "ready after $i checks"; break
+            fi
+            [ "$i" = 60 ] && { docker logs pg; echo "PostgreSQL did not start"; exit 1; }
+            sleep 2
+          done
+      - name: Run every suite
+        run: |
+          set -o pipefail   # without it, tee's exit code would hide a failing suite
+          echo "### SQL suites on $(docker exec pg psql -U postgres -Atc 'show server_version')" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/run-sql-suites.sh pg | tee -a "$GITHUB_STEP_SUMMARY"
