@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import { SignJWT } from 'jose';
-import { activeKey, type JwtConfig } from './jwt.js';
+import { activeKey, audienceFor, type Claims, type JwtConfig } from './jwt.js';
 
 /** مزوّد الـ SMS لسه ما اتختارش (TEAM-SCHEDULE-COST.md). أي مزوّد بيتوصّل من هنا من غير ما نغيّر باقي الكود. */
 export interface SmsSender { sendOtp(phone: string, code: string): Promise<void> }
@@ -17,7 +17,13 @@ export class DisabledSmsSender implements SmsSender {
   }
 }
 
-export interface AuthConfig { jwt: JwtConfig; otpPepper: string; accessTtlSeconds: number }
+export interface AuthConfig {
+  jwt: JwtConfig;
+  otpPepper: string;
+  accessTtlSeconds: number;
+  /** Decrypts admin TOTP secrets (TOTP_ENC_KEY). Without it no admin can log in. */
+  totpKey?: Uint8Array<ArrayBuffer>;
+}
 
 export const newCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, '0');
 // الكود بيتربط بالرقم، فكود رقم مايتقبلش لرقم تاني
@@ -27,11 +33,16 @@ export const hashIp = (pepper: string, ip: string): string => createHmac('sha256
 export const newRefreshToken = (): string => randomBytes(32).toString('base64url');
 export const hashRefresh = (token: string): string => createHash('sha256').update(token).digest('hex');
 
-export async function signAccessToken(cfg: AuthConfig, candidateId: string): Promise<string> {
+/** Signs an access token for any actor, with the audience of that actor type. */
+export async function signClaims(cfg: AuthConfig, claims: Claims): Promise<string> {
   const { kid, key } = activeKey(cfg.jwt);
-  return new SignJWT({ actor_kind: 'candidate', candidate_id: candidateId })
-    .setProtectedHeader({ alg: 'HS256', kid }).setSubject(candidateId)
-    .setIssuer(cfg.jwt.issuer).setAudience(cfg.jwt.audience)
+  const { sub, ...rest } = claims;
+  return new SignJWT(rest)
+    .setProtectedHeader({ alg: 'HS256', kid }).setSubject(sub)
+    .setIssuer(cfg.jwt.issuer).setAudience(audienceFor(cfg.jwt, claims.actor_kind))
     .setIssuedAt().setExpirationTime(`${cfg.accessTtlSeconds}s`)
     .sign(key);
 }
+
+export const signAccessToken = (cfg: AuthConfig, candidateId: string): Promise<string> =>
+  signClaims(cfg, { actor_kind: 'candidate', sub: candidateId, candidate_id: candidateId });

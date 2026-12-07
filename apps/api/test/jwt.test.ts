@@ -39,3 +39,13 @@ test('J13 tokens the API signs carry kid, iss and aud, and verify against the sa
   const c = await verifyToken(t, JWT_CFG);
   assert.equal(c.actor_kind, 'candidate');
 });
+
+test('J14 each actor type has its own audience: a staff or admin token with another type\'s audience is refused', async () => {
+  const staff = { actor_kind: 'staff', sub: CAND, company_id: CAND };
+  const admin = { actor_kind: 'admin', sub: CAND };
+  assert.equal((await verifyToken(await token(staff), JWT_CFG)).actor_kind, 'staff');
+  assert.equal((await verifyToken(await token(admin), JWT_CFG)).actor_kind, 'admin');
+  await assert.rejects(async () => verifyToken(await token(staff, { aud: AUDIENCE }), JWT_CFG));             // candidate audience
+  await assert.rejects(async () => verifyToken(await token(admin, { aud: `${AUDIENCE}:staff` }), JWT_CFG)); // staff audience
+  await assert.rejects(async () => verifyToken(await token(claims, { aud: `${AUDIENCE}:admin` }), JWT_CFG)); // candidate claims, admin audience
+});

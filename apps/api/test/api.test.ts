@@ -48,8 +48,9 @@ test('A8 الدور من الداتابيز: موظف مش مالك = 403 حتى
   const t = await token({ actor_kind: 'staff', sub: RECRUITER_A, company_id: A, role: 'company_owner' });
   assert.equal((await get('/v1/employer/subscription', t)).statusCode, 403);
 });
-test('A9 توكن بـ company_id لشركة مش بتاعة المستخدم = مفيش بيانات (403)', async () => {
-  assert.equal((await get('/v1/employer/subscription', await staffToken(OWNER_A, B))).statusCode, 403);
+test('A9 توكن بـ company_id لشركة مش بتاعة المستخدم = مفيش بيانات (401 session_revoked: مش عضو في الشركة دي)', async () => {
+  const r = await get('/v1/employer/subscription', await staffToken(OWNER_A, B));
+  assert.equal(r.statusCode, 401); assert.equal(r.json().code, 'session_revoked');
 });
 test('A10 السياق مابيتسربش بعد الطلب (S2) ومن غير سياق مفيش بيانات (S1)', async () => {
   await get('/v1/employer/subscription', await staffToken(OWNER_A, A));

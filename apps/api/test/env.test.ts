@@ -64,3 +64,22 @@ test('E8 the disabled SMS sender is allowed in local and preview, never in produ
   for (const APP_ENV of ['local', 'preview']) assert.equal(message({ ...valid, APP_ENV, SMS_PROVIDER: 'disabled' }), null, APP_ENV);
   assert.ok(message({ ...valid, APP_ENV: 'production', SMS_PROVIDER: 'disabled' })?.includes('SMS_PROVIDER'));
 });
+
+const TW = { SMS_PROVIDER: 'twilio', TWILIO_ACCOUNT_SID: `AC${'a'.repeat(32)}`, TWILIO_AUTH_TOKEN: 't'.repeat(32), TWILIO_FROM: '+15005550006' };
+const KEY = 'A'.repeat(43);
+test('E9 twilio needs its account, token and a sender; the token never reaches the message', () => {
+  assert.equal(loadEnv({ ...valid, ...TW }).SMS_PROVIDER, 'twilio');
+  assert.ok(loadEnv({ ...valid, ...TW, TWILIO_FROM: undefined, TWILIO_MESSAGING_SERVICE_SID: `MG${'b'.repeat(32)}` }));
+  for (const k of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM'] as const) {
+    const m = message({ ...valid, ...TW, [k]: undefined });
+    assert.ok(m?.includes(k), `${k} missing should be named`);
+  }
+  const bad = message({ ...valid, ...TW, TWILIO_ACCOUNT_SID: 'nope' });
+  assert.ok(bad?.includes('TWILIO_ACCOUNT_SID')); assert.ok(!bad?.includes('t'.repeat(32)));
+});
+test('E10 production needs a real SMS provider and TOTP_ENC_KEY', () => {
+  const prod = { ...valid, ...TW, APP_ENV: 'production' };
+  assert.ok(message(prod)?.includes('TOTP_ENC_KEY'));
+  assert.equal(loadEnv({ ...prod, TOTP_ENC_KEY: KEY }).TOTP_ENC_KEY, KEY);
+  assert.ok(message({ ...valid, TOTP_ENC_KEY: 'short' })?.includes('TOTP_ENC_KEY'));
+});

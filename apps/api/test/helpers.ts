@@ -66,7 +66,9 @@ export async function token(claims: Record<string, unknown>, o: TokenOptions = {
     .setProtectedHeader({ alg: o.alg ?? 'HS256', ...(o.kid === null ? {} : { kid: o.kid ?? KID }) })
     .setIssuedAt();
   if (o.iss !== null) jwt.setIssuer(o.iss ?? ISSUER);
-  if (o.aud !== null) jwt.setAudience(o.aud ?? AUDIENCE);
+  // by default the audience of the claimed actor type (candidate: AUDIENCE, staff: AUDIENCE:staff, admin: AUDIENCE:admin)
+  const kind = claims.actor_kind;
+  if (o.aud !== null) jwt.setAudience(o.aud ?? (kind === 'staff' || kind === 'admin' ? `${AUDIENCE}:${kind}` : AUDIENCE));
   if (o.exp !== null) jwt.setExpirationTime(o.exp ?? '5m');
   return jwt.sign(new TextEncoder().encode(o.secret ?? SECRET));
 }
