@@ -67,14 +67,19 @@ SELECT app.expect_error($$DELETE FROM app.candidate_preferred_categories WHERE c
   'category_change_locked', 'CAT2b removing a main category inside 30 days is refused');
 COMMIT;
 
--- 31 days later both can be replaced in one transaction
+BEGIN;
+SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000001';
+SELECT app.expect_error($$SELECT app.set_main_categories('design','content')$$, 'category_change_locked', 'CAT2c replacing both categories inside 30 days is refused');
+COMMIT;
+
+-- 31 days later both can be replaced with set_main_categories
 RESET ROLE;
 UPDATE candidate_category_state SET categories_changed_at = now() - interval '31 days' WHERE candidate_id='c0000000-0000-0000-0000-000000000001';
 SET ROLE tester;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000001';
-UPDATE app.candidate_preferred_categories SET category='design' WHERE candidate_id='c0000000-0000-0000-0000-000000000001' AND position=1;
-UPDATE app.candidate_preferred_categories SET category='performance_marketing' WHERE candidate_id='c0000000-0000-0000-0000-000000000001' AND position=2;
+SELECT app.expect_error($$SELECT app.set_main_categories('design','design')$$, 'categories_must_differ', 'CAT3a the two main categories must differ');
+SELECT app.set_main_categories('design','performance_marketing');
 DO $$ BEGIN
   IF (SELECT array_agg(category::text ORDER BY position) FROM app.candidate_preferred_categories WHERE candidate_id='c0000000-0000-0000-0000-000000000001') <> ARRAY['design','performance_marketing'] THEN
     RAISE EXCEPTION 'CAT3 FAIL categories not replaced'; END IF;
@@ -93,6 +98,18 @@ DO $$ BEGIN
 END $$;
 SELECT app.expect_error($$UPDATE app.candidate_category_state SET categories_changed_at = NULL$$, 'permission denied', 'CAT5 the lock date cannot be written directly');
 COMMIT;
+
+-- the 30 days never block erasing a person: deleting a candidate inside the window works
+RESET ROLE;
+INSERT INTO candidates(id,full_name,phone_e164,phone_verified_at) VALUES ('c0000000-0000-0000-0000-000000000003','Erase Me','+201200000003',now());
+INSERT INTO candidate_preferred_categories(candidate_id, category, position) VALUES ('c0000000-0000-0000-0000-000000000003','design',1),('c0000000-0000-0000-0000-000000000003','content',2);
+DELETE FROM candidates WHERE id='c0000000-0000-0000-0000-000000000003';
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM candidate_category_state WHERE candidate_id='c0000000-0000-0000-0000-000000000003')
+     OR EXISTS (SELECT 1 FROM candidate_preferred_categories WHERE candidate_id='c0000000-0000-0000-0000-000000000003') THEN RAISE EXCEPTION 'CAT6 FAIL data left after erasure'; END IF;
+  RAISE NOTICE 'PASS CAT6 deleting a candidate inside the 30-day window works and leaves nothing behind';
+END $$;
+SET ROLE tester;
 
 -- ============ Part EXP: the exploration category (C4) ============
 BEGIN;

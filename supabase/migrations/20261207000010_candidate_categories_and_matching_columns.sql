@@ -35,14 +35,17 @@ CREATE POLICY category_state_self ON app.candidate_category_state FOR SELECT
 GRANT SELECT ON app.candidate_category_state TO app_user;
 
 -- The 30-day rule lives in the database: a change (update or delete) of a main category is refused while the window is closed.
--- Inside one transaction a second change is allowed (replacing both categories at once): the date equals now() there.
--- Filling an empty slot is never a change. The first fill starts the 30 days.
+-- Filling an empty slot is never a change; the first fill starts the 30 days. Replacing both categories together goes through
+-- app.set_main_categories (below), which opens the guard for its own statements only. When a candidate is being deleted (erasure,
+-- cascade) the guard stays out of the way, so the 30 days can never block deleting a person's data.
 CREATE FUNCTION app.category_change_guard() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, public, pg_temp AS $$
 DECLARE cid uuid := coalesce(NEW.candidate_id, OLD.candidate_id); changed timestamptz;
 BEGIN
+  IF current_setting('app.category_bulk', true) = 'on' THEN RETURN coalesce(NEW, OLD); END IF;
+  IF NOT EXISTS (SELECT 1 FROM app.candidates WHERE id = cid) THEN RETURN coalesce(NEW, OLD); END IF;
   SELECT categories_changed_at INTO changed FROM app.candidate_category_state WHERE candidate_id = cid;
-  IF TG_OP IN ('UPDATE', 'DELETE') AND NOT app.is_admin() AND changed IS NOT NULL AND changed <> now()
+  IF TG_OP IN ('UPDATE', 'DELETE') AND NOT app.is_admin() AND changed IS NOT NULL
      AND changed + make_interval(days => app.setting_int('category_change_lock_days', 30)) > now() THEN
     RAISE EXCEPTION 'category_change_locked';
   END IF;
@@ -57,6 +60,25 @@ BEGIN
 END $$;
 CREATE TRIGGER trg_category_change_guard BEFORE INSERT OR UPDATE OR DELETE ON app.candidate_preferred_categories
   FOR EACH ROW EXECUTE FUNCTION app.category_change_guard();
+
+-- Sets both main categories at once (first time, or a change when the window is open). The only way to replace both together.
+CREATE FUNCTION app.set_main_categories(p_first app.job_category, p_second app.job_category) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, public, pg_temp AS $$
+DECLARE cid uuid := app.current_candidate(); changed timestamptz;
+BEGIN
+  IF cid IS NULL THEN RAISE EXCEPTION 'forbidden'; END IF;
+  IF p_first = p_second THEN RAISE EXCEPTION 'categories_must_differ'; END IF;
+  SELECT categories_changed_at INTO changed FROM app.candidate_category_state WHERE candidate_id = cid;
+  IF changed IS NOT NULL AND changed + make_interval(days => app.setting_int('category_change_lock_days', 30)) > now() THEN
+    RAISE EXCEPTION 'category_change_locked';
+  END IF;
+  PERFORM set_config('app.category_bulk', 'on', true);
+  DELETE FROM app.candidate_preferred_categories WHERE candidate_id = cid;
+  INSERT INTO app.candidate_preferred_categories(candidate_id, category, position) VALUES (cid, p_first, 1), (cid, p_second, 2);
+  PERFORM set_config('app.category_bulk', '', true);
+  INSERT INTO app.candidate_category_state(candidate_id, categories_changed_at) VALUES (cid, now())
+  ON CONFLICT (candidate_id) DO UPDATE SET categories_changed_at = now();
+END $$;
 
 -- ---------------------------------------------------------------------
 -- 3. What the candidate sees, and the exploration actions
@@ -113,9 +135,10 @@ BEGIN
   UPDATE app.candidate_category_state SET exploration_category = NULL, exploration_started_at = NULL WHERE candidate_id = cid;
 END $$;
 
-REVOKE EXECUTE ON FUNCTION app.category_change_guard(), app.my_category_state(), app.start_exploration(app.job_category),
-  app.end_exploration(smallint) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app.my_category_state(), app.start_exploration(app.job_category), app.end_exploration(smallint) TO app_user;
+REVOKE EXECUTE ON FUNCTION app.category_change_guard(), app.set_main_categories(app.job_category, app.job_category), app.my_category_state(),
+  app.start_exploration(app.job_category), app.end_exploration(smallint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.set_main_categories(app.job_category, app.job_category), app.my_category_state(),
+  app.start_exploration(app.job_category), app.end_exploration(smallint) TO app_user;
 
 -- ---------------------------------------------------------------------
 -- 4. Jobs: experience warning bounds and the company's filter default (C6, C7)
