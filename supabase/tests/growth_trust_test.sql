@@ -25,6 +25,7 @@ GRANT EXECUTE ON FUNCTION app.expect_error(text,text,text) TO app_user, app_jobs
 
 -- ---------- seed (as owner) ----------
 INSERT INTO consent_texts(purpose, version, body_ar) VALUES ('application_processing','1.0','...') ON CONFLICT DO NOTHING;
+INSERT INTO privacy_policy_versions(version) VALUES ('p1');   -- migration 014: a candidate's submission records both versions
 INSERT INTO admin_users(id, full_name, email) VALUES ('ad000000-0000-0000-0000-000000000001','Admin One','admin1@x.test');
 INSERT INTO companies(id,name,status,verification) VALUES
  ('a0000000-0000-0000-0000-000000000001','Company A','active','verified'),
@@ -79,14 +80,14 @@ BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000010';
 DO $$ DECLARE i int; BEGIN
   FOR i IN 1..5 LOOP
-    UPDATE app.applications SET status='submitted', submitted_at=now()
+    UPDATE app.applications SET status='submitted', submitted_at=now(), consent_text_version='1.0', privacy_policy_version='p1'
      WHERE id = ('d0000000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid;
   END LOOP;
   IF (SELECT used FROM app.my_application_quota()) <> 5 THEN RAISE EXCEPTION 'Q1 FAIL used count'; END IF;
   IF (SELECT weekly_limit FROM app.my_application_quota()) <> 5 THEN RAISE EXCEPTION 'Q1 FAIL the limit shown is not 5'; END IF;   -- D-01
   RAISE NOTICE 'PASS Q1 five applications delivered, quota shows 5 of 5';
 END $$;
-SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now() WHERE id='d0000000-0000-0000-0000-000000000006'$$,
+SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now(), consent_text_version='1.0', privacy_policy_version='p1' WHERE id='d0000000-0000-0000-0000-000000000006'$$,
   'weekly_application_limit_reached', 'Q2 6th application in the week is rejected');
 COMMIT;
 
@@ -94,7 +95,7 @@ COMMIT;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000010';
 DELETE FROM app.applications WHERE id='d0000000-0000-0000-0000-000000000001';
-SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now() WHERE id='d0000000-0000-0000-0000-000000000006'$$,
+SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now(), consent_text_version='1.0', privacy_policy_version='p1' WHERE id='d0000000-0000-0000-0000-000000000006'$$,
   'weekly_application_limit_reached', 'Q3 deleting an application does not give quota back');
 COMMIT;
 
@@ -105,12 +106,12 @@ UPDATE company_subscriptions SET current_period_end = now() - interval '10 days'
 SET ROLE tester;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000011';
-UPDATE app.applications SET status='submitted', submitted_at=now() WHERE id='d0000000-0000-0000-0000-0000000000f1';
+UPDATE app.applications SET status='submitted', submitted_at=now(), consent_text_version='1.0', privacy_policy_version='p1' WHERE id='d0000000-0000-0000-0000-0000000000f1';
 DO $$ BEGIN
   IF (SELECT used FROM app.my_application_quota()) <> 1 THEN RAISE EXCEPTION 'Q4 FAIL other candidate quota'; END IF;
   RAISE NOTICE 'PASS Q4 quota is per candidate';
 END $$;
-SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now() WHERE id='d0000000-0000-0000-0000-0000000000f2'$$,
+SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now(), consent_text_version='1.0', privacy_policy_version='p1' WHERE id='d0000000-0000-0000-0000-0000000000f2'$$,
   'job_not_open', 'Q5 cannot apply to a job of a lapsed company');
 COMMIT;
 

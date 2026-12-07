@@ -46,6 +46,7 @@ SELECT ('a2000000-0000-0000-0000-00000000000' || n)::uuid, 'a0000000-0000-0000-0
        'a1000000-0000-0000-0000-000000000001'
 FROM generate_series(1, 7) n;
 INSERT INTO consent_texts(purpose,version,body_ar) VALUES ('application_processing','v1','نص الموافقة');
+INSERT INTO privacy_policy_versions(version) VALUES ('p1');   -- migration 014: every application records the consent text and policy version
 INSERT INTO consents(candidate_id,purpose,text_version) VALUES
  ('c0000000-0000-0000-0000-000000000001','application_processing','v1'),
  ('c0000000-0000-0000-0000-000000000002','application_processing','v1');
@@ -54,15 +55,15 @@ INSERT INTO consents(candidate_id,purpose,text_version) VALUES
 SET ROLE tester;
 BEGIN;
 SET LOCAL app.actor_kind='staff'; SET LOCAL app.company_id='a0000000-0000-0000-0000-000000000001'; SET LOCAL app.user_id='a1000000-0000-0000-0000-000000000001';
-SELECT app.expect_error($$SELECT * FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001')$$, 'forbidden', 'IDM1 only a candidate applies');
+SELECT app.expect_error($$SELECT * FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001', 'v1', 'p1')$$, 'forbidden', 'IDM1 only a candidate applies');
 COMMIT;
 
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000001';
-SELECT app.expect_error($$SELECT * FROM app.submit_application('short', app.h('j1'), 'a2000000-0000-0000-0000-000000000001')$$, 'invalid_idempotency_key', 'IDM2 a key that is too short is refused');
-SELECT app.expect_error($$SELECT * FROM app.submit_application('key with spaces!!', app.h('j1'), 'a2000000-0000-0000-0000-000000000001')$$, 'invalid_idempotency_key', 'IDM2b a key with other characters is refused');
-SELECT app.expect_error($$SELECT * FROM app.submit_application('key-0001-abcdef', 'not-a-hash', 'a2000000-0000-0000-0000-000000000001')$$, 'invalid_request_hash', 'IDM2c the payload hash must be a hex SHA-256');
-CREATE TEMP TABLE r1 AS SELECT * FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001', 'cv', 'search');
+SELECT app.expect_error($$SELECT * FROM app.submit_application('short', app.h('j1'), 'a2000000-0000-0000-0000-000000000001', 'v1', 'p1')$$, 'invalid_idempotency_key', 'IDM2 a key that is too short is refused');
+SELECT app.expect_error($$SELECT * FROM app.submit_application('key with spaces!!', app.h('j1'), 'a2000000-0000-0000-0000-000000000001', 'v1', 'p1')$$, 'invalid_idempotency_key', 'IDM2b a key with other characters is refused');
+SELECT app.expect_error($$SELECT * FROM app.submit_application('key-0001-abcdef', 'not-a-hash', 'a2000000-0000-0000-0000-000000000001', 'v1', 'p1')$$, 'invalid_request_hash', 'IDM2c the payload hash must be a hex SHA-256');
+CREATE TEMP TABLE r1 AS SELECT * FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001', 'v1', 'p1', 'cv', 'search');
 DO $$ DECLARE r record; BEGIN
   SELECT * INTO r FROM r1;
   IF r.outcome <> 'created' OR r.application_id IS NULL OR r.replayed THEN RAISE EXCEPTION 'IDM3 FAIL %', r; END IF;
@@ -70,7 +71,7 @@ DO $$ DECLARE r record; BEGIN
   IF (SELECT used FROM app.my_application_quota()) <> 1 THEN RAISE EXCEPTION 'IDM3 FAIL charge'; END IF;
   RAISE NOTICE 'PASS IDM3 a new key creates the application and charges the quota once';
 END $$;
-CREATE TEMP TABLE r2 AS SELECT * FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001', 'cv', 'search');
+CREATE TEMP TABLE r2 AS SELECT * FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001', 'v1', 'p1', 'cv', 'search');
 DO $$ DECLARE a record; b record; BEGIN
   SELECT * INTO a FROM r1; SELECT * INTO b FROM r2;
   IF b.outcome <> 'created' OR b.application_id <> a.application_id OR NOT b.replayed THEN RAISE EXCEPTION 'IDM4 FAIL %', b; END IF;
@@ -78,8 +79,8 @@ DO $$ DECLARE a record; b record; BEGIN
   IF (SELECT count(*) FROM app.applications WHERE candidate_id = 'c0000000-0000-0000-0000-000000000001') <> 1 THEN RAISE EXCEPTION 'IDM4 FAIL second application'; END IF;
   RAISE NOTICE 'PASS IDM4 replaying the key returns the original result and creates and charges nothing';
 END $$;
-SELECT app.expect_error($$SELECT * FROM app.submit_application('key-0001-abcdef', app.h('j2'), 'a2000000-0000-0000-0000-000000000002')$$, 'idempotency_key_reused', 'IDM5 the same key with a different payload is refused');
-CREATE TEMP TABLE r3 AS SELECT * FROM app.submit_application('key-0002-abcdef', app.h('j1 again'), 'a2000000-0000-0000-0000-000000000001');
+SELECT app.expect_error($$SELECT * FROM app.submit_application('key-0001-abcdef', app.h('j2'), 'a2000000-0000-0000-0000-000000000002', 'v1', 'p1')$$, 'idempotency_key_reused', 'IDM5 the same key with a different payload is refused');
+CREATE TEMP TABLE r3 AS SELECT * FROM app.submit_application('key-0002-abcdef', app.h('j1 again'), 'a2000000-0000-0000-0000-000000000001', 'v1', 'p1');
 DO $$ DECLARE r record; BEGIN
   SELECT * INTO r FROM r3;
   IF r.outcome <> 'duplicate' OR r.application_id IS NULL THEN RAISE EXCEPTION 'IDM6 FAIL %', r; END IF;
@@ -88,7 +89,7 @@ DO $$ DECLARE r record; BEGIN
 END $$;
 -- closed job: the failure is not kept, so the same key can be retried
 DO $$ DECLARE r record; BEGIN
-  SELECT * INTO r FROM app.submit_application('key-0007-abcdef', app.h('j7'), 'a2000000-0000-0000-0000-000000000007');
+  SELECT * INTO r FROM app.submit_application('key-0007-abcdef', app.h('j7'), 'a2000000-0000-0000-0000-000000000007', 'v1', 'p1');
   IF r.outcome <> 'job_closed' OR r.application_id IS NOT NULL THEN RAISE EXCEPTION 'IDM7 FAIL %', r; END IF;
   IF (SELECT used FROM app.my_application_quota()) <> 1 THEN RAISE EXCEPTION 'IDM7 FAIL charged'; END IF;
   RAISE NOTICE 'PASS IDM7 a closed job gives job_closed and costs nothing';
@@ -100,19 +101,19 @@ SET ROLE tester;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000001';
 DO $$ DECLARE r record; BEGIN
-  SELECT * INTO r FROM app.submit_application('key-0007-abcdef', app.h('j7'), 'a2000000-0000-0000-0000-000000000007');
+  SELECT * INTO r FROM app.submit_application('key-0007-abcdef', app.h('j7'), 'a2000000-0000-0000-0000-000000000007', 'v1', 'p1');
   IF r.outcome <> 'created' OR r.replayed THEN RAISE EXCEPTION 'IDM8 FAIL %', r; END IF;
   RAISE NOTICE 'PASS IDM8 "send again" with the same key succeeds once the job is open';
 END $$;
 -- quota of 5 (MA-6): J1 and J7 are in, three more fill it, the sixth is refused and not kept
 DO $$ DECLARE r record; n int; BEGIN
   FOR n IN 2..3 LOOP
-    SELECT * INTO r FROM app.submit_application('loop-000' || n || '-abcdef', app.h('j' || n), ('a2000000-0000-0000-0000-00000000000' || n)::uuid);
+    SELECT * INTO r FROM app.submit_application('loop-000' || n || '-abcdef', app.h('j' || n), ('a2000000-0000-0000-0000-00000000000' || n)::uuid, 'v1', 'p1');
     IF r.outcome <> 'created' THEN RAISE EXCEPTION 'IDM9 FAIL item % %', n, r; END IF;
   END LOOP;
-  SELECT * INTO r FROM app.submit_application('key-0005-abcdef', app.h('j5'), 'a2000000-0000-0000-0000-000000000005');
+  SELECT * INTO r FROM app.submit_application('key-0005-abcdef', app.h('j5'), 'a2000000-0000-0000-0000-000000000005', 'v1', 'p1');
   IF r.outcome <> 'created' THEN RAISE EXCEPTION 'IDM9 FAIL fifth %', r; END IF;
-  SELECT * INTO r FROM app.submit_application('key-0006-abcdef', app.h('j6'), 'a2000000-0000-0000-0000-000000000006');
+  SELECT * INTO r FROM app.submit_application('key-0006-abcdef', app.h('j6'), 'a2000000-0000-0000-0000-000000000006', 'v1', 'p1');
   IF r.outcome <> 'quota_exceeded' OR r.application_id IS NOT NULL THEN RAISE EXCEPTION 'IDM9 FAIL sixth %', r; END IF;
   IF (SELECT used FROM app.my_application_quota()) <> 5 THEN RAISE EXCEPTION 'IDM9 FAIL used'; END IF;
   RAISE NOTICE 'PASS IDM9 the sixth application of the week gets quota_exceeded and nothing is charged twice';
@@ -124,7 +125,7 @@ SET ROLE tester;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000001';
 DO $$ DECLARE r record; BEGIN
-  SELECT * INTO r FROM app.submit_application('key-0006-abcdef', app.h('j6'), 'a2000000-0000-0000-0000-000000000006');
+  SELECT * INTO r FROM app.submit_application('key-0006-abcdef', app.h('j6'), 'a2000000-0000-0000-0000-000000000006', 'v1', 'p1');
   IF r.outcome <> 'created' THEN RAISE EXCEPTION 'IDM10 FAIL %', r; END IF;
   RAISE NOTICE 'PASS IDM10 a quota failure is retried with the same key once there is room';
 END $$;
@@ -138,7 +139,7 @@ SET ROLE tester;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000002';
 DO $$ DECLARE r record; BEGIN
-  SELECT * INTO r FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001');
+  SELECT * INTO r FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001', 'v1', 'p1');
   IF r.outcome <> 'created' OR r.replayed THEN RAISE EXCEPTION 'IDM12 FAIL %', r; END IF;
   IF (SELECT candidate_id FROM app.applications WHERE id = r.application_id) <> 'c0000000-0000-0000-0000-000000000002' THEN RAISE EXCEPTION 'IDM12 FAIL owner'; END IF;
   RAISE NOTICE 'PASS IDM12 another candidate''s identical key is independent';
@@ -148,7 +149,7 @@ COMMIT;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000003';
 DO $$ DECLARE r record; BEGIN
-  SELECT * INTO r FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001');
+  SELECT * INTO r FROM app.submit_application('key-0001-abcdef', app.h('j1'), 'a2000000-0000-0000-0000-000000000001', 'v1', 'p1');
   IF r.outcome <> 'rejected' OR r.reason <> 'consent_required' THEN RAISE EXCEPTION 'IDM13 FAIL %', r; END IF;
   RAISE NOTICE 'PASS IDM13 a missing consent rejects that item alone with the reason';
 END $$;

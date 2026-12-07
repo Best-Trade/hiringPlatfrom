@@ -29,7 +29,7 @@ CREATE TABLE app.salary_exception_requests (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   job_id        uuid NOT NULL,
   company_id    uuid NOT NULL REFERENCES app.companies(id) ON DELETE CASCADE,
-  requested_by  uuid NOT NULL REFERENCES app.staff_users(id),
+  requested_by  uuid NOT NULL,
   reason        text NOT NULL,
   status        text NOT NULL DEFAULT 'pending' CONSTRAINT salary_exception_status_known CHECK (status IN ('pending', 'approved', 'rejected')),
   decided_by    uuid REFERENCES app.admin_users(id),
@@ -37,6 +37,7 @@ CREATE TABLE app.salary_exception_requests (
   decided_at    timestamptz,
   created_at    timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT salary_exception_job_same_company FOREIGN KEY (job_id, company_id) REFERENCES app.jobs(id, company_id) ON DELETE CASCADE,
+  CONSTRAINT salary_exception_requester_same_company FOREIGN KEY (requested_by, company_id) REFERENCES app.staff_users(id, company_id),
   CONSTRAINT salary_exception_decided CHECK ((status = 'pending') = (decided_at IS NULL) AND (status = 'pending') = (decided_by IS NULL))
 );
 CREATE UNIQUE INDEX salary_exception_one_pending ON app.salary_exception_requests(job_id) WHERE status = 'pending';
