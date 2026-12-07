@@ -1,5 +1,6 @@
 import { buildApp } from './app.js';
-import { DisabledSmsSender } from './auth/otp.js';
+import { createSmsSender } from './auth/sms.js';
+import { parseTotpKey } from './auth/totp.js';
 import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createClientDb } from './db/pg-client.js';
 import { createLogger } from './logging.js';
@@ -24,7 +25,8 @@ export function buildWorkerApp(bindings: WorkerBindings): Hono<AppEnv> {
     db: createClientDb(env.DATABASE_URL),
     jwt: { keys: { [env.JWT_KID]: env.JWT_SECRET }, activeKid: env.JWT_KID, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE },
     otpPepper: env.OTP_PEPPER,
-    sms: new DisabledSmsSender(),
+    sms: createSmsSender(env),
+    totpKey: env.TOTP_ENC_KEY ? parseTotpKey(env.TOTP_ENC_KEY) : undefined,
     clientIp: workersClientIp,
     log: logger,
     expectedEnv: env.APP_ENV,

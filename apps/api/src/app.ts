@@ -18,6 +18,8 @@ export interface AppOptions {
   /** The caller's IP for rate limits. Each runtime supplies its own (socket, proxy header, CF-Connecting-IP). */
   clientIp: (c: Ctx) => string;
   accessTtlSeconds?: number;
+  /** TOTP_ENC_KEY decoded (32 bytes). Without it admin login always fails. */
+  totpKey?: Uint8Array<ArrayBuffer>;
   log?: Logger;
   /**
    * The environment this API is configured for (APP_ENV). When set, /health/ready also requires the database's
@@ -35,6 +37,7 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   'GET /v1/public/jobs',
   'POST /v1/auth/otp/request',
   'POST /v1/auth/otp/verify',
+  'POST /v1/auth/staff/login',
   'POST /v1/auth/refresh',
   'POST /v1/auth/logout',
 ]);
@@ -105,7 +108,7 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
   registerAuthRoutes(
     v1,
     opts.db,
-    { jwt: opts.jwt, otpPepper: opts.otpPepper, accessTtlSeconds: opts.accessTtlSeconds ?? 900 },
+    { jwt: opts.jwt, otpPepper: opts.otpPepper, accessTtlSeconds: opts.accessTtlSeconds ?? 900, totpKey: opts.totpKey },
     opts.sms,
     opts.clientIp,
     log,

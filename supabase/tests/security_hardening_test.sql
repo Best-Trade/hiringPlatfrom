@@ -43,6 +43,7 @@ GRANT EXECUTE ON FUNCTION app.expect_error(text,text,text), app.expect_rows(text
 -- ---------- seed (owner) ----------
 INSERT INTO consent_texts(purpose, version, body_ar) VALUES
  ('application_processing','1.0','...'),('voice_recording','1.0','...'),('company_talent_pool','1.0','...') ON CONFLICT DO NOTHING;
+INSERT INTO privacy_policy_versions(version) VALUES ('p1');   -- migration 014: a candidate's submission records both versions
 INSERT INTO companies(id,name,status,verification) VALUES
  ('aa000000-0000-0000-0000-000000000001','Sec A','active','verified'),
  ('bb000000-0000-0000-0000-000000000001','Sec B','active','verified');
@@ -231,11 +232,11 @@ ROLLBACK;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='cc000000-0000-0000-0000-000000000004';
 SELECT app.expect_rows($$UPDATE app.applications SET method='manual' WHERE id='dd000000-0000-0000-0000-000000000004'$$, 1, 'S5f candidate edits own draft');
-SELECT app.expect_rows($$UPDATE app.applications SET status='submitted', submitted_at=now() WHERE id='dd000000-0000-0000-0000-000000000004'$$, 1, 'S5g candidate submits own draft');
+SELECT app.expect_rows($$UPDATE app.applications SET status='submitted', submitted_at=now(), consent_text_version='1.0', privacy_policy_version='p1' WHERE id='dd000000-0000-0000-0000-000000000004'$$, 1, 'S5g candidate submits own draft');
 ROLLBACK;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='cc000000-0000-0000-0000-000000000006';
-SELECT app.expect_rows($$INSERT INTO app.applications(candidate_id,job_id,method,status,application_source,submitted_at) VALUES ('cc000000-0000-0000-0000-000000000006','aa200000-0000-0000-0000-000000000001','cv','submitted','search',now())$$, 1, 'S5h candidate applies directly');
+SELECT app.expect_rows($$INSERT INTO app.applications(candidate_id,job_id,method,status,application_source,submitted_at,consent_text_version,privacy_policy_version) VALUES ('cc000000-0000-0000-0000-000000000006','aa200000-0000-0000-0000-000000000001','cv','submitted','search',now(),'1.0','p1')$$, 1, 'S5h candidate applies directly');
 ROLLBACK;
 
 -- >>> S16 company cannot attach a candidate to itself

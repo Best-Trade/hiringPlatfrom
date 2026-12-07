@@ -26,6 +26,8 @@ GRANT ALL ON public.t_ids TO tester;
 
 -- ---------- seed (owner) ----------
 INSERT INTO consent_texts(purpose, version, body_ar) VALUES ('application_processing','1.0','...') ON CONFLICT DO NOTHING;
+-- migration 015: an admin context counts only for an existing, active admin
+INSERT INTO admin_users(id,full_name,email) VALUES ('ad000000-0000-0000-0000-000000000001','Admin One','admin1@intern.test');
 INSERT INTO companies(id,name,status,verification) VALUES
  ('a0000000-0000-0000-0000-0000000000a1','Agency A','active','verified'),
  ('b0000000-0000-0000-0000-0000000000b2','Brand B','active','verified');

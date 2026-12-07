@@ -183,10 +183,11 @@ paths:
             schema:
               type: object
               required: [email, password]
+              additionalProperties: false
               properties:
-                email: { type: string, format: email }
-                password: { type: string, format: password }
-                totp: { type: string }
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, format: password, minLength: 1, maxLength: 256 }
+                totp: { type: string, pattern: '^[0-9]{6}$', description: مطلوب للأدمن فقط }
       responses:
         '200':
           description: OK

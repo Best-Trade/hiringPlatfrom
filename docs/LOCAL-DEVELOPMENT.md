@@ -63,6 +63,16 @@ curl -X POST -H 'content-type: application/json' -d '{"phone_e164":"+20100000009
 curl -H "authorization: Bearer <access_token>" http://127.0.0.1:3000/v1/me/application-quota
 ```
 
+**Signing in as company staff or a platform admin.** Create the local demo accounts (a company owner, a recruiter and an admin with TOTP), then run the login scenarios against `pnpm dev`:
+
+```sh
+pnpm --filter recruit-server dev:seed-auth   # prints the emails, the demo password and the admin's TOTP setup key
+pnpm --filter recruit-server dev:try-auth    # 12 scenarios: login, same answer for wrong/unknown, refresh rotation and reuse, admin TOTP, lockout, disabled account, logout
+pnpm --filter recruit-server dev:totp        # the admin's current 6-digit code, if you try the admin login by hand
+```
+
+`dev:seed-auth` refuses any database whose environment marker is not `local`, and running it again resets the passwords and unlocks the accounts.
+
 ## Commands
 
 | Command | Does |

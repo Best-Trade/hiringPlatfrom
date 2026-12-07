@@ -68,6 +68,19 @@ Finding numbers S1 to S14 refer to the [audit](../audit/PHASE-0-AUDIT.md). S12 s
 
 Measured on PGlite with 5,000 applications, the applicant list took 17 ms before; after, 18 ms for a recruiter and 20 ms for a department manager. This is indicative only.
 
+### Phase 2 (migrations 011 to 017)
+
+| Rule | How it is enforced | Tests |
+|---|---|---|
+| Staff and admin passwords | PBKDF2-SHA256, 100,000 iterations (the Workers ceiling), PHC strings in `staff_credentials` / `admin_credentials`, closed to every API role | `staff_admin_credentials_test.sql`, `auth-primitives.test.ts` |
+| Lockout and no enumeration | 5 failures in 15 minutes lock for 15 minutes; one answer and the same timing for unknown, wrong, locked and disabled | `staff_admin_auth_test.sql`, `staff-auth.test.ts` |
+| Admin second factor | TOTP (RFC 6238), secret encrypted with `TOTP_ENC_KEY`, each code accepted once | same |
+| Refresh rotation | Staff and admin tokens rotate; replaying a rotated token revokes the family | same |
+| Disabled accounts stop at once | `withSession` checks active membership (staff) or an active admin row on every request; `app.is_admin()` requires an active `admin_users` row | `staff-auth.test.ts` SL6, `security_phase2_test.sql` PRM7 to PRM10 |
+| Tenant isolation of Phase 2 tables | RLS and composite foreign keys on salary exception requests, absences and the consent record; idempotency keys are per candidate | `security_phase2_test.sql` ISO1 to ISO17 |
+| Audit log append-only | Not granted to any API role, and since 017 refused for every role, the table owner included, by triggers enabled ALWAYS | `security_phase2_test.sql` AUD1 to AUD6 |
+| Catalog rules | No `SECURITY DEFINER` function executable by PUBLIC or without a pinned `search_path`; tables without forced RLS are read-only; the cron role cannot act as a user | `security_phase2_test.sql` CAT1 to CAT7 |
+
 ### Still open
 
 | Item | Needed |
