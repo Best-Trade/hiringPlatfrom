@@ -30,7 +30,7 @@ test('A4 المسار العام شغال من غير توكن', async () => {
 });
 test('A5 المرشح بيشوف حصته (10 في الأسبوع)', async () => {
   const r = await get('/v1/me/application-quota', await candidateToken());
-  assert.equal(r.statusCode, 200); assert.equal(r.json().used, 0); assert.equal(r.json().weekly_limit, 10);
+  assert.equal(r.statusCode, 200); assert.equal(r.json().used, 0); assert.equal(r.json().weekly_limit, 5);
 });
 test('A6 توكن مرشح على مسار الشركة = 403، وتوكن شركة على مسار المرشح = 403', async () => {
   assert.equal((await get('/v1/employer/subscription', await candidateToken())).statusCode, 403);

@@ -78,22 +78,23 @@ SET ROLE tester;
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000010';
 DO $$ DECLARE i int; BEGIN
-  FOR i IN 1..10 LOOP
+  FOR i IN 1..5 LOOP
     UPDATE app.applications SET status='submitted', submitted_at=now()
      WHERE id = ('d0000000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid;
   END LOOP;
-  IF (SELECT used FROM app.my_application_quota()) <> 10 THEN RAISE EXCEPTION 'Q1 FAIL used count'; END IF;
-  RAISE NOTICE 'PASS Q1 ten applications delivered, quota shows 10';
+  IF (SELECT used FROM app.my_application_quota()) <> 5 THEN RAISE EXCEPTION 'Q1 FAIL used count'; END IF;
+  IF (SELECT weekly_limit FROM app.my_application_quota()) <> 5 THEN RAISE EXCEPTION 'Q1 FAIL the limit shown is not 5'; END IF;   -- D-01
+  RAISE NOTICE 'PASS Q1 five applications delivered, quota shows 5 of 5';
 END $$;
-SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now() WHERE id='d0000000-0000-0000-0000-000000000011'$$,
-  'weekly_application_limit_reached', 'Q2 11th application in the week is rejected');
+SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now() WHERE id='d0000000-0000-0000-0000-000000000006'$$,
+  'weekly_application_limit_reached', 'Q2 6th application in the week is rejected');
 COMMIT;
 
 -- سحب/مسح طلب مابيرجّعش الحصة
 BEGIN;
 SET LOCAL app.actor_kind='candidate'; SET LOCAL app.candidate_id='c0000000-0000-0000-0000-000000000010';
 DELETE FROM app.applications WHERE id='d0000000-0000-0000-0000-000000000001';
-SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now() WHERE id='d0000000-0000-0000-0000-000000000011'$$,
+SELECT app.expect_error($$UPDATE app.applications SET status='submitted', submitted_at=now() WHERE id='d0000000-0000-0000-0000-000000000006'$$,
   'weekly_application_limit_reached', 'Q3 deleting an application does not give quota back');
 COMMIT;
 
@@ -405,8 +406,16 @@ DO $$ DECLARE r record; BEGIN
   -- شركة A عندها 12 وظيفة social_media ظاهرة فيها مرتب (+ C وظيفة بدون show_salary)
   SELECT * INTO r FROM app.sector_salary_stats('social_media','net');
   IF r.jobs_count <> 12 THEN RAISE EXCEPTION 'F1 FAIL count %', r.jobs_count; END IF;
-  IF r.p10 IS NULL OR r.p90 IS NULL OR r.p10 >= r.p90 THEN RAISE EXCEPTION 'F1 FAIL percentiles'; END IF;
-  RAISE NOTICE 'PASS F1 sector stats shown with 12 jobs (p10=%, p90=%)', r.p10, r.p90;
+  -- D-03 / C3: the statistic is the MEDIAN of the minimum and of the maximum, separately. Jobs are 8100..9200 and 12100..13200.
+  IF r.salary_min_median <> 8650 OR r.salary_max_median <> 12650 THEN
+    RAISE EXCEPTION 'F1 FAIL medians % / %', r.salary_min_median, r.salary_max_median; END IF;
+  RAISE NOTICE 'PASS F1 sector stats shown with 12 jobs (median min=%, median max=%)', r.salary_min_median, r.salary_max_median;
+  -- an extreme outlier must not move a median (it would move a mean or a high percentile)
+  UPDATE app.jobs SET salary_max = 900000 WHERE id='a2000000-0000-0000-0000-000000000012';
+  SELECT * INTO r FROM app.sector_salary_stats('social_media','net');
+  IF r.salary_max_median <> 12650 THEN RAISE EXCEPTION 'F1b FAIL an outlier moved the median, got %', r.salary_max_median; END IF;
+  UPDATE app.jobs SET salary_max = 13200 WHERE id='a2000000-0000-0000-0000-000000000012';
+  RAISE NOTICE 'PASS F1b an extreme salary does not move the median';
   IF EXISTS (SELECT 1 FROM app.sector_salary_stats('design','net')) THEN RAISE EXCEPTION 'F2 FAIL stats for empty sector'; END IF;
   UPDATE app.jobs SET show_salary=false WHERE id IN (SELECT id FROM app.jobs WHERE company_id='a0000000-0000-0000-0000-000000000001' AND show_salary LIMIT 3);
   IF EXISTS (SELECT 1 FROM app.sector_salary_stats('social_media','net')) THEN RAISE EXCEPTION 'F2 FAIL stats below min sample (9 jobs)'; END IF;

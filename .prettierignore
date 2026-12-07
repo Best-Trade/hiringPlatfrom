@@ -17,3 +17,4 @@ dist/
 
 # Phase 0 validation evidence: kept as produced, not product code.
 docs/phase-0/validation/
+.claude/

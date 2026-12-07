@@ -187,7 +187,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  salary: { oneOf: [ { type: 'null' }, { type: object, properties: { jobs_count: { type: integer }, p10: { type: number }, p90: { type: number }, includes_commission: { type: boolean } } } ] }
+                  salary: { oneOf: [ { type: 'null' }, { type: object, properties: { jobs_count: { type: integer }, salary_min_median: { type: number }, salary_max_median: { type: number }, includes_commission: { type: boolean } } } ] }
                   top_skills: { type: array, items: { type: object, properties: { skill_id: { type: string, format: uuid }, name_ar: { type: string }, jobs_count: { type: integer } } } }
 
   # ------------------------------------------------------------ حصة التقديم

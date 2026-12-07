@@ -29,7 +29,7 @@ test('B1 الدخول كامل: كود ← توكن شغّال على مسار �
   const t = await login();
   assert.equal(t.expires_in, 900);
   const q = await inject(app, { method: 'GET', url: '/v1/me/application-quota', headers: { authorization: `Bearer ${t.access_token}` } });
-  assert.equal(q.statusCode, 200); assert.equal(q.json().weekly_limit, 10);
+  assert.equal(q.statusCode, 200); assert.equal(q.json().weekly_limit, 5);
   const c = await raw.query<{ phone_verified_at: string | null }>('SELECT phone_verified_at FROM app.candidates WHERE phone_e164 = $1', [t.p]);
   assert.ok(c.rows[0]?.phone_verified_at);
 });
