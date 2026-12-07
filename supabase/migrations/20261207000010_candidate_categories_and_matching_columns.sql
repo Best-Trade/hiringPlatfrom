@@ -73,6 +73,7 @@ BEGIN
     RAISE EXCEPTION 'category_change_locked';
   END IF;
   PERFORM set_config('app.category_bulk', 'on', true);
+  -- allow-destructive: replaces this candidate's own two category choices; nothing else is touched
   DELETE FROM app.candidate_preferred_categories WHERE candidate_id = cid;
   INSERT INTO app.candidate_preferred_categories(candidate_id, category, position) VALUES (cid, p_first, 1), (cid, p_second, 2);
   PERFORM set_config('app.category_bulk', '', true);
