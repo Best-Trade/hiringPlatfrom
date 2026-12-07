@@ -12,6 +12,9 @@
     "test": "tsx --test test/*.test.ts",
     "test:db": "tsx --test test/db/*.test.ts",
     "dev:worker": "wrangler dev --port 8788 --ip 127.0.0.1",
+    "dev:seed-auth": "tsx scripts/dev-seed-auth.ts",
+    "dev:totp": "tsx scripts/dev-totp.ts",
+    "dev:try-auth": "tsx scripts/dev-try-auth.ts",
     "test:pool": "tsx --test test/pool/*.test.ts"
   },
   "dependencies": {

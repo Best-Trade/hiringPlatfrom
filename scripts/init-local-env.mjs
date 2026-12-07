@@ -20,7 +20,8 @@ create(
   '.env.local',
   readFileSync(join(api, '.env.example'), 'utf8')
     .replace(/^JWT_SECRET=.*$/m, `JWT_SECRET=${secret()}`)
-    .replace(/^OTP_PEPPER=.*$/m, `OTP_PEPPER=${secret()}`),
+    .replace(/^OTP_PEPPER=.*$/m, `OTP_PEPPER=${secret()}`)
+    .replace(/^# TOTP_ENC_KEY=$/m, `TOTP_ENC_KEY=${randomBytes(32).toString('base64url')}`),
 );
 
 // Worker (wrangler dev): only the secrets; the rest of its settings are in wrangler.jsonc.
