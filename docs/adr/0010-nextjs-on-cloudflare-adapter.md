@@ -1,6 +1,6 @@
 # ADR-0010: Next.js on Cloudflare: OpenNext or vinext
 
-Status: **Proposed, recommending OpenNext** · 2026-12-06 · Owner decision **DR-07 is open**. The adapter is wired into `apps/web` and deployed to Preview as a spike result; it is not a commitment until the owner accepts it.
+Status: **Accepted: OpenNext** · proposed 2026-12-06 · **owner accepted 2026-12-08 (DR-07 closed)**. vinext is re-checked when it leaves experimental status or if the Worker nears the 3 MiB gzip limit.
 
 ## Context
 
@@ -42,9 +42,9 @@ vinext on the real app; ISR and the incremental cache (none configured, by desig
 
 Accept **OpenNext**, and re-evaluate vinext when it leaves experimental status or if the 3 MiB limit becomes a problem. The size guard in CI will show that early.
 
-## Consequences if accepted
+## Consequences
 
-`apps/web` keeps the adapter, `wrangler.jsonc` and the CI build; the web app reaches the API only through the service binding; a deploy step for the web Worker is added when Preview deployment is automated.
+`apps/web` keeps the adapter, `wrangler.jsonc` and the CI build; the web app reaches the API only through the service binding; CI deploys the web Worker to Preview (job `deploy-preview` in `.github/workflows/ci.yml`).
 
 ## Exit
 
