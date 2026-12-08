@@ -6,7 +6,7 @@ import test, { before } from 'node:test';
 import { checkRequestBody, checkResponse, loadSpec, normalizePath, type Operation } from '@hiring/contracts';
 import { buildApp, PUBLIC_ROUTES } from '../src/app.js';
 import type { Router } from '../src/types.js';
-import { candidateToken, inject, makeTestDb, staffToken, testClientIp, JWT_CFG, PEPPER, A, OWNER_A, RECRUITER_A } from './helpers.js';
+import { candidateToken, inject, makeTestDb, staffToken, testClientIp, token, JWT_CFG, PEPPER, A, OWNER_A, RECRUITER_A } from './helpers.js';
 
 const spec = loadSpec();
 const byKey = new Map(spec.operations.map((o) => [`${o.method} ${o.servedPath}`, o]));
@@ -17,6 +17,7 @@ const op = (id: string): Operation => {
 };
 
 const sent: Record<string, string> = {};
+const ADMIN = 'ad000000-0000-0000-0000-0000000000c1';
 let app: Router;
 before(async () => {
   const { db, raw } = await makeTestDb();
@@ -25,6 +26,7 @@ before(async () => {
     await raw.exec(`INSERT INTO app.jobs(company_id,slug,category,title,description,city,employment_type,workplace,work_days,start_time,end_time,weekly_hours,salary_min,salary_max,salary_basis,show_salary,confidential,status,published_at,created_by)
       VALUES ('${A}','${slug}','sales','وظيفة','وصف','القاهرة','full_time','onsite','{0,1,2}','09:00','17:00',40,8000,10000,'net',${show},${conf},'published','${at}','${OWNER_A}')`);
   }
+  await raw.exec(`INSERT INTO app.admin_users(id, full_name, email) VALUES ('${ADMIN}', 'Admin', 'admin@contract.test')`);
   app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp(p, c) { sent[p] = c; } } });
 });
 
@@ -146,4 +148,52 @@ test('C10 GET /public/jobs matches the spec, with jobs in it and for a filter th
   const bad = await call(op('listPublicJobs'), { url: '/v1/public/jobs?limit=0' });
   assert.equal(bad.status, 400);
   isProblem(bad);
+});
+test('C11 company jobs and the admin review match the spec, through a whole life: create, edit, submit, review, close', async () => {
+  const owner = { authorization: `Bearer ${await staffToken(OWNER_A, A)}` };
+  const admin = { authorization: `Bearer ${await token({ actor_kind: 'admin', sub: ADMIN })}` };
+  const body = {
+    category: 'sales', title: 'مندوب', description: 'وصف', city: 'القاهرة', employment_type: 'full_time', workplace: 'onsite',
+    schedule: { work_days: [0, 1, 2], start_time: '09:00', end_time: '17:00', weekly_hours: 24 },
+    salary: { min: 7000, max: 9000, basis: 'net' },
+    requirements: [{ kind: 'must', text: 'خبرة' }],
+    screening_questions: [{ qtype: 'choice', prompt: 'المنطقة', options: ['شرق', 'غرب'], required: true }],
+  };
+  assert.ok(checkRequestBody(op('createJob'), 'application/json', body).ok);
+  const created = await call(op('createJob'), { headers: owner, payload: body });
+  assert.equal(created.status, 201);
+  conforms(op('createJob'), created);
+  const id = (created.body as { id: string }).id;
+  const at = (o: Operation) => o.servedPath.replace('{id}', id);
+
+  const list = await call(op('listCompanyJobs'), { headers: owner });
+  assert.equal(list.status, 200);
+  conforms(op('listCompanyJobs'), list);
+  conforms(op('getCompanyJob'), await call(op('getCompanyJob'), { url: at(op('getCompanyJob')), headers: owner }));
+  const edited = await call(op('updateJob'), { url: at(op('updateJob')), headers: owner, payload: { ...body, title: 'مندوب مبيعات' } });
+  assert.equal(edited.status, 200);
+  conforms(op('updateJob'), edited);
+  const sub = await call(op('submitJobForReview'), { url: at(op('submitJobForReview')), headers: owner });
+  assert.equal(sub.status, 200);
+  conforms(op('submitJobForReview'), sub);
+
+  const queue = await call(op('getJobReviewQueue'), { headers: admin });
+  assert.equal(queue.status, 200);
+  conforms(op('getJobReviewQueue'), queue);
+  const back = await call(op('reviewJob'), { url: at(op('reviewJob')), headers: admin, payload: { decision: 'return_to_company', reason_code: 'unclear' } });
+  assert.equal(back.status, 200);
+  conforms(op('reviewJob'), back);
+  const read = await call(op('getCompanyJob'), { url: at(op('getCompanyJob')), headers: owner });
+  conforms(op('getCompanyJob'), read);
+  assert.equal((read.body as { review: { decision: string } }).review.decision, 'return_to_company');
+
+  const closed = await call(op('closeJob'), { url: at(op('closeJob')), headers: owner });
+  assert.equal(closed.status, 200);
+  conforms(op('closeJob'), closed);
+  const denied = await call(op('reviewJob'), { url: at(op('reviewJob')), headers: owner, payload: { decision: 'publish' } });
+  assert.equal(denied.status, 403);
+  isProblem(denied);
+  const invalid = await call(op('createJob'), { headers: owner, payload: { ...body, salary: { min: 0, max: 1, basis: 'net' } } });
+  assert.equal(invalid.status, 400);
+  isProblem(invalid);
 });

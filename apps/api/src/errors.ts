@@ -31,6 +31,11 @@ const CODES: Record<string, Mapped> = {
   invalid_phone: { status: 400, message_ar: 'رقم الموبايل مش صح.' },
   purpose_not_supported: { status: 400, message_ar: 'العملية دي مش متاحة لسه.' },
   forbidden: { status: 403, message_ar: 'مالكش صلاحية.' },
+  // Phase 3, jobs (migration 018)
+  job_not_pending_review: { status: 409, message_ar: 'الوظيفة مش في انتظار المراجعة.' },
+  job_not_closable: { status: 409, message_ar: 'الوظيفة دي مقفولة أو منتهية خلاص.' },
+  invalid_decision: { status: 400, message_ar: 'القرار مش صح.' },
+  salary_exception_required: { status: 409, message_ar: 'المرتب «يتحدد في المقابلة» محتاج موافقة على طلب استثناء الأول.' },
 };
 
 export class HttpError extends Error {

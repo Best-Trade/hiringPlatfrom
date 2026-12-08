@@ -21,6 +21,17 @@ export function undeclaredProperties(schema: unknown, body: unknown, at = ''): s
     const results = alternatives.map((a) => undeclaredProperties(a, body, at));
     return results.find((r) => r.length === 0) ?? results[0] ?? [];
   }
+  // allOf: the body may use the properties any part declares (Job = JobInput + id, slug, status...).
+  const parts = sch.allOf as S[] | undefined;
+  if (parts?.length) {
+    const properties = Object.assign(
+      {},
+      ...parts.map((p) => (p.properties as S | undefined) ?? {}),
+      (sch.properties as S | undefined) ?? {},
+    );
+    const open = parts.some((p) => p.additionalProperties === true) || sch.additionalProperties === true;
+    return undeclaredProperties({ type: 'object', properties, ...(open ? { additionalProperties: true } : {}) }, body, at);
+  }
   if (Array.isArray(body)) return body.flatMap((item, i) => undeclaredProperties(sch.items, item, `${at}[${i}]`));
   if (body === null || typeof body !== 'object') return [];
   const props = sch.properties as Record<string, unknown> | undefined;

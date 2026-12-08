@@ -15,6 +15,7 @@
     "dev:seed-auth": "tsx scripts/dev-seed-auth.ts",
     "dev:totp": "tsx scripts/dev-totp.ts",
     "dev:try-auth": "tsx scripts/dev-try-auth.ts",
+    "dev:try-jobs": "tsx scripts/dev-try-jobs.ts",
     "test:pool": "tsx --test test/pool/*.test.ts"
   },
   "dependencies": {
