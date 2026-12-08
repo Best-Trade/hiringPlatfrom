@@ -4,7 +4,7 @@ on:
   push:
   workflow_dispatch:
 
-# CI only reads the repository. The one job that deploys is `deploy-preview`: it runs only on pushes to `develop`,
+# CI only reads the repository. The one job that deploys is `deploy-preview`: it runs only on pushes to `main`,
 # only after every check passes, and only to the Preview Workers. It never touches a database or Production.
 permissions:
   contents: read
@@ -119,12 +119,12 @@ jobs:
       - run: pnpm test:pool
 
   # Phase 1 criterion 8: API and web deploy to Cloudflare Preview by CI, health endpoints answer, Hyperdrive caching is off.
-  # Runs only on a push to `develop`, after every other job passes. Needs the repository secrets CLOUDFLARE_API_TOKEN
+  # Runs only on a push to `main`, after every other job passes. Needs the repository secrets CLOUDFLARE_API_TOKEN
   # (Workers Scripts: Edit, Hyperdrive: Read, on the account that holds hiring-*-preview) and CLOUDFLARE_ACCOUNT_ID.
   # Worker secrets (JWT_SECRET, OTP_PEPPER) already live on the Worker and are kept by `wrangler deploy`; none are sent from here.
   deploy-preview:
     name: Deploy Preview (API and web Workers)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check, sql-suites, e2e, web-worker, pool-isolation]
     runs-on: ubuntu-latest
     timeout-minutes: 20
