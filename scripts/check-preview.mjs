@@ -58,13 +58,18 @@ function run({ sql, file }) {
   }
   // A file holds a DO block (audit); the CLI only lets a hosted database run those with --yes. They change nothing.
   // Plain queries go through a temporary file too, so no quoting is needed on any shell.
+  // --agent yes: the CLI prints {"rows": [...]} JSON only in agent mode; in a person's terminal it prints a table instead.
   let tmp;
   if (!file) {
     tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'check-preview-')), 'q.sql');
     fs.writeFileSync(tmp, sql);
   }
   const flags = file ? ['--yes', '-f', file] : ['--read-only', '-f', tmp];
-  res = spawnSync('pnpm', ['exec', 'supabase', 'db', 'query', `--remote=${ref}`, ...flags], { cwd: root, encoding: 'utf8', shell: true });
+  res = spawnSync('pnpm', ['exec', 'supabase', 'db', 'query', `--remote=${ref}`, '--agent', 'yes', ...flags], {
+    cwd: root,
+    encoding: 'utf8',
+    shell: true,
+  });
   if (tmp) fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
   const text = `${res.stdout ?? ''}`;
   const from = text.indexOf('{');
