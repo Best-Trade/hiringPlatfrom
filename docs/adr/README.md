@@ -17,7 +17,7 @@ Evidence labels used in the records: **[V]** verified by running it in this proj
 | [0007](0007-openapi-is-the-contract.md) | The OpenAPI documents are the API contract, checked by a test | Accepted, implemented |
 | [0008](0008-structured-logging-and-redaction.md) | Structured JSON logs with redaction; no personal data in URLs | Accepted, implemented |
 | [0009](0009-web-app-arabic-rtl-first.md) | Web app: Next.js App Router, Arabic right-to-left, self-hosted font, 360 px first | Accepted, skeleton built |
-| [0010](0010-nextjs-on-cloudflare-adapter.md) | Next.js on Cloudflare: OpenNext or vinext | **Proposed**, recommending OpenNext (owner decision DR-07 open; spike done) |
+| [0010](0010-nextjs-on-cloudflare-adapter.md) | Next.js on Cloudflare: OpenNext or vinext | **Accepted**: OpenNext (owner decision DR-07, 2026-12-08) |
 | [0011](0011-testing-on-real-postgresql.md) | Testing: real PostgreSQL is authoritative; PGlite for speed | Accepted, implemented |
 | [0012](0012-environments-and-data.md) | Environments: Local, Preview, Production; synthetic data only; public repository | Accepted |
 

@@ -10,7 +10,7 @@ Status: **Accepted** (owner approved), **Proposed** (recommended, awaiting appro
 | D-02 | 2026-12-05 | The API alone accesses the database; the web app is its client | Accepted |
 | D-03 | 2026-12-05 | Keep Fastify. Prove it on Workers with Hyperdrive; consider Hono or a Node host only if that fails, with the evidence recorded | Proposed, needs spike |
 | D-04 | 2026-12-05 | One authentication system: extend the existing token design to staff and admins; no Supabase Auth. Reconfirmed when the Phase 2 brief listed Supabase authentication | Accepted |
-| D-05 | 2026-12-05 | vinext as the Cloudflare adapter. It is in beta, so prove it first and pin the version | Accepted (project brief), needs spike |
+| D-05 | 2026-12-05 | vinext as the Cloudflare adapter. It is in beta, so prove it first and pin the version | **Superseded 2026-12-08** by DR-07 / ADR-0010: OpenNext |
 | D-06 | 2026-12-05 | The zip is the specification source; copied into the repository with migrations renamed and unchanged | Accepted |
 | D-07 | 2026-12-05 | Fix access-control gaps in a new migration `006` before feature work | Accepted |
 | D-08 | 2026-12-05 | Module boundaries, one-way dependencies and communication rules in [modules.md](modules.md) | Accepted |

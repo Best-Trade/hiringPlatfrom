@@ -4,7 +4,8 @@ on:
   push:
   workflow_dispatch:
 
-# CI only reads the repository. Nothing here deploys or touches a shared database.
+# CI only reads the repository. The one job that deploys is `deploy-preview`: it runs only on pushes to the base branch,
+# only after every check passes, and only to the Preview Workers. It never touches a database or Production.
 permissions:
   contents: read
 
@@ -116,3 +117,93 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: PG_VERSION=17 bash scripts/local-db.sh up
       - run: pnpm test:pool
+
+  # Phase 1 criterion 8: API and web deploy to Cloudflare Preview by CI, health endpoints answer, Hyperdrive caching is off.
+  # Runs only on a push to the base branch, after every other job passes. Needs the repository secrets CLOUDFLARE_API_TOKEN
+  # (Workers Scripts: Edit, Hyperdrive: Read, on the account that holds hiring-*-preview) and CLOUDFLARE_ACCOUNT_ID.
+  # Worker secrets (JWT_SECRET, OTP_PEPPER) already live on the Worker and are kept by `wrangler deploy`; none are sent from here.
+  deploy-preview:
+    name: Deploy Preview (API and web Workers)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/phase-1/adopt-foundation'
+    needs: [check, sql-suites, e2e, web-worker, pool-isolation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: preview
+      url: ${{ steps.web.outputs.url }}
+    # One Preview deploy at a time, and a newer push never cancels one half way.
+    concurrency:
+      group: deploy-preview
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HYPERDRIVE_ID: 03ff2122a19141af8912c9f99e2a847d # same id as apps/api/wrangler.jsonc
+    steps:
+      - name: Stop early if the Cloudflare secrets are missing
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Repository secret CLOUDFLARE_API_TOKEN is not set"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Repository secret CLOUDFLARE_ACCOUNT_ID is not set"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (pnpm version comes from packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Checked before deploying: the API must never run against a caching Hyperdrive (row-level security context).
+      - name: Check Hyperdrive caching is off
+        working-directory: apps/api
+        run: |
+          pnpm exec wrangler hyperdrive get "$HYPERDRIVE_ID" > "$RUNNER_TEMP/hd.txt"
+          node -e '
+            const t = require("fs").readFileSync(process.argv[1], "utf8");
+            const c = JSON.parse(t.slice(t.indexOf("{"))).caching;
+            if (!c || c.disabled !== true) { console.error("Hyperdrive caching is NOT disabled:", JSON.stringify(c)); process.exit(1); }
+            console.log("Hyperdrive caching: disabled");
+          ' "$RUNNER_TEMP/hd.txt"
+
+      # The API first: the web Worker's service binding points at it.
+      - name: Deploy the API Worker (hiring-api-preview)
+        id: api
+        working-directory: apps/api
+        run: |
+          pnpm exec wrangler deploy | tee "$RUNNER_TEMP/api.txt"
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/api.txt" | head -1)
+          test -n "$url" && echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Build and deploy the web Worker (hiring-web-preview, OpenNext)
+        id: web
+        working-directory: apps/web
+        run: |
+          pnpm cf:build
+          pnpm exec wrangler deploy | tee "$RUNNER_TEMP/web.txt"
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/web.txt" | head -1)
+          test -n "$url" && echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # A new deploy can take a few seconds to reach every location, so each probe retries for up to a minute.
+      - name: Health checks on Preview
+        env:
+          API_URL: ${{ steps.api.outputs.url }}
+          WEB_URL: ${{ steps.web.outputs.url }}
+        run: |
+          probe() { # url expected-status expected-text
+            for i in $(seq 1 12); do
+              body=$(curl -sS -m 10 -w '\n%{http_code}' "$1" || true)
+              code=${body##*$'\n'}
+              if [ "$code" = "$2" ] && grep -q "$3" <<< "$body"; then echo "OK  $1 -> $code"; return 0; fi
+              sleep 5
+            done
+            echo "::error::$1 answered $code, expected $2 with '$3'"; return 1
+          }
+          probe "$API_URL/health/live" 200 '"ok"'
+          probe "$API_URL/health/ready" 200 '"ready"'   # also proves the database marker says preview
+          probe "$WEB_URL/" 200 'lang="ar"'
+          probe "$WEB_URL/jobs" 200 'dir="rtl"'          # web -> service binding -> API -> Hyperdrive -> database
+          {
+            echo "### Preview deployed"
+            echo "- API: $API_URL (live, ready)"
+            echo "- Web: $WEB_URL (/, /jobs)"
+            echo "- Hyperdrive caching: disabled"
+          } >> "$GITHUB_STEP_SUMMARY"

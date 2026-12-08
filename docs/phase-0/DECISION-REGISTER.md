@@ -34,7 +34,7 @@ Summary (details below). "Blocks" = blocks the start of Phase 1 work it names.
 | **DR-04** | Confirm C1: percentage visible to companies only | Confirm | No (blocks candidate and shortlist UI) |
 | **DR-05** | Approve G1–G10, screens 17–24 criteria, `TRUST-SAFETY-SPEC.md` | Approve G1–G7 now, review the rest | No (blocks those UIs) |
 | **DR-06** | PostgreSQL target version | 17, with 16 in CI | No (blocks Preview creation) |
-| **DR-07** | Next.js adapter: OpenNext or vinext | OpenNext default; decide after the open criteria | No (decide by the end of the web spike) |
+| **DR-07** | Next.js adapter: OpenNext or vinext | **Decided 2026-12-08: OpenNext** (owner accepted ADR-0010) | No (closed) |
 | **DR-08** | Separate Supabase organization and Cloudflare account | Yes, both | No for local work; **blocks all Preview resources** |
 | **DR-09** | Repository location and hosting (GitHub org/repo) | New repo, name and path chosen by you | **Yes** |
 | **DR-10** | Legal: licence (U-01) and cross-border transfer (U-02) | Lawyer before any real data | No; **blocks real data and Production** |
@@ -98,6 +98,7 @@ Summary (details below). "Blocks" = blocks the start of Phase 1 work it names.
 - **Evidence [V]** (same toy app: Arabic RTL server-rendered page, API route, middleware redirect, 404): **both pass 6/6.** OpenNext 1.20.20 builds in 13 s on Windows, **4.2 MiB / 910 KiB gzip**. vinext 1.4.7 builds in 6 s, ≈ **0.95 MiB / 307 KiB gzip**, needed `vinext init` and the new `cf` CLI; it is labelled experimental [R].
 - **Not yet tested:** self-hosted font, server action, service binding to the API, `next/image`, ISR/cache, queue/scheduled exports.
 - **Recommendation:** OpenNext as default; re-evaluate vinext when it leaves experimental status. **Blocks:** no.
+- **Decision (owner, 2026-12-08):** OpenNext accepted. Evidence on the real app is in ADR-0010 (22 of 22 live on Preview, 918 KiB gzip).
 
 ### DR-08 — Account separation
 
