@@ -55,13 +55,21 @@ SELECT app.expect_error($$UPDATE jobs SET show_salary = true WHERE id='a2000000-
 SET ROLE tester;
 BEGIN;
 SET LOCAL app.actor_kind='staff'; SET LOCAL app.company_id='a0000000-0000-0000-0000-000000000001'; SET LOCAL app.user_id='a1000000-0000-0000-0000-000000000002';
+SELECT app.expect_error($$UPDATE app.jobs SET status='published', published_at=now() WHERE id='a2000000-0000-0000-0000-000000000001'$$,
+  'job_review_required', 'SAL3 the company does not publish by itself (migration 018: only an admin review publishes)');
+COMMIT;
+BEGIN;
+SET LOCAL app.actor_kind='admin'; SET LOCAL app.user_id='ad000000-0000-0000-0000-000000000001';
 UPDATE app.jobs SET status='published', published_at=now() WHERE id='a2000000-0000-0000-0000-000000000001';
 DO $$ BEGIN
-  IF (SELECT status FROM app.jobs WHERE id='a2000000-0000-0000-0000-000000000001') <> 'published' THEN RAISE EXCEPTION 'SAL3 FAIL'; END IF;
-  RAISE NOTICE 'PASS SAL3 a job with a salary is published by the company as before';
+  IF (SELECT status FROM app.jobs WHERE id='a2000000-0000-0000-0000-000000000001') <> 'published' THEN RAISE EXCEPTION 'SAL3b FAIL'; END IF;
+  RAISE NOTICE 'PASS SAL3b a job with a salary is published by the admin as before';
 END $$;
 SELECT app.expect_error($$UPDATE app.jobs SET status='published', published_at=now() WHERE id='a2000000-0000-0000-0000-000000000002'$$,
-  'salary_exception_required', 'SAL4 a job with the salary set at the interview cannot be published without approval');
+  'salary_exception_required', 'SAL4 a job with the salary set at the interview cannot be published without approval, not even by an admin');
+COMMIT;
+BEGIN;
+SET LOCAL app.actor_kind='staff'; SET LOCAL app.company_id='a0000000-0000-0000-0000-000000000001'; SET LOCAL app.user_id='a1000000-0000-0000-0000-000000000002';
 SELECT app.expect_error($$UPDATE app.jobs SET salary_min=NULL, salary_max=NULL, salary_at_interview=true, show_salary=false WHERE id='a2000000-0000-0000-0000-000000000001'$$,
   'salary_exception_required', 'SAL5 a published job cannot drop its salary without approval');
 SELECT app.expect_error($$UPDATE app.jobs SET status='salary_exception_pending' WHERE id='a2000000-0000-0000-0000-000000000002'$$,
@@ -146,9 +154,9 @@ SELECT app.expect_error($$SELECT app.decide_salary_exception((SELECT id FROM app
   'already_decided', 'ADM7 a decision is final');
 COMMIT;
 
--- after approval and rejection
+-- after approval and rejection (pausing and publishing are the admin's since migration 018)
 BEGIN;
-SET LOCAL app.actor_kind='staff'; SET LOCAL app.company_id='a0000000-0000-0000-0000-000000000001'; SET LOCAL app.user_id='a1000000-0000-0000-0000-000000000002';
+SET LOCAL app.actor_kind='admin'; SET LOCAL app.user_id='ad000000-0000-0000-0000-000000000001';
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM app.public_job_list() WHERE id='a2000000-0000-0000-0000-000000000002' AND salary_min IS NULL) THEN RAISE EXCEPTION 'ADM8 FAIL approved job not public'; END IF;
   RAISE NOTICE 'PASS ADM8 the approved job is public, with no salary shown';
@@ -161,7 +169,7 @@ SELECT app.expect_error($$UPDATE app.jobs SET status='published', published_at=n
 UPDATE app.jobs SET salary_min=7000, salary_max=9000, salary_at_interview=false, status='published', published_at=now() WHERE id='a2000000-0000-0000-0000-000000000003';
 DO $$ BEGIN
   IF (SELECT status FROM app.jobs WHERE id='a2000000-0000-0000-0000-000000000003') <> 'published' THEN RAISE EXCEPTION 'ADM11 FAIL'; END IF;
-  RAISE NOTICE 'PASS ADM11 after a rejection the company adds a salary and publishes normally';
+  RAISE NOTICE 'PASS ADM11 after a rejection a salary is added and the job publishes normally';
 END $$;
 COMMIT;
 RESET ROLE;

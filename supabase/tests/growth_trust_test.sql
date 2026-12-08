@@ -196,7 +196,8 @@ SELECT app.expect_error($$INSERT INTO app.jobs(company_id,slug,category,title,de
   'company_not_verified', 'C1 unverified company cannot publish');
 COMMIT;
 BEGIN;
-SET LOCAL app.actor_kind='staff'; SET LOCAL app.company_id='e0000000-0000-0000-0000-0000000000e5'; SET LOCAL app.user_id='e1000000-0000-0000-0000-0000000000e6';
+-- Publishing is the admin's since migration 018 (job_review_test.sql); the plan limit applies to the admin's publish as well.
+SET LOCAL app.actor_kind='admin'; SET LOCAL app.user_id='ad000000-0000-0000-0000-000000000001';
 INSERT INTO app.jobs(company_id,slug,category,title,description,city,employment_type,workplace,work_days,salary_min,salary_max,salary_basis,status,published_at,created_by)
 SELECT 'e0000000-0000-0000-0000-0000000000e5','e-job-'||i,'social_media','E'||i,'...','Cairo','full_time','onsite','{6}',9000,10000,'net','published',now(),'e1000000-0000-0000-0000-0000000000e6'
 FROM generate_series(1,2) i;
