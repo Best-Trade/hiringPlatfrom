@@ -1,7 +1,7 @@
 // The spec documents themselves must be sound before anything is checked against them.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkResponse, loadSpec, normalizePath } from '../src/index.js';
+import { checkResponse, loadSpec, normalizePath, undeclaredProperties } from '../src/index.js';
 
 const spec = loadSpec();
 
@@ -42,6 +42,16 @@ test('S8 a field the schema does not declare is reported as drift, at any depth'
 
 // Structure, not just references: each document must be a valid OpenAPI 3.1 document (the official meta-schema).
 // Before this, the documents had never been through a validator (Phase 0 roadmap, step 5).
+test('S8b allOf: a field declared by any part is fine, one declared by none is drift', () => {
+  const schema = {
+    allOf: [
+      { type: 'object', properties: { a: { type: 'string' } } },
+      { type: 'object', properties: { b: { type: 'object', properties: { c: {} } } } },
+    ],
+  };
+  assert.deepEqual(undeclaredProperties(schema, { a: 'x', b: { c: 1 } }), []);
+  assert.deepEqual(undeclaredProperties(schema, { a: 'x', b: { c: 1, d: 2 }, e: 3 }), ['.b.d', '.e']);
+});
 test('S9 every document is a valid OpenAPI 3.1 document', async () => {
   const { Validator } = await import('@seriousme/openapi-schema-validator');
   const { readFileSync } = await import('node:fs');

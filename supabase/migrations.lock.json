@@ -1,5 +1,5 @@
 {
-  "_note": "Frozen migrations are never edited: a change goes in a new migration. 001-005 match the archive imported in commit 48901ab. extensions_in_public, 006-core, 007 and the environment marker were frozen on 2026-12-06, when they were applied to the Preview database (node scripts/check-preview.mjs proves it holds what these files say).",
+  "_note": "Frozen migrations are never edited: a change goes in a new migration. 001-005 match the archive imported in commit 48901ab. extensions_in_public, 006-core, 007 and the environment marker were frozen on 2026-12-06, when they were applied to the Preview database (node scripts/check-preview.mjs proves it holds what these files say). 009-017 were frozen on 2026-12-08, after they were applied to the Preview database.",
   "frozen": {
     "20261201000000_extensions_in_public.sql": "6e37d97cbe5febc38f78c95c295602559cfbd58664f93bff4c30c266b993d9c3",
     "20261202000001_schema.sql": "03af37feac888eac19bbf9b0c55ae1435c80a6b475a2e1218311106c2251404a",
@@ -9,6 +9,15 @@
     "20261202000005_otp_sessions.sql": "23781206cc2498e14b73a1dbf13f2278b4ab9a1a50e92b7d9d2d8ff9300b1c01",
     "20261205000006_security_hardening_core.sql": "f77c6ef60e2d00ad30f57b3a9fadcbf1c73b0cb7f2fe8f532ed6ed63b31b8523",
     "20261205000007_internships_same_company.sql": "5767c93887e998bd89199ebea94883f5602aef600329ab0e431e7cab21575a70",
-    "20261206000008_environment_marker.sql": "3a364bd26816b05a6b8769539be9bbb96d58292296b5850a813eba6bfd5783f2"
+    "20261206000008_environment_marker.sql": "3a364bd26816b05a6b8769539be9bbb96d58292296b5850a813eba6bfd5783f2",
+    "20261207000009_quota_five_and_median_salary.sql": "69e9fa29530747a265526cc21daf02d9d2be3e9e42671525fc972a9740dc7f46",
+    "20261207000010_candidate_categories_and_matching_columns.sql": "ba1efb25283cd310ebad27c88694abf09d267f3999d5908741815aa5c778812b",
+    "20261207000011_salary_exception.sql": "66bf76bb06ef5f181a956d6aeddf274c0549a1f8a1e0f280c28781ae64faaeff",
+    "20261207000012_interview_apology_and_absence.sql": "8ccbfbb98033c5e459621e3b2efc61ef82c28bf9610f463d34271c0fa2b217f4",
+    "20261207000013_application_idempotency.sql": "e2a5eef367ac80aef68997af34b3f7f2b7bc1c3f24c13e13e7c4e4d9a5295c4d",
+    "20261207000014_consent_per_application.sql": "c572d81b7ddde853b1e22289985545704c586da364beac82cfa67d97156bdbbc",
+    "20261207000015_staff_admin_credentials.sql": "a3ec697c0f9c7ddd64acadd59235acf6c306cb665eb77a8d94b16e600c877c7c",
+    "20261207000016_staff_admin_auth.sql": "290345af31e72ac0f3b8c0d80ccfcdf4989b14e7df2495c9c425dd7d8259b9a7",
+    "20261207000017_audit_log_append_only.sql": "e795df2c7057f1eaa54c00d696748cdd085b4f3f6473320a7ef5d89bfdee73fa"
   }
 }

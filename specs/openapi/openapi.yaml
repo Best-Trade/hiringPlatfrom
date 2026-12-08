@@ -1336,10 +1336,11 @@ components:
       required: [category, title, description, city, employment_type, workplace, schedule, salary, requirements]
       properties:
         category: { $ref: '#/components/schemas/JobCategory' }
+        job_title_id: { type: [string, 'null'], format: uuid, description: 'المسمى من القايمة المعتمدة؛ لازم قبل النشر في القطاعات اللي ليها قايمة (S6)' }
         title: { type: string, maxLength: 120 }
         description: { type: string }
         city: { type: string }
-        area: { type: string }
+        area: { type: [string, 'null'] }
         employment_type: { $ref: '#/components/schemas/EmploymentType' }
         workplace: { $ref: '#/components/schemas/Workplace' }
         schedule: { $ref: '#/components/schemas/WorkSchedule' }
@@ -1387,6 +1388,14 @@ components:
             status: { $ref: '#/components/schemas/JobStatus' }
             published_at: { type: [string, 'null'], format: date-time }
             counts: { type: object, additionalProperties: { type: integer } }
+            review:
+              type: [object, 'null']
+              description: آخر قرار للأدمن على الوظيفة (والسبب لو رجّعها للشركة)
+              properties:
+                decision: { type: string, enum: [publish, return_to_company] }
+                reason_code: { type: [string, 'null'] }
+                note: { type: [string, 'null'] }
+                decided_at: { type: string, format: date-time }
 
     Scores:
       type: object

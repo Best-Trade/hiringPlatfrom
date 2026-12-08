@@ -68,6 +68,7 @@ curl -H "authorization: Bearer <access_token>" http://127.0.0.1:3000/v1/me/appli
 ```sh
 pnpm --filter recruit-server dev:seed-auth   # prints the emails, the demo password and the admin's TOTP setup key
 pnpm --filter recruit-server dev:try-auth    # 12 scenarios: login, same answer for wrong/unknown, refresh rotation and reuse, admin TOTP, lockout, disabled account, logout
+pnpm --filter recruit-server dev:try-jobs    # 11 scenarios: create, review queue, return with a reason, publish, edit back to review, close
 pnpm --filter recruit-server dev:totp        # the admin's current 6-digit code, if you try the admin login by hand
 ```
 
