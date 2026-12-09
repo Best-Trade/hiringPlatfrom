@@ -114,6 +114,13 @@ export const ERRORS = {
   consent_already_withdrawn: { status: 409, message_ar: 'الموافقة دي اتسحبت قبل كده.' },
   consent_withdrawal_is_final: { status: 409, message_ar: 'الموافقة دي اتسحبت قبل كده.' },
 
+  plan_not_found: { status: 404, message_ar: 'الباقة دي مش موجودة.' },
+  invalid_trial_days: { status: 400, message_ar: 'عدد أيام التجربة مش صح.' },
+  invalid_payment: { status: 400, message_ar: 'بيانات الدفع مش صح.' },
+  phone_required: { status: 400, message_ar: 'اكتب الرقم اللي اتكلمت عليه.' },
+  document_not_found: { status: 404, message_ar: NOT_FOUND },
+  complaint_not_found: { status: 404, message_ar: NOT_FOUND },
+
   // Trust and safety
   duplicate_report: { status: 409, message_ar: 'إنت بلّغت عن ده قبل كده.' },
   event_not_found: { status: 404, message_ar: NOT_FOUND },

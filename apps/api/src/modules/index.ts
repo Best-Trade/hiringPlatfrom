@@ -5,6 +5,7 @@ import { registerConsentRoutes } from './candidates/index.js';
 import { registerCompanyInterviewRoutes, registerInterviewLinkRoutes } from './interviews/index.js';
 import { registerJobRoutes } from './jobs/index.js';
 import { registerSubscriptionRoutes } from './subscriptions/index.js';
+import { registerTrustRoutes } from './trust-safety/index.js';
 
 export { registerAuthRoutes, type AuthDeps } from './identity/index.js';
 export { registerHealthRoutes } from './platform/index.js';
@@ -18,4 +19,5 @@ export function registerModuleRoutes(app: Router, deps: ModuleDeps): void {
   registerSubscriptionRoutes(app, deps);
   registerCompanyInterviewRoutes(app, deps);
   registerInterviewLinkRoutes(app, deps);
+  registerTrustRoutes(app, deps);
 }
