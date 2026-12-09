@@ -25,7 +25,7 @@ const tokens: Record<string, string> = {};
 before(async () => {
   const t = await makeTestDb();
   raw = t.raw;
-  app = buildApp({ db: t.db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} } });
+  app = buildApp({ db: t.db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} , async sendText() {} } });
   await raw.exec(`
     INSERT INTO app.admin_users(id,full_name,email,status) VALUES ('${ADMIN}','Admin','admin@x.test','active');
     INSERT INTO app.candidates(id,full_name,phone_e164,phone_verified_at) VALUES ('${CAND2}','C2','+201100000020',now());

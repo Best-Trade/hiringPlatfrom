@@ -5,7 +5,7 @@ import { buildApp } from '../src/app.js';
 import type { Db } from '../src/db/session.js';
 import { inject, testClientIp, JWT_CFG, PEPPER, makeTestDb } from './helpers.js';
 
-const noSms = { async sendOtp() {} };
+const noSms = { async sendOtp() {} , async sendText() {} };
 let app: Router;
 before(async () => {
   const { db } = await makeTestDb();

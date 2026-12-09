@@ -456,7 +456,7 @@ paths:
       parameters: [ $ref: '#/components/parameters/LinkToken' ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InterviewForCandidate' } } } }
-        '410': { description: اللينك انتهى }
+        '410': { description: اللينك انتهى أو مش صحيح (نفس الرد عمدًا), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /links/interviews/{token}/actions:
     post:
       tags: [candidate]
@@ -472,12 +472,48 @@ paths:
               type: object
               required: [action]
               properties:
-                action: { type: string, enum: [choose_slot, confirm, request_reschedule, cancel] }
-                slot_index: { type: integer, minimum: 0 }
-                suggested_time: { type: string }
+                action: { type: string, enum: [choose_slot, confirm, request_reschedule, cancel], description: 'confirm بدون slot_index مسموح لو فيه ميعاد واحد بس. cancel بعد التأكيد = اعتذار مجاني لحد ساعتين قبل الميعاد (AB-1).' }
+                slot_index: { type: integer, minimum: 0, maximum: 5 }
+                suggested_time: { type: string, maxLength: 500, description: مع request_reschedule }
+                reason: { type: string, maxLength: 500, description: مع cancel أو request_reschedule }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InterviewForCandidate' } } } }
-        '409': { description: الميعاد اتاخد أو الحالة مش بتسمح }
+        '400': { description: ميعاد أو إجراء مش صح, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: الحالة مش بتسمح أو الميعاد عدّى, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '410': { description: اللينك انتهى أو مش صحيح, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /links/absences/{token}:
+    get:
+      tags: [candidate]
+      operationId: getAbsenceByLink
+      summary: رد المرشح على تسجيل الغياب (AB-6) — لينك SMS، 48 ساعة
+      security: []
+      x-roles: [link_token]
+      parameters: [ $ref: '#/components/parameters/LinkToken' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AbsenceForCandidate' } } } }
+        '410': { description: اللينك مش صحيح, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /links/absences/{token}/response:
+    post:
+      tags: [candidate]
+      operationId: respondToAbsenceByLink
+      security: []
+      x-roles: [link_token]
+      parameters: [ $ref: '#/components/parameters/LinkToken' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [response]
+              additionalProperties: false
+              properties:
+                response: { type: string, enum: [attended, company_changed, emergency, other] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AbsenceForCandidate' } } } }
+        '409': { description: اترد قبل كده أو المهلة خلصت, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '410': { description: اللينك مش صحيح, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
   # ------------------------------------------------------------------ pilot (voice interview & task)
   /me/voice-interviews/{id}:
@@ -813,12 +849,58 @@ paths:
             schema:
               type: object
               required: [slots, location]
+              additionalProperties: false
               properties:
-                slots: { type: array, minItems: 1, maxItems: 6, items: { type: object, required: [start, end], properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } } }
-                location: { type: string }
-                confirm_deadline: { type: string, format: date-time }
+                slots: { type: array, minItems: 1, maxItems: 6, description: 'مواعيد جاية، كل واحد 4 ساعات بالكتير، من غير تكرار', items: { type: object, required: [start, end], properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } } }
+                location: { type: string, minLength: 1, maxLength: 300 }
+                confirm_deadline: { type: string, format: date-time, description: قبل أول ميعاد }
       responses:
-        '201': { description: OK }
+        '201':
+          description: 'اتعملت، واللينك اتبعت SMS بعد الحفظ. sms=failed معناها إن المقابلة اتسجلت بس الرسالة ماوصلتش: الغيها واقترح تاني.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [interview_id, status, link_expires_at, sms]
+                properties:
+                  interview_id: { type: string, format: uuid }
+                  status: { type: string, const: proposed }
+                  link_expires_at: { type: string, format: date-time }
+                  sms: { $ref: '#/components/schemas/SmsOutcome' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'interview_needs_shortlist أو interview_already_active', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    get:
+      tags: [employer]
+      operationId: listApplicationInterviews
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: الأحدث الأول, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CompanyInterview' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /company/interviews/{id}/cancel:
+    post:
+      tags: [employer]
+      operationId: cancelInterview
+      summary: إلغاء مقابلة مفتوحة (للرد على طلب ميعاد تاني، أو لو الـ SMS ماوصلش) — بعدها ينفع اقتراح جديد
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, properties: { reason: { type: string, maxLength: 500 } } } } }
+      responses:
+        '200':
+          description: OK. المرشح بيتبلغ SMS لو كان أكد بس.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [interview_id, status, sms]
+                properties:
+                  interview_id: { type: string, format: uuid }
+                  status: { type: string, const: cancelled_by_company }
+                  sms: { type: string, enum: [sent, failed, not_needed] }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: interview_not_open, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /company/interviews/{id}/attendance:
     post:
       tags: [employer]
@@ -827,9 +909,22 @@ paths:
       parameters: [ $ref: '#/components/parameters/Id' ]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [attended], properties: { attended: { type: boolean } } } } }
+        content: { application/json: { schema: { type: object, required: [attended], additionalProperties: false, properties: { attended: { type: boolean } } } } }
       responses:
-        '200': { description: OK }
+        '200':
+          description: 'OK. غياب = SMS للمرشح بلينك رد خلال 48 ساعة (AB-6)، ومن غير أي خصم من الحصة (AB-7).'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [interview_id, status, response_due_at, sms]
+                properties:
+                  interview_id: { type: string, format: uuid }
+                  status: { type: string, enum: [attended, no_show] }
+                  response_due_at: { type: [string, 'null'], format: date-time }
+                  sms: { type: string, enum: [sent, failed, not_needed] }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: 'interview_not_confirmed أو interview_not_started (AB-5, AB-10)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /company/applications/{id}/decision:
     post:
       tags: [employer]
@@ -1450,15 +1545,50 @@ components:
         status: { type: string, enum: [open, in_progress, done, rejected] }
         due_at: { type: string, format: date-time }
 
+    InterviewStatus: { type: string, enum: [proposed, confirmed, reschedule_requested, cancelled_by_candidate, cancelled_by_company, attended, no_show] }
+    TimeSlot:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+    SmsOutcome: { type: string, enum: [sent, failed] }
     InterviewForCandidate:
       type: object
+      description: مفيش فيه أي بيانات شخصية (AB-2).
+      required: [job_title, company_name, location, status, slots, scheduled, confirm_deadline, can_apologize]
       properties:
         job_title: { type: string }
         company_name: { type: string }
         location: { type: string }
-        status: { type: string, enum: [proposed, confirmed, reschedule_requested, cancelled_by_candidate, cancelled_by_company, attended, no_show] }
-        slots: { type: array, items: { type: object, properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } } }
-        scheduled: { type: [object, 'null'] }
+        status: { $ref: '#/components/schemas/InterviewStatus' }
+        slots: { type: array, items: { $ref: '#/components/schemas/TimeSlot' } }
+        scheduled: { oneOf: [ { $ref: '#/components/schemas/TimeSlot' }, { type: 'null' } ] }
+        confirm_deadline: { type: [string, 'null'], format: date-time }
+        can_apologize: { type: boolean, description: مؤكدة ولسه قبل الميعاد بساعتين أو أكتر }
+    AbsenceForCandidate:
+      type: object
+      required: [job_title, company_name, interview_start, response_due_at, answered, open]
+      properties:
+        job_title: { type: string }
+        company_name: { type: string }
+        interview_start: { type: [string, 'null'], format: date-time }
+        response_due_at: { type: string, format: date-time }
+        answered: { type: boolean }
+        open: { type: boolean }
+    CompanyInterview:
+      type: object
+      required: [id, status, location, slots, scheduled, confirm_deadline, link_expires_at, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/InterviewStatus' }
+        location: { type: [string, 'null'] }
+        slots: { type: array, items: { $ref: '#/components/schemas/TimeSlot' } }
+        scheduled: { oneOf: [ { $ref: '#/components/schemas/TimeSlot' }, { type: 'null' } ] }
+        confirm_deadline: { type: [string, 'null'], format: date-time }
+        link_expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
 
     VoiceInterviewForCandidate:
       type: object

@@ -20,7 +20,7 @@ const PW = 'staff-password-1234';
 
 before(async () => {
   ({ db, raw } = await makeTestDb());
-  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} }, totpKey: TOTP_KEY });
+  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} , async sendText() {} }, totpKey: TOTP_KEY });
   const h = await hashPassword(PW, 1000);
   const enc = Buffer.from(await encryptTotpSecret(TOTP_KEY, SECRET)).toString('hex');
   await raw.query(`INSERT INTO app.staff_credentials(staff_id, password_hash) VALUES ($1, $2), ($3, $2)`, [OWNER_A, h, RECRUITER_A]);

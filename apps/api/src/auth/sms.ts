@@ -32,8 +32,12 @@ export class TwilioSmsSender implements SmsSender {
     if (!cfg.from && !cfg.messagingServiceSid) throw new Error('twilio needs a sender (from or messaging service)');
   }
 
-  async sendOtp(phone: string, code: string): Promise<void> {
-    const form = new URLSearchParams({ To: phone, Body: otpMessage(code) });
+  sendOtp(phone: string, code: string): Promise<void> {
+    return this.sendText(phone, otpMessage(code));
+  }
+
+  async sendText(phone: string, body: string): Promise<void> {
+    const form = new URLSearchParams({ To: phone, Body: body });
     if (this.cfg.messagingServiceSid) form.set('MessagingServiceSid', this.cfg.messagingServiceSid);
     else form.set('From', this.cfg.from!);
     let res: Response;

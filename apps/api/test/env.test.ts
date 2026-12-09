@@ -80,6 +80,13 @@ test('E9 twilio needs its account, token and a sender; the token never reaches t
 test('E10 production needs a real SMS provider and TOTP_ENC_KEY', () => {
   const prod = { ...valid, ...TW, APP_ENV: 'production' };
   assert.ok(message(prod)?.includes('TOTP_ENC_KEY'));
-  assert.equal(loadEnv({ ...prod, TOTP_ENC_KEY: KEY }).TOTP_ENC_KEY, KEY);
+  assert.ok(message({ ...prod, TOTP_ENC_KEY: KEY })?.includes('WEB_BASE_URL'));
+  assert.equal(loadEnv({ ...prod, TOTP_ENC_KEY: KEY, WEB_BASE_URL: 'https://jobs.example.com' }).TOTP_ENC_KEY, KEY);
   assert.ok(message({ ...valid, TOTP_ENC_KEY: 'short' })?.includes('TOTP_ENC_KEY'));
+});
+test('E11 WEB_BASE_URL (SMS links) is https outside local, with no trailing slash', () => {
+  assert.equal(loadEnv({ ...valid, WEB_BASE_URL: 'http://localhost:3001' }).WEB_BASE_URL, 'http://localhost:3001');
+  assert.ok(message({ ...valid, APP_ENV: 'preview', SMS_PROVIDER: 'disabled', WEB_BASE_URL: 'http://x.test' })?.includes('WEB_BASE_URL'));
+  assert.ok(message({ ...valid, WEB_BASE_URL: 'https://x.test/' })?.includes('WEB_BASE_URL'));
+  assert.equal(message({ ...valid, APP_ENV: 'preview', SMS_PROVIDER: 'disabled' }), null);
 });

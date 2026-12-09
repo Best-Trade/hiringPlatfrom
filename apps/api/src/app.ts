@@ -24,6 +24,8 @@ export interface AppOptions {
    * environment marker to name the same environment, so an API can never report ready against another environment's data.
    */
   expectedEnv?: string;
+  /** The web app's origin, for the links sent by SMS (WEB_BASE_URL). */
+  webBaseUrl?: string;
 }
 
 /**
@@ -38,7 +40,18 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   'POST /v1/auth/staff/login',
   'POST /v1/auth/refresh',
   'POST /v1/auth/logout',
+  // SMS links: the random token in the path is the only credential (docs/phase-3/BATCH-4-INTERVIEWS.md)
+  'GET /v1/links/interviews/:token',
+  'POST /v1/links/interviews/:token/actions',
+  'GET /v1/links/absences/:token',
+  'POST /v1/links/absences/:token/response',
 ]);
+
+/** Public routes with a path parameter, as patterns: a parameter is one path segment. */
+const PUBLIC_PATTERNS: readonly RegExp[] = [...PUBLIC_ROUTES]
+  .filter((r) => r.includes('/:'))
+  .map((r) => new RegExp(`^${r.replace(/:[a-z_]+/g, '[^/]+')}$`));
+const isPublic = (key: string): boolean => PUBLIC_ROUTES.has(key) || PUBLIC_PATTERNS.some((p) => p.test(key));
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -78,7 +91,7 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
   // Registered before any /v1 route so that it runs first.
   app.use('/v1/*', async (c, next) => {
     c.set('claims', null);
-    if (PUBLIC_ROUTES.has(`${c.req.method} ${c.req.path}`)) return next();
+    if (isPublic(`${c.req.method} ${c.req.path}`)) return next();
     const h = c.req.header('authorization');
     if (!h?.startsWith('Bearer ')) throw unauthorized();
     try {
@@ -107,7 +120,7 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
   registerHealthRoutes(app, opts.db, log, opts.expectedEnv);
 
   const v1 = new Hono<AppEnv>();
-  const deps = { db: opts.db, log };
+  const deps = { db: opts.db, log, sms: opts.sms, webBaseUrl: opts.webBaseUrl ?? 'http://localhost:3001' };
   registerModuleRoutes(v1, deps);
   registerAuthRoutes(v1, {
     ...deps,

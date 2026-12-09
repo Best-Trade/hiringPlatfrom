@@ -2,6 +2,7 @@ import type { ModuleDeps } from '../http/route-kit.js';
 import type { Router } from '../types.js';
 import { registerApplicationRoutes, registerCompanyApplicationRoutes } from './applications/index.js';
 import { registerConsentRoutes } from './candidates/index.js';
+import { registerCompanyInterviewRoutes, registerInterviewLinkRoutes } from './interviews/index.js';
 import { registerJobRoutes } from './jobs/index.js';
 import { registerSubscriptionRoutes } from './subscriptions/index.js';
 
@@ -15,4 +16,6 @@ export function registerModuleRoutes(app: Router, deps: ModuleDeps): void {
   registerCompanyApplicationRoutes(app, deps);
   registerConsentRoutes(app, deps);
   registerSubscriptionRoutes(app, deps);
+  registerCompanyInterviewRoutes(app, deps);
+  registerInterviewLinkRoutes(app, deps);
 }

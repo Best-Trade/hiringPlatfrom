@@ -13,7 +13,7 @@ const phone = () => `+2011000${String(++n).padStart(5, '0')}`;
 
 before(async () => {
   ({ db, raw } = await makeTestDb());
-  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp(p, c) { sent[p] = c; } } });
+  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp(p, c) { sent[p] = c; } , async sendText() {} } });
 });
 let ipn = 0;
 const freshIp = () => `10.${200 + Math.floor(++ipn / 250)}.${ipn % 250}.1`;   // IP جديد لكل طلب عشان حد الـ IP مايأثرش على باقي الاختبارات

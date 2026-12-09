@@ -20,7 +20,7 @@ const tokens: Record<string, string> = {};
 before(async () => {
   ({ raw } = await (async () => {
     const t = await makeTestDb();
-    app = buildApp({ db: t.db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} } });
+    app = buildApp({ db: t.db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} , async sendText() {} } });
     return t;
   })());
   await raw.exec(`

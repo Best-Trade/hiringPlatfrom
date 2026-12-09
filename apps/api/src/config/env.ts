@@ -43,6 +43,12 @@ const EnvSchema = z
       .string()
       .regex(/^[A-Za-z0-9_-]{43}=?$/, 'must be 32 bytes in base64url')
       .optional(),
+    // Where the candidate's SMS links point (the web app). Links carry only a random token, never personal data.
+    WEB_BASE_URL: z
+      .string()
+      .url()
+      .refine((u) => /^https?:\/\//.test(u) && !u.endsWith('/'), 'must be an http(s) URL with no trailing slash')
+      .optional(),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     TRUST_PROXY: flag,
   })
@@ -66,6 +72,12 @@ const EnvSchema = z
           message: 'TWILIO_FROM or TWILIO_MESSAGING_SERVICE_SID is required when SMS_PROVIDER=twilio',
         });
       }
+    }
+    if (env.APP_ENV === 'production' && !env.WEB_BASE_URL) {
+      ctx.addIssue({ code: 'custom', path: ['WEB_BASE_URL'], message: 'is required in production (SMS links)' });
+    }
+    if (env.APP_ENV !== 'local' && env.WEB_BASE_URL && !env.WEB_BASE_URL.startsWith('https://')) {
+      ctx.addIssue({ code: 'custom', path: ['WEB_BASE_URL'], message: 'must be https outside APP_ENV=local' });
     }
     if (env.APP_ENV === 'production' && !env.TOTP_ENC_KEY) {
       ctx.addIssue({ code: 'custom', path: ['TOTP_ENC_KEY'], message: 'is required in production (admin login)' });

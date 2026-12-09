@@ -16,5 +16,7 @@ export function appOptionsFromEnv(env: Env, runtime: Pick<AppOptions, 'db' | 'cl
     sms: createSmsSender(env),
     totpKey: env.TOTP_ENC_KEY ? parseTotpKey(env.TOTP_ENC_KEY) : undefined,
     expectedEnv: env.APP_ENV,
+    // Local default: the web app's dev server. Production must set it (config/env.ts).
+    webBaseUrl: env.WEB_BASE_URL ?? 'http://localhost:3001',
   };
 }

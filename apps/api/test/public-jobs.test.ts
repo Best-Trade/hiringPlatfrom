@@ -21,7 +21,7 @@ before(async () => {
     job('j-draft', { at: '2026-12-04T10:00:00Z', status: 'draft' }),
     job('j-expired', { at: '2026-11-01T10:00:00Z', exp: '2026-11-15T10:00:00Z' }),
   ].join('\n'));
-  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} } });
+  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} , async sendText() {} } });
 });
 const get = async (qs = '') => { const r = await inject(app, { method: 'GET', url: `/v1/public/jobs${qs}`, headers: {} }); return { status: r.statusCode, body: r.json() as Page }; };
 

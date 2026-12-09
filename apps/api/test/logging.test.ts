@@ -16,7 +16,7 @@ function capture(): { lines: Line[]; raw: string[]; log: ReturnType<typeof creat
   });
   return { lines, raw, log };
 }
-const noSms = { async sendOtp() {} };
+const noSms = { async sendOtp() {} , async sendText() {} };
 const brokenDb = (message: string): Db => ({ transaction: async () => Promise.reject(new Error(message)) });
 const appWith = (db: Db, log: ReturnType<typeof createLogger>) =>
   buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: noSms, log });

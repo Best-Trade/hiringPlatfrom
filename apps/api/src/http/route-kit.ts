@@ -1,5 +1,6 @@
 import { z, type ZodTypeAny } from 'zod';
 import type { ActorKind, Claims } from '../auth/jwt.js';
+import type { SmsSender } from '../auth/otp.js';
 import type { Db } from '../db/session.js';
 import type { Ctx, Logger } from '../types.js';
 import { fail, forbidden, notFound, unauthorized } from './errors/index.js';
@@ -8,6 +9,10 @@ import { fail, forbidden, notFound, unauthorized } from './errors/index.js';
 export interface ModuleDeps {
   db: Db;
   log: Logger;
+  /** For messages a module sends after its transaction commits (interview links). */
+  sms: SmsSender;
+  /** The web app's origin, for links sent by SMS. */
+  webBaseUrl: string;
 }
 
 export type ClaimsOf<K extends ActorKind> = Extract<Claims, { actor_kind: K }>;

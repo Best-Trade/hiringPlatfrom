@@ -107,6 +107,7 @@ The web server (not the browser) calls the API. Under `pnpm dev` it uses http://
 | `OTP_PEPPER` | Hashes one-time codes, 32+ characters, **different** from `JWT_SECRET` | random, from `setup:env` |
 | `JWT_KID`, `JWT_ISSUER`, `JWT_AUDIENCE` | Token header and claims | defaults in the template |
 | `SMS_PROVIDER` | `console` prints codes (allowed only when `APP_ENV=local`); `disabled` sends nothing (local and preview, never production) | `console` |
+| `WEB_BASE_URL` | The web app's origin for SMS links (interview invitation, absence reply). No trailing slash; https outside local; required in production | `http://localhost:3001` |
 | `PORT`, `TRUST_PROXY` | Listen port; `1` only behind a trusted proxy | `3000`, `0` |
 
 The Worker reads `JWT_SECRET` and `OTP_PEPPER` from `apps/api/.dev.vars`, its other settings from `wrangler.jsonc`, and its database from `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` (already in `.env.local`). All three files are ignored by git.

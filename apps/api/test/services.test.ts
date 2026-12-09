@@ -129,7 +129,7 @@ test('S8 consent: only the processing purpose, only the current text, and granti
 
 test('S9 an unreadable JSON body is a 400 on every write route, before any database work', async () => {
   const db: Db = { transaction: () => Promise.reject(new Error('the database must not be reached')) };
-  const app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} } });
+  const app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} , async sendText() {} } });
   const auth = { authorization: `Bearer ${await staffToken(OWNER_A, A)}` };
   for (const [method, url] of [['POST', '/v1/company/jobs'], ['PATCH', `/v1/company/jobs/${ID}`]]) {
     const r = await inject(app, { method: method!, url: url!, headers: auth, rawBody: '{not json' });
