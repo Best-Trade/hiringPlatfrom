@@ -77,3 +77,13 @@ export const StageInput = z.object({
   note: z.string().trim().max(1000).optional(),
 });
 export type StageInput = z.infer<typeof StageInput>;
+
+/** bulkChangeStage: 1 to 100 distinct applications, the same move and reason for all (docs/phase-3/BATCH-5-BULK-MOVES.md). */
+export const BulkStageInput = StageInput.extend({
+  application_ids: z
+    .array(z.string().uuid())
+    .min(1)
+    .max(100)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'application_ids must not repeat' }),
+}).strict();
+export type BulkStageInput = z.infer<typeof BulkStageInput>;

@@ -75,6 +75,10 @@ export const ERRORS = {
   stage_change_not_allowed: { status: 409, message_ar: 'مينفعش تنقل الطلب للمرحلة دي من حالته الحالية.' },
   invalid_reason: { status: 400, message_ar: 'اختار سبب من القايمة.' },
   note_too_long: { status: 400, message_ar: 'الملاحظة طويلة أوي (1000 حرف بالكتير).' },
+  bulk_size_invalid: { status: 400, message_ar: 'اختار من 1 لـ 100 طلب، من غير تكرار.' },
+  bulk_operation_not_found: { status: 404, message_ar: NOT_FOUND },
+  undo_expired: { status: 409, message_ar: 'وقت التراجع (30 ثانية) خلص.' },
+  already_undone: { status: 409, message_ar: 'اتعمل تراجع عن النقل ده قبل كده.' },
   contact_locked: { status: 409, message_ar: 'بيانات التواصل بتتفتح بعد ما المرشح يدخل القايمة المختصرة.' },
   // Interviews by SMS link (migrations 012, 021)
   link_invalid: { status: 410, message_ar: 'اللينك ده انتهى أو مش صحيح.' },

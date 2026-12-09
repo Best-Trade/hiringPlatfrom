@@ -4,7 +4,7 @@ import { StaffAccess } from '../../shared/staff-access.js';
 import { fail } from '../../http/errors/index.js';
 import { CompanyApplicationRepository } from './company-application.repository.js';
 import { presentApplicant, presentDetail, presentShortlistEntry } from './company.presenter.js';
-import type { ApplicantsQuery, StageInput } from './schemas.js';
+import type { ApplicantsQuery, BulkStageInput, StageInput } from './schemas.js';
 
 /**
  * The company reads its applicants and moves them (docs/phase-3/BATCH-3-APPLICANTS.md). A person always decides (G5/T5):
@@ -73,6 +73,25 @@ export class CompanyApplicationService {
     await this.staff.require('company_owner', 'recruiter');
     const status = await this.repo.changeStage(id, input.to_status, input.reason_code ?? null, input.note ?? null);
     return { application_id: id, status };
+  }
+
+  /** One move for many applications; each one stands alone, and the batch can be undone for 30 seconds. */
+  async bulkChangeStage(input: BulkStageInput) {
+    await this.staff.require('company_owner', 'recruiter');
+    const r = await this.repo.bulkChangeStage(input.application_ids, input.to_status, input.reason_code ?? null, input.note ?? null);
+    return {
+      undo_token: r.operation_id,
+      to_status: r.to_status,
+      moved: r.moved,
+      undo_expires_at: new Date(r.undo_expires_at).toISOString(),
+      results: r.results.map((x) => ({ application_id: x.application_id, outcome: x.outcome, reason: x.reason ?? null })),
+    };
+  }
+
+  async undoBulkStage(operationId: string) {
+    await this.staff.require('company_owner', 'recruiter');
+    const r = await this.repo.undoBulkStage(operationId);
+    return { undo_token: r.operation_id, restored: r.restored, results: r.results };
   }
 
   async unlockContact(id: string) {

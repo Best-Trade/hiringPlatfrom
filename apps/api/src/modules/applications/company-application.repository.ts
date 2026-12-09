@@ -53,6 +53,20 @@ export interface FactColumns {
   fact_date: string | null;
 }
 
+export interface BulkResult {
+  operation_id: string;
+  to_status: string;
+  moved: number;
+  undo_expires_at: string;
+  results: Array<{ application_id: string; outcome: 'moved' | 'unchanged' | 'refused'; reason: string | null }>;
+}
+
+export interface UndoResult {
+  operation_id: string;
+  restored: number;
+  results: Array<{ application_id: string; outcome: 'restored' | 'skipped' }>;
+}
+
 export interface ApplicantFilter {
   jobId: string;
   status: string | null;
@@ -177,6 +191,20 @@ export class CompanyApplicationRepository extends BaseRepository {
 
   unlockContact(id: string): Promise<{ phone_e164: string; email: string | null }> {
     return this.one('SELECT phone_e164, email::text AS email FROM app.unlock_contact($1)', [id], 'application_not_found');
+  }
+
+  /** jsonb {operation_id, to_status, moved, undo_expires_at, results[]} from app.bulk_change_stage (migration 022). */
+  bulkChangeStage(ids: string[], to: string, reason: string | null, note: string | null): Promise<BulkResult> {
+    return this.scalar<BulkResult>('SELECT app.bulk_change_stage($1::uuid[], $2::app.application_status, $3, $4) AS v', [
+      ids,
+      to,
+      reason,
+      note,
+    ]);
+  }
+
+  undoBulkStage(operationId: string): Promise<UndoResult> {
+    return this.scalar<UndoResult>('SELECT app.undo_bulk_stage($1) AS v', [operationId]);
   }
 
   rejectionReasons(): Promise<Array<{ code: string; label_ar: string }>> {

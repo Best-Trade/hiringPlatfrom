@@ -793,12 +793,64 @@ paths:
             schema:
               type: object
               required: [application_ids, to_status]
+              additionalProperties: false
               properties:
-                application_ids: { type: array, maxItems: 100, items: { type: string, format: uuid } }
-                to_status: { $ref: '#/components/schemas/ApplicationStatus' }
-                reason_code: { type: string }
+                application_ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid } }
+                to_status: { type: string, enum: [under_review, shortlisted, rejected] }
+                reason_code: { type: string, description: إجباري مع rejected، من GET /company/rejection-reasons (T5) }
+                note: { type: string, maxLength: 1000 }
       responses:
-        '200': { description: 'OK — بيرجع undo_token صالح 30 ثانية' }
+        '200':
+          description: 'OK — كل طلب لوحده: اللي مينفعش يتنقل بيرجع refused بسببه والباقي بيتنقل. undo_token صالح 30 ثانية.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [undo_token, to_status, moved, undo_expires_at, results]
+                properties:
+                  undo_token: { type: string, format: uuid }
+                  to_status: { type: string, enum: [under_review, shortlisted, rejected] }
+                  moved: { type: integer, minimum: 0 }
+                  undo_expires_at: { type: string, format: date-time }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [application_id, outcome, reason]
+                      properties:
+                        application_id: { type: string, format: uuid }
+                        outcome: { type: string, enum: [moved, unchanged, refused] }
+                        reason: { type: [string, 'null'], description: 'مع refused: application_not_found أو stage_change_not_allowed' }
+        '400': { description: 'reason_required أو invalid_reason أو bulk_size_invalid', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /company/applications/bulk-stage/{id}/undo:
+    post:
+      tags: [employer]
+      operationId: undoBulkChangeStage
+      summary: تراجع عن نقل جماعي خلال 30 ثانية، مرة واحدة. اللي اتنقل تاني من بعدها مابيتلمسش.
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [undo_token, restored, results]
+                properties:
+                  undo_token: { type: string, format: uuid }
+                  restored: { type: integer, minimum: 0 }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [application_id, outcome]
+                      properties:
+                        application_id: { type: string, format: uuid }
+                        outcome: { type: string, enum: [restored, skipped] }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'undo_expired أو already_undone', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /company/applications/{id}/contact:
     post:
       tags: [employer]
