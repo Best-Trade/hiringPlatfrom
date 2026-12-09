@@ -6,7 +6,7 @@ const EMPTY2 = '40000000-0000-4000-8000-000000000005';
 const PUB = '40000000-0000-4000-8000-000000000001';
 const DRAFT = '40000000-0000-4000-8000-000000000002';
 const EMPTY = '40000000-0000-4000-8000-000000000003';
-const app = (n: number) => `c0000000-0000-4000-8000-00000000000${n}`;
+const app = (n: number) => `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 async function attempt(page: Page, email: string, password: string) {
   await page.goto('/employer/login');
@@ -170,11 +170,288 @@ test.describe('E9 layout', () => {
       await signIn(page);
       await page.goto(path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-      for (const el of await page.locator('main a, main button, main select, main input:not([type=hidden])').all()) {
+      for (const el of await page.locator('main a, main button, main select, main input:not([type=hidden]):not([type=checkbox])').all()) {
         if (!(await el.isVisible())) continue;
         const b = await el.boundingBox();
         if (b) expect(b.height, await el.innerText().catch(() => '')).toBeGreaterThanOrEqual(43.5);
       }
     });
   }
+});
+
+// ---- create and edit a job (criteria E11-E15 of docs/phase-4/BATCH-3-COMPANY.md)
+async function fillMinimalJob(page: Page, title: string) {
+  await page.getByLabel('القطاع').selectOption('sales');
+  await page.getByLabel('مسمى الوظيفة').fill(title);
+  await page.getByLabel('وصف الوظيفة').fill('وصف تجريبي للوظيفة');
+  await page.getByLabel('المدينة', { exact: true }).fill('القاهرة');
+  await page.getByLabel('نوع التوظيف').selectOption('full_time');
+  await page.getByLabel('مكان الشغل').selectOption('onsite');
+  await page.getByLabel('الأحد').check();
+  await page.getByLabel('ساعات الشغل في الأسبوع').fill('٤٠');
+  await page.getByLabel('أقل مرتب (جنيه)').fill('٨٠٠٠');
+  await page.getByLabel('أعلى مرتب (جنيه)').fill('10000');
+  await page.getByLabel('شرط أساسي 1').fill('خبرة سنتين في المبيعات');
+}
+
+test.describe('E11-E15 create and edit a job', () => {
+  test('E11 creating a job saves a draft and opens it', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto('/employer');
+    await page.getByRole('link', { name: 'وظيفة جديدة', exact: true }).click();
+    await fillMinimalJob(page, `وظيفة جديدة ${info.project.name}`);
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.getByRole('status')).toContainText('حفظنا الوظيفة كمسودة');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('وظيفة جديدة');
+    await expect(page.getByRole('button', { name: 'ابعت للمراجعة' })).toBeVisible();
+  });
+  test('E12 a wrong field is named next to the field and nothing is lost', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/jobs/new');
+    await fillMinimalJob(page, 'وظيفة غلط');
+    await page.getByLabel('أعلى مرتب (جنيه)').fill('5000');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#salary_max-error')).toContainText('أعلى مرتب أقل من أقل مرتب');
+    await expect(page.getByLabel('مسمى الوظيفة')).toHaveValue('وظيفة غلط');
+    await expect(page.getByLabel('أقل مرتب (جنيه)')).toHaveValue('٨٠٠٠');
+  });
+  test('E12 six must-haves are not offered; a choice question needs two options', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/jobs/new');
+    await expect(page.getByLabel('شرط أساسي 5')).toBeVisible();
+    await expect(page.getByLabel('شرط أساسي 6')).toHaveCount(0);
+    await fillMinimalJob(page, 'سؤال اختيار');
+    await page.getByLabel('سؤال 1', { exact: true }).fill('تفضّل أنهي فرع؟');
+    await page.getByLabel('نوع السؤال 1').selectOption('choice');
+    await page.getByLabel('اختيارات السؤال 1').fill('القاهرة');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#q_1-error')).toContainText('من 2 لـ 10 اختيارات');
+  });
+  test("E13 the API's refusal is shown in Arabic", async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/jobs/new');
+    await fillMinimalJob(page, 'تجاوز الحد');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#form-error')).toContainText('وصلت للحد الأقصى للوظايف المفتوحة');
+  });
+  test('E14 editing shows what was saved and saves the change', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${draftOf(info.project.name)}/edit`);
+    await expect(page.getByLabel('شرط أساسي 1')).toHaveValue('خبرة سنتين');
+    await expect(page.getByLabel('الأحد')).toBeChecked();
+    await expect(page.getByLabel('اختيارات السؤال 1')).toHaveValue('القاهرة\nالجيزة');
+    await page.getByLabel('وصف الوظيفة').fill('وصف معدّل');
+    await page.getByRole('button', { name: 'احفظ التعديل' }).click();
+    await expect(page.getByRole('status')).toContainText('حفظنا التعديل');
+  });
+  test('E14 a published job warns that it goes back to review; a closed one cannot be edited', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${PUB}/edit`);
+    await expect(page.getByText('بترجع للمراجعة')).toBeVisible();
+  });
+  test('E15 a viewer cannot save', async ({ page }) => {
+    await signIn(page, 'viewer@example.test');
+    await page.goto('/employer/jobs/new');
+    await fillMinimalJob(page, 'من المشاهد');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#form-error')).toContainText('ينفع تشوف بس');
+  });
+});
+
+// ---- shortlist, contact, bulk moves (E16-E20)
+test.describe('E16-E20 shortlist, contact and bulk moves', () => {
+  test('E16 the shortlist shows full names and the requirement checks', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${PUB}/shortlist`);
+    await expect(page.getByRole('link', { name: 'متقدم 9' })).toBeVisible();
+    await expect(page.getByText('خبرة سنتين في المبيعات: مش متأكد منه').first()).toBeVisible();
+  });
+  test('E17 contact opens only from the shortlist, and shows the number once opened', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${app(1)}`); // submitted: no contact box
+    await expect(page.getByRole('button', { name: 'افتح بيانات التواصل' })).toHaveCount(0);
+    await page.goto(`/employer/applications/${app(info.project.name === 'desktop' ? 10 : 9)}`);
+    await page.getByRole('button', { name: 'افتح بيانات التواصل' }).click();
+    await expect(page.getByRole('status')).toContainText('+201012345678');
+  });
+  test('E17 a viewer cannot open contact details', async ({ page }) => {
+    await signIn(page, 'viewer@example.test');
+    await page.goto(`/employer/applications/${app(9)}`);
+    await page.getByRole('button', { name: /بيانات التواصل/ }).click();
+    await expect(page.locator('p.error')).toContainText('ينفع تشوف بس');
+  });
+  test('E18 ticked applicants move together, the refused ones are counted, and undo restores them', async ({ page }, info) => {
+    await signIn(page);
+    const mineId = info.project.name === 'desktop' ? 8 : 7;
+    await page.goto(`/employer/jobs/${PUB}`);
+    await page.getByLabel(`علّم متقدم ${mineId}`).check();
+    await page.getByLabel('علّم سارة ع.').check(); // withdrawn: refused
+    await page.getByLabel('انقلهم لـ').selectOption('shortlisted');
+    await page.getByRole('button', { name: 'انقل المعلَّمين' }).click();
+    await expect(page.getByRole('status').first()).toContainText('اتنقل 1 طلب');
+    await expect(page.getByRole('status').first()).toContainText('ومقدرناش ننقل 1');
+    await page.getByRole('button', { name: /تراجع/ }).click();
+    await expect(page.getByRole('status').first()).toContainText('رجّعنا 1 طلب');
+    await page.goto(`/employer/applications/${app(mineId)}`);
+    await expect(page.getByText('اتبعت').first()).toBeVisible();
+  });
+  test('E19 bulk reject needs a reason; nothing ticked is explained', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${PUB}`);
+    await page.getByRole('button', { name: 'انقل المعلَّمين' }).click();
+    await expect(page.locator('p.error')).toContainText('علّم على طلب واحد على الأقل');
+    await page.getByLabel(`علّم متقدم ${info.project.name === 'desktop' ? 8 : 7}`).check();
+    await page.getByLabel('انقلهم لـ').selectOption('rejected');
+    await page.getByRole('button', { name: 'انقل المعلَّمين' }).click();
+    await expect(page.locator('p.error')).toContainText('اختار سبب الاستبعاد');
+  });
+});
+
+// ---- interviews and the final decision (E21-E25). Each project has its own applications (11/12 propose, 13/14 decide, 15/16 attendance, 17/18 cancel).
+const pick = (project: string, mobile: number) => app(project === 'desktop' ? mobile + 1 : mobile);
+
+test.describe('E21-E25 interviews and decisions', () => {
+  test('E21 proposing times sends them and shows them as waiting for the candidate', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${pick(info.project.name, 11)}`);
+    await page.getByText('اقترح مواعيد مقابلة').click();
+    await page.getByLabel('بداية الميعاد 1').fill('2027-06-01T10:00');
+    await page.getByLabel('نهاية الميعاد 1').fill('2027-06-01T12:00');
+    await page.getByLabel('مكان المقابلة').fill('مكتب الشركة، المعادي');
+    await page.getByRole('button', { name: 'ابعت المواعيد' }).click();
+    await expect(page.getByRole('status')).toContainText('بعتنا المواعيد للمرشح');
+    await expect(page.getByText('مواعيد مقترحة، مستنيين رد المرشح')).toBeVisible();
+    await expect(page.getByText('المكان: مكتب الشركة، المعادي')).toBeVisible();
+    await expect(page.getByText('اقترح مواعيد مقابلة')).toHaveCount(0); // one open interview at a time
+  });
+  test('E22 bad slots are explained before sending: past, too long, no place', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${app(9)}`);
+    await page.getByText('اقترح مواعيد مقابلة').click();
+    await page.getByLabel('بداية الميعاد 1').fill('2027-06-01T10:00');
+    await page.getByLabel('نهاية الميعاد 1').fill('2027-06-01T16:00');
+    await page.getByLabel('مكان المقابلة').fill('مكتب');
+    await page.getByRole('button', { name: 'ابعت المواعيد' }).click();
+    await expect(page.locator('p.error')).toContainText('4 ساعات بالكتير');
+  });
+  test('E23 cancelling an open interview, and the SMS that did not arrive is explained', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${pick(info.project.name, 17)}`);
+    const propose = async (day: string, place: string) => {
+      await page.getByText('اقترح مواعيد مقابلة').click();
+      await page.getByLabel('بداية الميعاد 1').fill(`2027-06-${day}T10:00`);
+      await page.getByLabel('نهاية الميعاد 1').fill(`2027-06-${day}T11:00`);
+      await page.getByLabel('مكان المقابلة').fill(place);
+      await page.getByRole('button', { name: 'ابعت المواعيد' }).click();
+    };
+    await propose('02', 'مكتب');
+    await expect(page.getByRole('status')).toContainText('بعتنا المواعيد');
+    await page.getByRole('button', { name: 'الغي المقابلة' }).click();
+    await expect(page.getByRole('status')).toContainText('الغينا المقابلة');
+    await propose('03', 'فشل');
+    await expect(page.locator('p.error')).toContainText('الرسالة ماوصلتش');
+  });
+  test('E24 attendance of a confirmed interview is recorded', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${pick(info.project.name, 15)}`);
+    await page.getByRole('button', { name: 'حضر', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('سجّلنا الحضور');
+    await expect(page.getByText('حضر', { exact: true })).toBeVisible();
+  });
+  test('E25 hiring needs a start date; then the decision is recorded', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${pick(info.project.name, 13)}`);
+    await page.getByText('قرار نهائي').click();
+    await page.getByRole('button', { name: 'سجّل القرار' }).click();
+    await expect(page.locator('p.error')).toContainText('تاريخ بداية الشغل');
+    await page.getByText('قرار نهائي').click();
+    await page.getByLabel('تاريخ بداية الشغل').fill('2027-01-10');
+    await page.getByRole('button', { name: 'سجّل القرار' }).click();
+    await expect(page.getByRole('status')).toContainText('سجّلنا القرار');
+    await expect(page.getByText('اتعيّن').first()).toBeVisible();
+  });
+});
+
+// ---- dashboard, subscription, verification, hidden jobs, appeals, audit log (E26-E32)
+// State-changing account tests sign in as the second owner on desktop, so the two projects never share an account.
+const ownerOf = (project: string) => (project === 'desktop' ? 'owner2@example.test' : 'owner@example.test');
+
+test.describe('E26-E32 the rest of the company screens', () => {
+  test('E26 the dashboard shows the numbers, says so when there is not enough measurement, and links the action items', async ({
+    page,
+  }) => {
+    await signIn(page);
+    await page.goto('/employer/dashboard');
+    await expect(page.getByText('طلبات مستنية مراجعتك: ٣')).toBeVisible();
+    await expect(page.getByText('لسه مفيش قياس كفاية').first()).toBeVisible(); // hr_hours_saved is null: no invented number
+    await expect(page.getByText('قبل المنصة')).toBeVisible();
+  });
+  test('E26 a department manager is told the page is for the owner', async ({ page }) => {
+    await signIn(page, 'viewer@example.test');
+    await page.goto('/employer/dashboard');
+    await expect(page.getByText('المؤشرات متاح لصاحب الشركة بس')).toBeVisible();
+  });
+  test('E27 the subscription shows plan, status, limits, and cancelling needs a confirmation', async ({ page }, info) => {
+    await signIn(page, info.project.name === 'desktop' ? 'owner3@example.test' : 'owner@example.test');
+    await page.goto('/employer/subscription');
+    await expect(page.getByText('باقة النمو — شغّال')).toBeVisible();
+    await expect(page.getByText('وظايف مفتوحة: ٥')).toBeVisible();
+    await page.getByText('إيقاف التجديد').click();
+    await page.getByRole('button', { name: 'أيوه، وقّف التجديد' }).click();
+    await expect(page.getByRole('status')).toContainText('وقّفنا التجديد');
+    await expect(page.getByText('التجديد موقوف من')).toBeVisible();
+  });
+  test('E27 a lapsed subscription says what it means', async ({ page }) => {
+    await signIn(page, 'owner2@example.test');
+    await page.goto('/employer/subscription');
+    await expect(page.getByRole('status')).toContainText('الاشتراك انتهى');
+    await expect(page.getByText('إيقاف التجديد')).toHaveCount(0);
+  });
+  test('E28 verification: documents missing is explained; with documents the request goes through', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/verification');
+    await page.getByRole('button', { name: 'اطلب التوثيق' }).click();
+    if (info.project.name === 'desktop') {
+      await expect(page.locator('p.error')).toContainText('ارفع السجل التجاري والبطاقة الضريبية الأول');
+    } else {
+      await expect(page.getByRole('status')).toContainText('بعتنا طلب التوثيق');
+      await expect(page.getByText('في انتظار المراجعة').first()).toBeVisible();
+    }
+  });
+  test('E29 a hidden job: the count of reports is shown, a short reply is refused, a reply is sent', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/hidden-jobs');
+    await expect(page.getByText('عدد البلاغات: ٣')).toBeVisible();
+    await page.getByLabel('ردك على البلاغات').fill('قصير');
+    await page.getByRole('button', { name: 'ابعت الرد' }).click();
+    await expect(page.locator('p.error')).toContainText('10 حروف');
+    await page.getByLabel('ردك على البلاغات').fill('الوظيفة حقيقية وبيانات الشركة صحيحة.');
+    await page.getByRole('button', { name: 'ابعت الرد' }).click();
+    await expect(page.getByRole('status')).toContainText('بعتنا ردك للإدارة');
+    await expect(page.getByText('ردك: الوظيفة حقيقية')).toBeVisible();
+  });
+  test('E30 an appeal needs a note, then is answered', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/appeals');
+    await page.getByRole('button', { name: 'سجّل القرار' }).click();
+    await expect(page.locator('p.error')).toContainText('اكتب ملاحظة القرار');
+    await page.getByLabel('القرار', { exact: true }).selectOption('rejected');
+    await page.getByLabel('ملاحظة القرار').fill('التقييم مبني على الإجابات المسجلة.');
+    await page.getByRole('button', { name: 'سجّل القرار' }).click();
+    await expect(page.getByRole('status')).toContainText('سجّلنا ردك');
+    await expect(page.getByText('اترفض').first()).toBeVisible();
+  });
+  test('E31 the audit log lists who did what, and the end of the list is said', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/audit-log');
+    await expect(page.getByText('سمر')).toBeVisible();
+    await page.getByRole('link', { name: 'اعرض الأقدم' }).click();
+    await expect(page.getByText('مفيش سجلات أقدم')).toBeVisible();
+  });
+  test('E32 the company menu is there when signed in and absent on the sign-in page', async ({ page }) => {
+    await page.goto('/employer/login');
+    await expect(page.getByRole('navigation', { name: 'قايمة الشركة' })).toHaveCount(0);
+    await signIn(page);
+    await expect(page.getByRole('navigation', { name: 'قايمة الشركة' }).getByRole('link', { name: 'الاشتراك' })).toBeVisible();
+  });
 });

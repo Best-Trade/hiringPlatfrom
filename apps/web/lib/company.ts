@@ -18,6 +18,23 @@ export function unwrapForCompanyPage<T>(r: Result<T>, next: string): T {
 }
 
 export type JobStatus = 'draft' | 'pending_review' | 'published' | 'paused' | 'hidden' | 'closed' | 'expired';
+export interface JobBody {
+  category: string;
+  job_title_id: string | null;
+  title: string;
+  description: string;
+  city: string;
+  area: string | null;
+  employment_type: string;
+  workplace: string;
+  schedule: { work_days: number[]; start_time?: string; end_time?: string; shift: string; weekly_hours: number };
+  salary: { min: number; max: number; basis: string; structure: string; show_in_ad: boolean };
+  confidential: boolean;
+  track: 'standard' | 'pilot';
+  shortlist_size: number;
+  requirements: { kind: 'must' | 'nice'; text: string; is_uncertain: boolean }[];
+  screening_questions?: { qtype: 'yes_no' | 'choice' | 'text'; prompt: string; options?: string[]; required: boolean }[];
+}
 export interface CompanyJob {
   id: string;
   slug: string;
@@ -25,17 +42,27 @@ export interface CompanyJob {
   title: string;
   description?: string;
   category: string;
+  job_title_id?: string | null;
   city: string;
   area?: string | null;
   employment_type: string;
   workplace: string;
-  salary?: { min: number; max: number; basis: string } | null;
+  schedule?: { work_days: number[]; start_time?: string; end_time?: string; shift?: string; weekly_hours?: number };
+  salary?: { min: number; max: number; basis: string; structure?: string; show_in_ad?: boolean } | null;
+  confidential?: boolean;
+  track?: 'standard' | 'pilot';
+  shortlist_size?: number;
+  requirements?: { kind: 'must' | 'nice'; text: string; weight?: number; is_uncertain?: boolean }[];
+  screening_questions?: { qtype: 'yes_no' | 'choice' | 'text'; prompt: string; options?: string[]; required?: boolean }[];
   counts?: Record<string, number>;
   review?: { decision: 'publish' | 'return_to_company'; reason_code: string | null; note: string | null; decided_at: string } | null;
 }
 export const listCompanyJobs = (token: string, status?: string) =>
   call<CompanyJob[]>(`/v1/company/jobs${status ? `?status=${encodeURIComponent(status)}` : ''}`, { token });
 export const getCompanyJob = (id: string, token: string) => call<CompanyJob>(`/v1/company/jobs/${encodeURIComponent(id)}`, { token });
+export const createJob = (body: JobBody, token: string) => call<CompanyJob>('/v1/company/jobs', { method: 'POST', token, body });
+export const updateJob = (id: string, body: JobBody, token: string) =>
+  call<CompanyJob>(`/v1/company/jobs/${encodeURIComponent(id)}`, { method: 'PATCH', token, body });
 export const submitJobForReview = (id: string, token: string) =>
   call<unknown>(`/v1/company/jobs/${encodeURIComponent(id)}/submit-for-review`, { method: 'POST', token });
 export const closeJob = (id: string, token: string) =>
@@ -115,3 +142,170 @@ export const MOVES: Partial<Record<ApplicationStatus, ('under_review' | 'shortli
   shortlisted: ['under_review', 'rejected'],
   interview_scheduled: ['rejected'],
 };
+
+export interface ShortlistEntry extends ApplicantRow {
+  checks: ApplicationDetail['checks'];
+  plus?: string | null;
+  minus?: string | null;
+}
+export const getShortlist = (id: string, token: string) =>
+  call<ShortlistEntry[]>(`/v1/company/jobs/${encodeURIComponent(id)}/shortlist`, { token });
+export const unlockContact = (id: string, token: string) =>
+  call<{ phone_e164: string; email: string | null }>(`/v1/company/applications/${encodeURIComponent(id)}/contact`, {
+    method: 'POST',
+    token,
+  });
+
+export interface BulkResult {
+  undo_token: string;
+  to_status: string;
+  moved: number;
+  undo_expires_at: string;
+  results: { application_id: string; outcome: 'moved' | 'unchanged' | 'refused'; reason: string | null }[];
+}
+export const bulkChangeStage = (
+  token: string,
+  body: { application_ids: string[]; to_status: string; reason_code?: string; note?: string },
+) => call<BulkResult>('/v1/company/applications/bulk-stage', { method: 'POST', token, body });
+export const undoBulkStage = (undoToken: string, token: string) =>
+  call<{ undo_token: string; restored: number; results: { application_id: string; outcome: 'restored' | 'skipped' }[] }>(
+    `/v1/company/applications/bulk-stage/${encodeURIComponent(undoToken)}/undo`,
+    { method: 'POST', token },
+  );
+
+export type InterviewStatus =
+  'proposed' | 'confirmed' | 'reschedule_requested' | 'cancelled_by_candidate' | 'cancelled_by_company' | 'attended' | 'no_show';
+export interface CompanyInterview {
+  id: string;
+  status: InterviewStatus;
+  location: string | null;
+  slots: { start: string; end: string }[];
+  scheduled: { start: string; end: string } | null;
+  confirm_deadline: string | null;
+  link_expires_at: string;
+}
+export const listApplicationInterviews = (id: string, token: string) =>
+  call<CompanyInterview[]>(`/v1/company/applications/${encodeURIComponent(id)}/interviews`, { token });
+export const proposeInterview = (
+  id: string,
+  token: string,
+  body: { slots: { start: string; end: string }[]; location: string; confirm_deadline?: string },
+) =>
+  call<{ interview_id: string; status: 'proposed'; link_expires_at: string; sms: 'sent' | 'failed' }>(
+    `/v1/company/applications/${encodeURIComponent(id)}/interviews`,
+    { method: 'POST', token, body },
+  );
+export const cancelInterview = (id: string, token: string, reason?: string) =>
+  call<{ interview_id: string; status: string; sms: 'sent' | 'failed' | 'not_needed' }>(
+    `/v1/company/interviews/${encodeURIComponent(id)}/cancel`,
+    { method: 'POST', token, body: reason ? { reason } : {} },
+  );
+export const markAttendance = (id: string, token: string, attended: boolean) =>
+  call<{ interview_id: string; status: string; response_due_at: string | null; sms: string }>(
+    `/v1/company/interviews/${encodeURIComponent(id)}/attendance`,
+    { method: 'POST', token, body: { attended } },
+  );
+export const recordDecision = (
+  id: string,
+  token: string,
+  body: { decision: 'hired' | 'rejected' | 'offer_declined'; reason_code?: string; start_date?: string; targets_agreed?: string },
+) =>
+  call<{ decision_id: string; application_id: string; status: string; outcome_check_due: string | null }>(
+    `/v1/company/applications/${encodeURIComponent(id)}/decision`,
+    { method: 'POST', token, body },
+  );
+
+// ---- dashboard, subscription, verification, hidden jobs, appeals, audit log
+export interface Dashboard {
+  time_to_qualified_shortlist_days: number | null;
+  baseline_time_to_shortlist_days: number | null;
+  hr_hours_saved: number | null;
+  interview_attendance_pct: number | null;
+  retention_90d: { retained: number; total: number } | null;
+  action_items: { kind: string; count: number; link: string }[];
+}
+export const getDashboard = (token: string) => call<Dashboard>('/v1/company/dashboard', { token });
+
+export interface Subscription {
+  plan: {
+    code: string;
+    name_ar: string;
+    max_open_jobs?: number;
+    max_team_members?: number;
+    monthly_applicants_limit?: number;
+    monthly_sms_limit?: number;
+  };
+  status: 'trial' | 'active' | 'grace' | 'lapsed' | 'deleted';
+  founding_partner: boolean;
+  current_period_end: string;
+  cancelled_at: string | null;
+  payment_method: 'card_auto' | 'manual' | null;
+}
+export const getSubscription = (token: string) => call<Subscription>('/v1/employer/subscription', { token });
+export const cancelSubscription = (token: string) => call<unknown>('/v1/employer/subscription/cancel', { method: 'POST', token });
+
+export interface VerificationState {
+  verification: 'not_submitted' | 'pending' | 'verified' | 'needs_correction' | 'rejected';
+  expires_at: string | null;
+  documents: { doc_type: string; status: string; reason_code: string | null; note: string | null; uploaded_at: string }[];
+}
+export const getVerification = (token: string) => call<VerificationState>('/v1/employer/verification', { token });
+export const requestVerification = (token: string) => call<unknown>('/v1/employer/verification', { method: 'POST', token });
+
+export interface HideEvent {
+  id: string;
+  job_id: string;
+  reason_code: string;
+  report_count: number;
+  created_at: string;
+  response_due_at: string;
+  company_response: string | null;
+  responded_at: string | null;
+  decision: 'restored' | 'kept_hidden' | null;
+  decided_at: string | null;
+}
+export const listHideEvents = (token: string) => call<HideEvent[]>('/v1/employer/job-hide-events', { token });
+export const respondToHide = (id: string, response: string, token: string) =>
+  call<unknown>(`/v1/employer/job-hide-events/${encodeURIComponent(id)}/response`, { method: 'POST', token, body: { response } });
+
+export interface Appeal {
+  id: string;
+  kind: string;
+  status: 'submitted' | 'in_review' | 'accepted' | 'rejected';
+  body: string;
+  due_at: string;
+  overdue?: boolean;
+  resolution_note: string | null;
+  resolved_at: string | null;
+  created_at: string;
+}
+export const listAppeals = (token: string) => call<Appeal[]>('/v1/company/appeals', { token });
+export const resolveAppeal = (id: string, body: { decision: 'accepted' | 'rejected'; resolution_note: string }, token: string) =>
+  call<Appeal>(`/v1/company/appeals/${encodeURIComponent(id)}/resolve`, { method: 'POST', token, body });
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  actor_kind: string;
+  actor_name: string;
+  action: string;
+  entity_type: string;
+  reason: string | null;
+}
+export const getAuditLog = (token: string, cursor?: string) =>
+  call<AuditEntry[]>(`/v1/company/audit-log${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { token });
+
+/** A page of its own: the data, or "not for this role" (403), or null when the API could not be reached (the page shows its error state). */
+export async function loadForPage<T>(p: Promise<Result<T>>, next: string): Promise<{ data: T | null; forbidden: boolean }> {
+  try {
+    const r = await p;
+    if (r.ok) return { data: r.data, forbidden: false };
+    if (r.problem.status === 401) redirect(`/employer/session/refresh?next=${encodeURIComponent(next)}`);
+    if (r.problem.status === 403) return { data: null, forbidden: true };
+    if (r.problem.status === 404) notFound();
+    return { data: null, forbidden: false };
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    return { data: null, forbidden: false };
+  }
+}
