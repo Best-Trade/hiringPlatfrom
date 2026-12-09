@@ -295,14 +295,50 @@ export interface AuditEntry {
 export const getAuditLog = (token: string, cursor?: string) =>
   call<AuditEntry[]>(`/v1/company/audit-log${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { token });
 
+// ---- team and hire results (not in the real API yet: see docs/phase-4/BATCH-4-COMPANY.md)
+export interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+  role: 'company_owner' | 'recruiter' | 'dept_manager';
+  status: 'invited' | 'active' | 'disabled';
+}
+export const listTeam = (token: string) => call<TeamMember[]>('/v1/company/team', { token });
+export const inviteTeamMember = (body: { email: string; role: 'recruiter' | 'dept_manager'; job_ids?: string[] }, token: string) =>
+  call<unknown>('/v1/company/team', { method: 'POST', token, body });
+
+export type HireResultCode = 'pending' | 'not_retained' | 'retained_successful' | 'retained_not_successful' | 'not_measurable';
+export interface HireResults {
+  items: { decision_id: string; due_at: string; result: HireResultCode }[];
+  counts: Record<string, number>;
+}
+export const listHireResults = (token: string) => call<HireResults>('/v1/company/hire-results', { token });
+export interface HireOutcomeBody {
+  still_employed: boolean;
+  passed_probation?: 'yes' | 'no' | 'no_probation';
+  met_targets?: 'yes' | 'partially' | 'no' | 'no_targets';
+  left_by?: 'employee' | 'company';
+  leave_reason?: 'better_offer' | 'schedule_location' | 'performance' | 'personal' | 'unknown' | 'other';
+  note?: string;
+}
+export const submitHireOutcome = (id: string, body: HireOutcomeBody, token: string) =>
+  call<unknown>(`/v1/company/hire-outcomes/${encodeURIComponent(id)}`, { method: 'PUT', token, body });
+
 /** A page of its own: the data, or "not for this role" (403), or null when the API could not be reached (the page shows its error state). */
-export async function loadForPage<T>(p: Promise<Result<T>>, next: string): Promise<{ data: T | null; forbidden: boolean }> {
+export async function loadForPage<T>(
+  p: Promise<Result<T>>,
+  next: string,
+  opts: { missingIsNotReady?: boolean } = {},
+): Promise<{ data: T | null; forbidden: boolean; notReady?: boolean }> {
   try {
     const r = await p;
     if (r.ok) return { data: r.data, forbidden: false };
     if (r.problem.status === 401) redirect(`/employer/session/refresh?next=${encodeURIComponent(next)}`);
     if (r.problem.status === 403) return { data: null, forbidden: true };
-    if (r.problem.status === 404) notFound();
+    if (r.problem.status === 404) {
+      if (opts.missingIsNotReady) return { data: null, forbidden: false, notReady: true };
+      notFound();
+    }
     return { data: null, forbidden: false };
   } catch (e) {
     if (!(e instanceof ApiError)) throw e;

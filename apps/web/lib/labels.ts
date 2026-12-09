@@ -113,3 +113,17 @@ export const subscriptionStatusLabel = (c: string): string => SUB[c] ?? c;
 export const verificationLabel = (c: string): string => VERIF[c] ?? c;
 export const appealStatusLabel = (c: string): string => APPEAL[c] ?? c;
 export const hideDecisionLabel = (c: string | null): string => (c ? (HIDE[c] ?? c) : 'مستنيين قرار الإدارة');
+
+const TEAM_ROLES: Record<string, string> = { company_owner: 'صاحب الشركة', recruiter: 'مسؤول توظيف', dept_manager: 'مدير قسم' };
+export const teamRoleLabel = (r: string): string => TEAM_ROLES[r] ?? r;
+const TEAM_STATUS: Record<string, string> = { invited: 'الدعوة اتبعتت', active: 'شغّال', disabled: 'موقوف' };
+export const teamStatusLabel = (s: string): string => TEAM_STATUS[s] ?? s;
+// Only the API's own result: the page never decides "success" itself.
+const HIRE_RESULTS: Record<string, string> = {
+  pending: 'لسه مستني تقييم الـ 90 يوم',
+  not_retained: 'مكمّلش',
+  retained_successful: 'كمّل وناجح',
+  retained_not_successful: 'كمّل وغير ناجح',
+  not_measurable: 'مش قابل للقياس',
+};
+export const hireResultLabel = (r: string): string => HIRE_RESULTS[r] ?? r;
