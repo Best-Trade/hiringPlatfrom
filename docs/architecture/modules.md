@@ -66,7 +66,9 @@ A module may import only from modules on lower levels, and only through their `i
 | `trust-safety` | organizations, jobs, candidates, applications, interviews, platform |
 | `internships` | organizations, candidates, identity, platform |
 
-The graph has no cycles. A lint rule in CI will enforce it.
+The graph has no cycles. `pnpm check:modules` (scripts/check-module-boundaries.mjs, part of `pnpm check` and CI) enforces this table and the `index.ts` rule; keep its copy of the table in step with this one.
+
+The staff member's role is read through `StaffAccess` in `src/shared/`: it is part of the request's authorization, like the session context, so every module may use it without depending on `identity`.
 
 ## Communication
 
