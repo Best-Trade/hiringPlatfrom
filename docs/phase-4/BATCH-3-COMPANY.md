@@ -35,3 +35,14 @@ Known gap: there is no endpoint to list approved job titles (S6), so the form ke
 - **E23 Cancel.** An open interview can be cancelled; "the SMS did not arrive" tells the person to cancel and propose again.
 - **E24 Attendance.** A confirmed interview is marked attended or no-show; refusals ("not confirmed", "not started") are explained.
 - **E25 Decision.** Hired (start date required), offer declined, rejected (reason from the fixed list). After the shortlist only.
+
+## The rest of the company screens
+
+- **E26 Dashboard.** Action items with their links, and the figures with the baseline when it exists. A figure the API has no measurement
+  for is said to be missing ("not enough measurement yet"), never filled in. A department manager sees "owner only".
+- **E27 Subscription.** Plan, live status, period end, limits; stopping renewal behind a confirmation; a lapsed subscription says what it means.
+- **E28 Verification.** State, documents, request button; "documents incomplete" explained. (Uploading documents needs the file service, Phase 5.)
+- **E29 Hidden jobs.** The number of reports only (never who), the reply deadline, a reply of at least 10 characters.
+- **E30 Appeals.** List with the deadline and overdue mark; accept or reject with a note.
+- **E31 Audit log.** Who did what and when, paged; the end of the list is said.
+- **E32 Menu.** The company menu is on every company page once signed in, and not on the sign-in page.

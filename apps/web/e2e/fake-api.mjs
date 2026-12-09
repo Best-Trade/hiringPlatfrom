@@ -103,6 +103,64 @@ const CJOBS = {
   }),
   [CJ_EMPTY2]: cjob(CJ_EMPTY2, 'وظيفة من غير متقدمين ٢', 'published', { counts: { applications: 0 } }),
 };
+const ACCT = new Map(); // staff -> subscription, verification, hide events and appeals of that account
+const acct = (who) => {
+  if (!ACCT.has(who))
+    ACCT.set(who, {
+      sub: {
+        plan: { code: 'growth', name_ar: 'باقة النمو', max_open_jobs: 5, max_team_members: 3 },
+        status: who === 'owner2' ? 'lapsed' : 'active',
+        founding_partner: false,
+        current_period_end: '2027-01-01T00:00:00.000Z',
+        cancelled_at: null,
+        payment_method: 'manual',
+      },
+      ver: {
+        verification: 'not_submitted',
+        expires_at: null,
+        documents:
+          who === 'owner2'
+            ? []
+            : [
+                {
+                  doc_type: 'commercial_register',
+                  status: 'uploaded',
+                  reason_code: null,
+                  note: null,
+                  uploaded_at: '2026-12-01T00:00:00.000Z',
+                },
+              ],
+      },
+      hides: [
+        {
+          id: '80000000-0000-4000-8000-000000000001',
+          job_id: '40000000-0000-4000-8000-000000000001',
+          reason_code: 'misleading',
+          report_count: 3,
+          created_at: '2026-12-08T10:00:00.000Z',
+          response_due_at: '2026-12-12T10:00:00.000Z',
+          company_response: null,
+          responded_at: null,
+          decision: null,
+          decided_at: null,
+        },
+      ],
+      appeals: [
+        {
+          id: '81000000-0000-4000-8000-000000000001',
+          kind: 'result_dispute',
+          status: 'submitted',
+          body: 'أنا شايف إن التقييم غلط',
+          due_at: '2026-12-16T10:00:00.000Z',
+          overdue: false,
+          resolution_note: null,
+          resolved_at: null,
+          created_at: '2026-12-08T10:00:00.000Z',
+        },
+      ],
+    });
+  return ACCT.get(who);
+};
 const UNDO = new Map();
 const IVS = new Map(); // application id -> interviews
 for (const n of [15, 16]) {
@@ -219,7 +277,7 @@ createServer(async (req, res) => {
   }
   if (path === '/v1/auth/refresh') {
     const b = await readBody(req);
-    const who = /^srt-(owner|viewer)-/.exec(b.refresh_token ?? '')?.[1];
+    const who = /^srt-(owner[23]?|viewer)-/.exec(b.refresh_token ?? '')?.[1];
     if (who) return res.end(JSON.stringify({ access_token: `sat-${who}`, refresh_token: `srt-${who}-${Date.now()}000`, expires_in: 900 }));
     const phone = /^rt-(\+\d+)-/.exec(b.refresh_token ?? '')?.[1];
     if (!phone) return problem(res, 401, 'invalid_refresh_token', 'سجّل دخول تاني.');
@@ -300,14 +358,88 @@ createServer(async (req, res) => {
   // ---- company side. Staff: owner@example.test / Passw0rd! (full rights), viewer@example.test (department manager: reads only).
   if (path === '/v1/auth/staff/login') {
     const b = await readBody(req);
-    const who = { 'owner@example.test': 'owner', 'viewer@example.test': 'viewer' }[b.email];
+    const who = {
+      'owner@example.test': 'owner',
+      'owner2@example.test': 'owner2',
+      'owner3@example.test': 'owner3',
+      'viewer@example.test': 'viewer',
+    }[b.email];
     if (!who || b.password !== 'Passw0rd!') return problem(res, 401, 'invalid_credentials', 'غلط.');
     return res.end(JSON.stringify({ access_token: `sat-${who}`, refresh_token: `srt-${who}-0000000000000000`, expires_in: 900 }));
   }
-  if (path.startsWith('/v1/company/')) {
-    const who = /^Bearer sat-(owner|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
+  if (path.startsWith('/v1/employer/')) {
+    const who = /^Bearer sat-(owner[23]?|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
     if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
-    const write = who === 'owner';
+    const st = acct(who);
+    if (path === '/v1/employer/job-hide-events') return res.end(JSON.stringify(st.hides));
+    const hr = /^\/v1\/employer\/job-hide-events\/([^/]+)\/response$/.exec(path);
+    if (hr) {
+      const h = st.hides.find((x) => x.id === hr[1]);
+      if (!h) return problem(res, 404, 'not_found', 'مش موجود.');
+      h.company_response = (await readBody(req)).response;
+      res.statusCode = 204;
+      return res.end();
+    }
+    if (who === 'viewer') return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+    if (path === '/v1/employer/subscription') return res.end(JSON.stringify(st.sub));
+    if (path === '/v1/employer/subscription/cancel') {
+      st.sub.cancelled_at = '2026-12-09T10:00:00.000Z';
+      res.statusCode = 204;
+      return res.end();
+    }
+    if (path === '/v1/employer/verification' && req.method === 'GET') return res.end(JSON.stringify(st.ver));
+    if (path === '/v1/employer/verification') {
+      if (st.ver.documents.length === 0) return problem(res, 409, 'documents_incomplete', 'ارفع المستندات.');
+      st.ver.verification = 'pending';
+      res.statusCode = 204;
+      return res.end();
+    }
+  }
+  if (path.startsWith('/v1/company/')) {
+    const who = /^Bearer sat-(owner[23]?|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    const write = who !== 'viewer';
+    if (path === '/v1/company/dashboard') {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      return res.end(
+        JSON.stringify({
+          time_to_qualified_shortlist_days: 4.5,
+          baseline_time_to_shortlist_days: 14,
+          hr_hours_saved: null,
+          interview_attendance_pct: 80,
+          retention_90d: null,
+          action_items: [{ kind: 'applications_to_review', count: 3, link: '/employer/jobs' }],
+        }),
+      );
+    }
+    if (path === '/v1/company/appeals') return res.end(JSON.stringify(acct(who).appeals));
+    const ap = /^\/v1\/company\/appeals\/([^/]+)\/resolve$/.exec(path);
+    if (ap) {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const a = acct(who).appeals.find((x) => x.id === ap[1]);
+      if (!a) return problem(res, 404, 'not_found', 'مش موجود.');
+      const b = await readBody(req);
+      a.status = b.decision;
+      a.resolution_note = b.resolution_note;
+      return res.end(JSON.stringify(a));
+    }
+    if (path === '/v1/company/audit-log') {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      if (url.searchParams.get('cursor')) return res.end('[]');
+      return res.end(
+        JSON.stringify([
+          {
+            id: '9',
+            at: '2026-12-09T10:00:00.000Z',
+            actor_kind: 'staff',
+            actor_name: 'سمر',
+            action: 'contact.unlock',
+            entity_type: 'candidate',
+            reason: null,
+          },
+        ]),
+      );
+    }
     if (path === '/v1/company/jobs' && req.method === 'POST') {
       if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
       const b = await readBody(req);

@@ -17,5 +17,11 @@ export const EMPLOYER_PROBLEMS: Record<string, string> = {
   start_date: 'اكتب تاريخ بداية الشغل بالشكل ده: 2026-12-20.',
   decision_taken: 'القرار اتاخد قبل كده.',
   decision_not_allowed: 'القرار النهائي بيتاخد بعد القايمة المختصرة.',
+  response_short: 'اكتب رد من 10 حروف على الأقل.',
+  note_required: 'اكتب ملاحظة القرار.',
+  documents_incomplete: 'ارفع السجل التجاري والبطاقة الضريبية الأول.',
+  verification_not_requestable: 'مينفعش تطلب التوثيق في الحالة دي.',
+  response_window_closed: 'ميعاد الرد خلص.',
+  already_decided: 'الإدارة خدت قرار خلاص.',
   failed: 'مقدرناش ننفّذ العملية. جرّب تاني.',
 };

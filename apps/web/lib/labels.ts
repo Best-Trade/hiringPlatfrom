@@ -98,3 +98,18 @@ export function cairoLocalToIso(local: string): string | null {
   const t = asUtc - offset;
   return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
+
+const SUB: Record<string, string> = { trial: 'تجريبي', active: 'شغّال', grace: 'فترة سماح', lapsed: 'منتهي', deleted: 'محذوف' };
+const VERIF: Record<string, string> = {
+  not_submitted: 'لسه ماتقدّمش للتوثيق',
+  pending: 'في انتظار المراجعة',
+  verified: 'موثّقة',
+  needs_correction: 'محتاج تصحيح',
+  rejected: 'مرفوض',
+};
+const APPEAL: Record<string, string> = { submitted: 'اتقدّم', in_review: 'قيد المراجعة', accepted: 'اتقبل', rejected: 'اترفض' };
+const HIDE: Record<string, string> = { restored: 'اتعاد نشرها', kept_hidden: 'فضلت مخفية' };
+export const subscriptionStatusLabel = (c: string): string => SUB[c] ?? c;
+export const verificationLabel = (c: string): string => VERIF[c] ?? c;
+export const appealStatusLabel = (c: string): string => APPEAL[c] ?? c;
+export const hideDecisionLabel = (c: string | null): string => (c ? (HIDE[c] ?? c) : 'مستنيين قرار الإدارة');

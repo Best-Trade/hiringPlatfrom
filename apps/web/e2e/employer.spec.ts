@@ -371,3 +371,87 @@ test.describe('E21-E25 interviews and decisions', () => {
     await expect(page.getByText('اتعيّن').first()).toBeVisible();
   });
 });
+
+// ---- dashboard, subscription, verification, hidden jobs, appeals, audit log (E26-E32)
+// State-changing account tests sign in as the second owner on desktop, so the two projects never share an account.
+const ownerOf = (project: string) => (project === 'desktop' ? 'owner2@example.test' : 'owner@example.test');
+
+test.describe('E26-E32 the rest of the company screens', () => {
+  test('E26 the dashboard shows the numbers, says so when there is not enough measurement, and links the action items', async ({
+    page,
+  }) => {
+    await signIn(page);
+    await page.goto('/employer/dashboard');
+    await expect(page.getByText('طلبات مستنية مراجعتك: ٣')).toBeVisible();
+    await expect(page.getByText('لسه مفيش قياس كفاية').first()).toBeVisible(); // hr_hours_saved is null: no invented number
+    await expect(page.getByText('قبل المنصة')).toBeVisible();
+  });
+  test('E26 a department manager is told the page is for the owner', async ({ page }) => {
+    await signIn(page, 'viewer@example.test');
+    await page.goto('/employer/dashboard');
+    await expect(page.getByText('المؤشرات متاح لصاحب الشركة بس')).toBeVisible();
+  });
+  test('E27 the subscription shows plan, status, limits, and cancelling needs a confirmation', async ({ page }, info) => {
+    await signIn(page, info.project.name === 'desktop' ? 'owner3@example.test' : 'owner@example.test');
+    await page.goto('/employer/subscription');
+    await expect(page.getByText('باقة النمو — شغّال')).toBeVisible();
+    await expect(page.getByText('وظايف مفتوحة: ٥')).toBeVisible();
+    await page.getByText('إيقاف التجديد').click();
+    await page.getByRole('button', { name: 'أيوه، وقّف التجديد' }).click();
+    await expect(page.getByRole('status')).toContainText('وقّفنا التجديد');
+    await expect(page.getByText('التجديد موقوف من')).toBeVisible();
+  });
+  test('E27 a lapsed subscription says what it means', async ({ page }) => {
+    await signIn(page, 'owner2@example.test');
+    await page.goto('/employer/subscription');
+    await expect(page.getByRole('status')).toContainText('الاشتراك انتهى');
+    await expect(page.getByText('إيقاف التجديد')).toHaveCount(0);
+  });
+  test('E28 verification: documents missing is explained; with documents the request goes through', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/verification');
+    await page.getByRole('button', { name: 'اطلب التوثيق' }).click();
+    if (info.project.name === 'desktop') {
+      await expect(page.locator('p.error')).toContainText('ارفع السجل التجاري والبطاقة الضريبية الأول');
+    } else {
+      await expect(page.getByRole('status')).toContainText('بعتنا طلب التوثيق');
+      await expect(page.getByText('في انتظار المراجعة').first()).toBeVisible();
+    }
+  });
+  test('E29 a hidden job: the count of reports is shown, a short reply is refused, a reply is sent', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/hidden-jobs');
+    await expect(page.getByText('عدد البلاغات: ٣')).toBeVisible();
+    await page.getByLabel('ردك على البلاغات').fill('قصير');
+    await page.getByRole('button', { name: 'ابعت الرد' }).click();
+    await expect(page.locator('p.error')).toContainText('10 حروف');
+    await page.getByLabel('ردك على البلاغات').fill('الوظيفة حقيقية وبيانات الشركة صحيحة.');
+    await page.getByRole('button', { name: 'ابعت الرد' }).click();
+    await expect(page.getByRole('status')).toContainText('بعتنا ردك للإدارة');
+    await expect(page.getByText('ردك: الوظيفة حقيقية')).toBeVisible();
+  });
+  test('E30 an appeal needs a note, then is answered', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/appeals');
+    await page.getByRole('button', { name: 'سجّل القرار' }).click();
+    await expect(page.locator('p.error')).toContainText('اكتب ملاحظة القرار');
+    await page.getByLabel('القرار', { exact: true }).selectOption('rejected');
+    await page.getByLabel('ملاحظة القرار').fill('التقييم مبني على الإجابات المسجلة.');
+    await page.getByRole('button', { name: 'سجّل القرار' }).click();
+    await expect(page.getByRole('status')).toContainText('سجّلنا ردك');
+    await expect(page.getByText('اترفض').first()).toBeVisible();
+  });
+  test('E31 the audit log lists who did what, and the end of the list is said', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/audit-log');
+    await expect(page.getByText('سمر')).toBeVisible();
+    await page.getByRole('link', { name: 'اعرض الأقدم' }).click();
+    await expect(page.getByText('مفيش سجلات أقدم')).toBeVisible();
+  });
+  test('E32 the company menu is there when signed in and absent on the sign-in page', async ({ page }) => {
+    await page.goto('/employer/login');
+    await expect(page.getByRole('navigation', { name: 'قايمة الشركة' })).toHaveCount(0);
+    await signIn(page);
+    await expect(page.getByRole('navigation', { name: 'قايمة الشركة' }).getByRole('link', { name: 'الاشتراك' })).toBeVisible();
+  });
+});

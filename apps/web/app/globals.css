@@ -395,3 +395,16 @@ main dl div {
 main dd {
   margin-inline-start: 0;
 }
+
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0 1rem;
+  border-block-end: 1px solid var(--line);
+}
+.subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap);
+}

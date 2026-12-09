@@ -214,3 +214,98 @@ export const recordDecision = (
     `/v1/company/applications/${encodeURIComponent(id)}/decision`,
     { method: 'POST', token, body },
   );
+
+// ---- dashboard, subscription, verification, hidden jobs, appeals, audit log
+export interface Dashboard {
+  time_to_qualified_shortlist_days: number | null;
+  baseline_time_to_shortlist_days: number | null;
+  hr_hours_saved: number | null;
+  interview_attendance_pct: number | null;
+  retention_90d: { retained: number; total: number } | null;
+  action_items: { kind: string; count: number; link: string }[];
+}
+export const getDashboard = (token: string) => call<Dashboard>('/v1/company/dashboard', { token });
+
+export interface Subscription {
+  plan: {
+    code: string;
+    name_ar: string;
+    max_open_jobs?: number;
+    max_team_members?: number;
+    monthly_applicants_limit?: number;
+    monthly_sms_limit?: number;
+  };
+  status: 'trial' | 'active' | 'grace' | 'lapsed' | 'deleted';
+  founding_partner: boolean;
+  current_period_end: string;
+  cancelled_at: string | null;
+  payment_method: 'card_auto' | 'manual' | null;
+}
+export const getSubscription = (token: string) => call<Subscription>('/v1/employer/subscription', { token });
+export const cancelSubscription = (token: string) => call<unknown>('/v1/employer/subscription/cancel', { method: 'POST', token });
+
+export interface VerificationState {
+  verification: 'not_submitted' | 'pending' | 'verified' | 'needs_correction' | 'rejected';
+  expires_at: string | null;
+  documents: { doc_type: string; status: string; reason_code: string | null; note: string | null; uploaded_at: string }[];
+}
+export const getVerification = (token: string) => call<VerificationState>('/v1/employer/verification', { token });
+export const requestVerification = (token: string) => call<unknown>('/v1/employer/verification', { method: 'POST', token });
+
+export interface HideEvent {
+  id: string;
+  job_id: string;
+  reason_code: string;
+  report_count: number;
+  created_at: string;
+  response_due_at: string;
+  company_response: string | null;
+  responded_at: string | null;
+  decision: 'restored' | 'kept_hidden' | null;
+  decided_at: string | null;
+}
+export const listHideEvents = (token: string) => call<HideEvent[]>('/v1/employer/job-hide-events', { token });
+export const respondToHide = (id: string, response: string, token: string) =>
+  call<unknown>(`/v1/employer/job-hide-events/${encodeURIComponent(id)}/response`, { method: 'POST', token, body: { response } });
+
+export interface Appeal {
+  id: string;
+  kind: string;
+  status: 'submitted' | 'in_review' | 'accepted' | 'rejected';
+  body: string;
+  due_at: string;
+  overdue?: boolean;
+  resolution_note: string | null;
+  resolved_at: string | null;
+  created_at: string;
+}
+export const listAppeals = (token: string) => call<Appeal[]>('/v1/company/appeals', { token });
+export const resolveAppeal = (id: string, body: { decision: 'accepted' | 'rejected'; resolution_note: string }, token: string) =>
+  call<Appeal>(`/v1/company/appeals/${encodeURIComponent(id)}/resolve`, { method: 'POST', token, body });
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  actor_kind: string;
+  actor_name: string;
+  action: string;
+  entity_type: string;
+  reason: string | null;
+}
+export const getAuditLog = (token: string, cursor?: string) =>
+  call<AuditEntry[]>(`/v1/company/audit-log${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { token });
+
+/** A page of its own: the data, or "not for this role" (403), or null when the API could not be reached (the page shows its error state). */
+export async function loadForPage<T>(p: Promise<Result<T>>, next: string): Promise<{ data: T | null; forbidden: boolean }> {
+  try {
+    const r = await p;
+    if (r.ok) return { data: r.data, forbidden: false };
+    if (r.problem.status === 401) redirect(`/employer/session/refresh?next=${encodeURIComponent(next)}`);
+    if (r.problem.status === 403) return { data: null, forbidden: true };
+    if (r.problem.status === 404) notFound();
+    return { data: null, forbidden: false };
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    return { data: null, forbidden: false };
+  }
+}
