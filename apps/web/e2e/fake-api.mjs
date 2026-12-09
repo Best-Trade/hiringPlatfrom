@@ -235,6 +235,60 @@ const detailOf = (a) => ({
   contact_unlocked: Boolean(a.contact),
   first_viewed_at: null,
 });
+// Interview and absence links. The scenario is the start of the token, before "_":
+//   prop (3 proposed times, a deadline) | one (a single time) | resc (reschedule requested) | conf (confirmed, apology open)
+//   late (confirmed, apology window closed) | cbc (cancelled by the company) | att (attended) | dead (unknown or expired, 410)
+//   dlpass (choosing answers "deadline passed") | spass (choosing answers "time passed")
+//   abs (absence open) | absd (already answered) | absc (window closed) | absrace (open when read, closed when sent) | absdead (410)
+const DAY = 24 * 3600 * 1000;
+const slotAt = (days, hour) => {
+  const d = new Date(Date.now() + days * DAY);
+  d.setUTCHours(hour, 0, 0, 0);
+  return { start: d.toISOString(), end: new Date(d.getTime() + 3600 * 1000).toISOString() };
+};
+const ilinks = new Map();
+const ilink = (token, scn) => {
+  if (!ilinks.has(token)) {
+    const base = {
+      job_title: 'مندوب مبيعات تجريبي',
+      company_name: 'شركة تجريبية',
+      location: 'شارع التحرير ١٢، الدقي، الجيزة',
+      status: 'proposed',
+      slots: [slotAt(2, 8), slotAt(3, 10), slotAt(4, 12)],
+      scheduled: null,
+      confirm_deadline: new Date(Date.now() + DAY).toISOString(),
+      can_apologize: false,
+      log: [],
+    };
+    const by = {
+      one: { slots: [slotAt(2, 8)] },
+      resc: { status: 'reschedule_requested' },
+      conf: { status: 'confirmed', scheduled: slotAt(3, 10), can_apologize: true },
+      late: { status: 'confirmed', scheduled: slotAt(0, 23), can_apologize: false },
+      cbc: { status: 'cancelled_by_company' },
+      att: { status: 'attended', scheduled: slotAt(-1, 10) },
+    };
+    ilinks.set(token, { ...base, ...(by[scn] ?? {}) });
+  }
+  return ilinks.get(token);
+};
+// What the API sends: the stored record without the test log.
+const pub = (record) => Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'log'));
+const alinks = new Map();
+const alink = (token, scn) => {
+  if (!alinks.has(token)) {
+    alinks.set(token, {
+      job_title: 'مندوب مبيعات تجريبي',
+      company_name: 'شركة تجريبية',
+      interview_start: slotAt(-1, 10).start,
+      response_due_at: slotAt(2, 10).start,
+      answered: scn === 'absd',
+      open: scn !== 'absd' && scn !== 'absc',
+      log: [],
+    });
+  }
+  return alinks.get(token);
+};
 const problem = (res, status, code, message_ar, extra = {}) => {
   res.statusCode = status;
   res.setHeader('content-type', 'application/problem+json');
@@ -367,6 +421,63 @@ createServer(async (req, res) => {
       a.status_label_ar = 'سحبت الطلب';
       a.can_withdraw = false;
       return res.end(JSON.stringify(a));
+    }
+  }
+  // Test-only: what the stand-in received for a link token (GET /__test/links/{token}), so a test can prove what the page sent.
+  const tl = /^\/__test\/links\/([A-Za-z0-9_-]{43})$/.exec(path);
+  if (tl) return res.end(JSON.stringify({ interview: ilinks.get(tl[1])?.log ?? [], absence: alinks.get(tl[1])?.log ?? [] }));
+  // ---- the candidate's SMS links (no sign-in; the token is the credential). The scenario is the part of the token before "_",
+  // so each test makes its own token (e2e/links.spec.ts) and parallel tests never share state. See the table above ILINKS.
+  const lm = /^\/v1\/links\/(interviews|absences)\/([A-Za-z0-9_-]{43})(\/actions|\/response)?$/.exec(path);
+  if (lm) {
+    const [, kind, token, tail] = lm;
+    const scn = token.split('_')[0];
+    if (scn === 'dead' || scn === 'absdead') return problem(res, 410, 'link_invalid', 'اللينك ده انتهى أو مش صحيح.');
+    if (scn === 'boom') return problem(res, 500, 'internal_error', 'خطأ');
+    if (kind === 'interviews') {
+      const iv = ilink(token, scn);
+      if (!tail && req.method === 'GET') return res.end(JSON.stringify(pub(iv)));
+      if (tail === '/actions' && req.method === 'POST') {
+        const b = await readBody(req);
+        if (b.action === 'choose_slot') {
+          if (!['proposed', 'reschedule_requested'].includes(iv.status))
+            return problem(res, 409, 'interview_not_open', 'المقابلة دي مابقتش مفتوحة للتعديل.');
+          if (scn === 'dlpass') return problem(res, 409, 'confirm_deadline_passed', 'آخر ميعاد للتأكيد عدّى.');
+          if (scn === 'spass') return problem(res, 409, 'slot_passed', 'الميعاد ده عدّى. اختار ميعاد تاني.');
+          if (!Number.isInteger(b.slot_index) || b.slot_index < 0 || b.slot_index >= iv.slots.length)
+            return problem(res, 400, 'invalid_slot', 'اختار ميعاد من المواعيد المعروضة.');
+          iv.status = 'confirmed';
+          iv.scheduled = iv.slots[b.slot_index];
+          iv.can_apologize = true;
+          iv.log.push({ action: 'choose_slot', slot_index: b.slot_index });
+        } else if (b.action === 'request_reschedule') {
+          if (iv.status !== 'proposed') return problem(res, 409, 'interview_not_open', 'المقابلة دي مابقتش مفتوحة للتعديل.');
+          iv.status = 'reschedule_requested';
+          iv.log.push({ action: 'request_reschedule', suggested_time: b.suggested_time ?? null });
+        } else if (b.action === 'cancel') {
+          if (iv.status === 'confirmed' && !iv.can_apologize)
+            return problem(res, 409, 'apology_window_closed', 'الاعتذار من اللينك متاح لحد ساعتين قبل المقابلة. كلّم الشركة مباشرة.');
+          if (!['proposed', 'reschedule_requested', 'confirmed'].includes(iv.status))
+            return problem(res, 409, 'interview_not_open', 'المقابلة دي مابقتش مفتوحة للتعديل.');
+          iv.status = 'cancelled_by_candidate';
+          iv.log.push({ action: 'cancel', reason: b.reason ?? null });
+        } else return problem(res, 400, 'invalid_action', 'الطلب مش صح.');
+        return res.end(JSON.stringify(pub(iv)));
+      }
+    } else {
+      const ab = alink(token, scn);
+      if (!tail && req.method === 'GET') return res.end(JSON.stringify(pub(ab)));
+      if (tail === '/response' && req.method === 'POST') {
+        const b = await readBody(req);
+        if (!['attended', 'company_changed', 'emergency', 'other'].includes(b.response))
+          return problem(res, 400, 'invalid_response', 'اختار رد من القايمة.');
+        if (ab.answered) return problem(res, 409, 'already_answered', 'إنت رديت قبل كده.');
+        if (!ab.open || scn === 'absrace') return problem(res, 409, 'response_window_closed', 'مهلة الرد خلصت.');
+        ab.answered = true;
+        ab.open = false;
+        ab.log.push({ response: b.response, note: b.note ?? null });
+        return res.end(JSON.stringify(pub(ab)));
+      }
     }
   }
   // ---- company side. Staff: owner@example.test / Passw0rd! (full rights), viewer@example.test (department manager: reads only).
