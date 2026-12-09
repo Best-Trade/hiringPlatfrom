@@ -21,6 +21,7 @@
     "check:secrets": "node scripts/scan-secrets.mjs",
     "check:web-bundle": "node scripts/scan-web-bundle.mjs --self-test && node scripts/scan-web-bundle.mjs",
     "check:preview": "node scripts/check-preview.mjs",
+    "seed:preview-demo": "node scripts/seed-preview-demo.mjs",
     "test:pool": "pnpm --filter recruit-server test:pool",
     "test:sql": "bash scripts/run-sql-suites.sh hiring-local-pg",
     "db:up": "bash scripts/local-db.sh up",

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError } from '../../../lib/api';
-import { absenceResponseLabel, dateTimeLabel } from '../../../lib/labels';
+import { absenceResponseLabel, candidateDateTimeLabel } from '../../../lib/labels';
 import { ABSENCE_RESPONSES, getAbsenceLink, isLinkToken, type AbsenceLinkView } from '../../../lib/links';
 import { absenceAnswer } from './actions';
 
@@ -63,13 +63,13 @@ export default async function AbsencePage({ params, searchParams }: { params: Pr
         {view.interview_start ? (
           <div>
             <dt>ميعاد المقابلة</dt>
-            <dd>{dateTimeLabel(view.interview_start)}</dd>
+            <dd>{candidateDateTimeLabel(view.interview_start)}</dd>
           </div>
         ) : null}
         {view.open && view.response_due_at ? (
           <div>
             <dt>آخر ميعاد للرد</dt>
-            <dd>{dateTimeLabel(view.response_due_at)}</dd>
+            <dd>{candidateDateTimeLabel(view.response_due_at)}</dd>
           </div>
         ) : null}
       </dl>

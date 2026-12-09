@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError } from '../../../lib/api';
 import { getInterviewLink, isLinkToken, type InterviewLinkView } from '../../../lib/links';
-import { dateTimeLabel, interviewStatusLabel, slotLabel } from '../../../lib/labels';
+import { candidateDateTimeLabel, candidateInterviewStatusLabel, slotLabel } from '../../../lib/labels';
 import { interviewAction } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -75,7 +75,7 @@ export default async function InterviewPage({
     <main>
       <h1>مقابلة: {view.job_title}</h1>
       <p className="company">{view.company_name}</p>
-      <p className="status">{interviewStatusLabel(view.status)}</p>
+      <p className="status">{candidateInterviewStatusLabel(view.status)}</p>
       {done ? (
         <p className="notice" role="status">
           {done}
@@ -100,7 +100,7 @@ export default async function InterviewPage({
         {open && view.confirm_deadline ? (
           <div>
             <dt>آخر ميعاد للتأكيد</dt>
-            <dd>{dateTimeLabel(view.confirm_deadline)}</dd>
+            <dd>{candidateDateTimeLabel(view.confirm_deadline)}</dd>
           </div>
         ) : null}
       </dl>

@@ -72,13 +72,13 @@ const dayFormat = new Intl.DateTimeFormat('ar-EG', {
 });
 const clockFormat = new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Cairo' });
 /** "الأحد ١٣ ديسمبر ٢٠٢٦، ٥:٠٠ م". */
-export const dateTimeLabel = (iso: string | null | undefined): string | null =>
+export const candidateDateTimeLabel = (iso: string | null | undefined): string | null =>
   iso ? `${dayFormat.format(new Date(iso))}، ${clockFormat.format(new Date(iso))}` : null;
 /** A proposed time: the day, then from and to. */
 export const slotLabel = (s: { start: string; end: string }): string =>
   `${dayFormat.format(new Date(s.start))}، من ${clockFormat.format(new Date(s.start))} إلى ${clockFormat.format(new Date(s.end))}`;
 
-const INTERVIEW_STATUS: Record<string, string> = {
+const CANDIDATE_INTERVIEW_STATUS: Record<string, string> = {
   proposed: 'مستني تأكيدك',
   reschedule_requested: 'طلبت ميعاد تاني',
   confirmed: 'اتأكدت',
@@ -87,7 +87,7 @@ const INTERVIEW_STATUS: Record<string, string> = {
   attended: 'المقابلة اتعملت',
   no_show: 'اتسجّل إنك ماحضرتش',
 };
-export const interviewStatusLabel = (c: string): string => INTERVIEW_STATUS[c] ?? c;
+export const candidateInterviewStatusLabel = (c: string): string => CANDIDATE_INTERVIEW_STATUS[c] ?? c;
 
 const ABSENCE_RESPONSE: Record<string, string> = {
   attended: 'أنا حضرت المقابلة',
@@ -96,3 +96,68 @@ const ABSENCE_RESPONSE: Record<string, string> = {
   other: 'سبب تاني',
 };
 export const absenceResponseLabel = (c: string): string => ABSENCE_RESPONSE[c] ?? c;
+const INTERVIEW: Record<string, string> = {
+  proposed: 'مواعيد مقترحة، مستنيين رد المرشح',
+  confirmed: 'المرشح أكّد',
+  reschedule_requested: 'المرشح طلب ميعاد تاني',
+  cancelled_by_candidate: 'المرشح لغى',
+  cancelled_by_company: 'الشركة لغت',
+  attended: 'حضر',
+  no_show: 'ماحضرش',
+};
+export const interviewStatusLabel = (c: string): string => INTERVIEW[c] ?? c;
+
+const dateTime = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo' });
+export const dateTimeLabel = (iso: string | null | undefined): string | null => (iso ? dateTime.format(new Date(iso)) : null);
+
+/** "2026-12-20T14:30" typed as Cairo time (datetime-local has no zone) as an exact moment. null when it is not a date. */
+export function cairoLocalToIso(local: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local.trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
+  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
+  // Cairo's offset at that moment (+2 in winter, +3 in summer time), found by asking the formatter what Cairo time `asUtc` is.
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(new Date(asUtc));
+  const g = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const shown = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'));
+  const offset = shown - asUtc;
+  const t = asUtc - offset;
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
+
+const SUB: Record<string, string> = { trial: 'تجريبي', active: 'شغّال', grace: 'فترة سماح', lapsed: 'منتهي', deleted: 'محذوف' };
+const VERIF: Record<string, string> = {
+  not_submitted: 'لسه ماتقدّمش للتوثيق',
+  pending: 'في انتظار المراجعة',
+  verified: 'موثّقة',
+  needs_correction: 'محتاج تصحيح',
+  rejected: 'مرفوض',
+};
+const APPEAL: Record<string, string> = { submitted: 'اتقدّم', in_review: 'قيد المراجعة', accepted: 'اتقبل', rejected: 'اترفض' };
+const HIDE: Record<string, string> = { restored: 'اتعاد نشرها', kept_hidden: 'فضلت مخفية' };
+export const subscriptionStatusLabel = (c: string): string => SUB[c] ?? c;
+export const verificationLabel = (c: string): string => VERIF[c] ?? c;
+export const appealStatusLabel = (c: string): string => APPEAL[c] ?? c;
+export const hideDecisionLabel = (c: string | null): string => (c ? (HIDE[c] ?? c) : 'مستنيين قرار الإدارة');
+
+const TEAM_ROLES: Record<string, string> = { company_owner: 'صاحب الشركة', recruiter: 'مسؤول توظيف', dept_manager: 'مدير قسم' };
+export const teamRoleLabel = (r: string): string => TEAM_ROLES[r] ?? r;
+const TEAM_STATUS: Record<string, string> = { invited: 'الدعوة اتبعتت', active: 'شغّال', disabled: 'موقوف' };
+export const teamStatusLabel = (s: string): string => TEAM_STATUS[s] ?? s;
+// Only the API's own result: the page never decides "success" itself.
+const HIRE_RESULTS: Record<string, string> = {
+  pending: 'لسه مستني تقييم الـ 90 يوم',
+  not_retained: 'مكمّلش',
+  retained_successful: 'كمّل وناجح',
+  retained_not_successful: 'كمّل وغير ناجح',
+  not_measurable: 'مش قابل للقياس',
+};
+export const hireResultLabel = (r: string): string => HIRE_RESULTS[r] ?? r;
