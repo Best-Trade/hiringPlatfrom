@@ -18,6 +18,23 @@ export function unwrapForCompanyPage<T>(r: Result<T>, next: string): T {
 }
 
 export type JobStatus = 'draft' | 'pending_review' | 'published' | 'paused' | 'hidden' | 'closed' | 'expired';
+export interface JobBody {
+  category: string;
+  job_title_id: string | null;
+  title: string;
+  description: string;
+  city: string;
+  area: string | null;
+  employment_type: string;
+  workplace: string;
+  schedule: { work_days: number[]; start_time?: string; end_time?: string; shift: string; weekly_hours: number };
+  salary: { min: number; max: number; basis: string; structure: string; show_in_ad: boolean };
+  confidential: boolean;
+  track: 'standard' | 'pilot';
+  shortlist_size: number;
+  requirements: { kind: 'must' | 'nice'; text: string; is_uncertain: boolean }[];
+  screening_questions?: { qtype: 'yes_no' | 'choice' | 'text'; prompt: string; options?: string[]; required: boolean }[];
+}
 export interface CompanyJob {
   id: string;
   slug: string;
@@ -25,17 +42,27 @@ export interface CompanyJob {
   title: string;
   description?: string;
   category: string;
+  job_title_id?: string | null;
   city: string;
   area?: string | null;
   employment_type: string;
   workplace: string;
-  salary?: { min: number; max: number; basis: string } | null;
+  schedule?: { work_days: number[]; start_time?: string; end_time?: string; shift?: string; weekly_hours?: number };
+  salary?: { min: number; max: number; basis: string; structure?: string; show_in_ad?: boolean } | null;
+  confidential?: boolean;
+  track?: 'standard' | 'pilot';
+  shortlist_size?: number;
+  requirements?: { kind: 'must' | 'nice'; text: string; weight?: number; is_uncertain?: boolean }[];
+  screening_questions?: { qtype: 'yes_no' | 'choice' | 'text'; prompt: string; options?: string[]; required?: boolean }[];
   counts?: Record<string, number>;
   review?: { decision: 'publish' | 'return_to_company'; reason_code: string | null; note: string | null; decided_at: string } | null;
 }
 export const listCompanyJobs = (token: string, status?: string) =>
   call<CompanyJob[]>(`/v1/company/jobs${status ? `?status=${encodeURIComponent(status)}` : ''}`, { token });
 export const getCompanyJob = (id: string, token: string) => call<CompanyJob>(`/v1/company/jobs/${encodeURIComponent(id)}`, { token });
+export const createJob = (body: JobBody, token: string) => call<CompanyJob>('/v1/company/jobs', { method: 'POST', token, body });
+export const updateJob = (id: string, body: JobBody, token: string) =>
+  call<CompanyJob>(`/v1/company/jobs/${encodeURIComponent(id)}`, { method: 'PATCH', token, body });
 export const submitJobForReview = (id: string, token: string) =>
   call<unknown>(`/v1/company/jobs/${encodeURIComponent(id)}/submit-for-review`, { method: 'POST', token });
 export const closeJob = (id: string, token: string) =>

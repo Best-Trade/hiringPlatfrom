@@ -77,8 +77,19 @@ const cjob = (id, title, status, extra = {}) => ({
   workplace: 'onsite',
   counts: { applications: 2 },
   review: null,
+  schedule: { work_days: [0, 1, 2], start_time: '09:00', end_time: '17:00', shift: 'none', weekly_hours: 40 },
+  salary: { min: 8000, max: 10000, basis: 'net', structure: 'fixed', show_in_ad: false },
+  confidential: false,
+  track: 'standard',
+  shortlist_size: 5,
+  requirements: [
+    { kind: 'must', text: 'خبرة سنتين', weight: 1, is_uncertain: true },
+    { kind: 'nice', text: 'إنجليزي', weight: 1, is_uncertain: false },
+  ],
+  screening_questions: [{ qtype: 'choice', prompt: 'تفضّل أنهي فرع؟', options: ['القاهرة', 'الجيزة'], required: true }],
   ...extra,
 });
+let jobSeq = 0;
 const CJOBS = {
   [CJ_PUB]: cjob(CJ_PUB, 'مندوب مبيعات (شركة)', 'published'),
   [CJ_DRAFT]: cjob(CJ_DRAFT, 'مسودة وظيفة', 'draft', {
@@ -279,6 +290,16 @@ createServer(async (req, res) => {
     const who = /^Bearer sat-(owner|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
     if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
     const write = who === 'owner';
+    if (path === '/v1/company/jobs' && req.method === 'POST') {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const b = await readBody(req);
+      if (!b.title) return problem(res, 400, 'invalid_input', 'البيانات المبعوتة مش صح.');
+      if (b.title === 'تجاوز الحد') return problem(res, 409, 'plan_open_jobs_limit', 'وصلت للحد الأقصى للوظايف المفتوحة في باقتك.');
+      const id = `40000000-0000-4000-8000-0000000001${String(++jobSeq).padStart(2, '0')}`;
+      CJOBS[id] = { ...cjob(id, b.title, 'draft', { counts: {} }), ...b, id, slug: `c-${id.slice(-3)}`, status: 'draft' };
+      res.statusCode = 201;
+      return res.end(JSON.stringify(CJOBS[id]));
+    }
     if (path === '/v1/company/jobs') {
       const st = url.searchParams.get('status');
       if (st === 'boom') return problem(res, 500, 'internal_error', 'خطأ');
@@ -289,6 +310,14 @@ createServer(async (req, res) => {
     if (cj) {
       const j = CJOBS[cj[1]];
       if (!j) return problem(res, 404, 'not_found', 'مش موجود.');
+      if (!cj[2] && req.method === 'PATCH') {
+        if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+        const b = await readBody(req);
+        if (!b.title) return problem(res, 400, 'invalid_input', 'البيانات المبعوتة مش صح.');
+        if (j.status === 'closed') return problem(res, 409, 'job_not_editable', 'الوظيفة دي مينفعش تتعدل في حالتها دي.');
+        Object.assign(j, b, { id: j.id, slug: j.slug, status: j.status === 'published' ? 'pending_review' : j.status });
+        return res.end(JSON.stringify(j));
+      }
       if (!cj[2]) return res.end(JSON.stringify(j));
       if (cj[2] === '/applications') {
         if (j.id === CJ_EMPTY || j.id === CJ_EMPTY2) return res.end(JSON.stringify({ items: [], next_cursor: null }));

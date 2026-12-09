@@ -1,0 +1,17 @@
+# Phase 4, batch 3: company screens (job form, shortlist, interviews, dashboard and the rest)
+
+Written before the code; every line has a test named with its id. Continues `BATCH-2-COMPANY.md` (E1-E10).
+
+## Create and edit a job
+
+- **E11 Create.** `/employer/jobs/new`: category, title, description, city, area, employment type, workplace, days and hours, shift,
+  salary (min, max, net or gross, structure, show in ad), confidential, shortlist size, up to 5 must-have and 5 nice-to-have
+  requirements (a must-have can be marked "not sure I can check it", C6), up to 5 screening questions. Saves a draft and opens it.
+- **E12 Field errors.** The API answers a generic 400 for any broken rule, so the form checks the same rules first (limits of
+  `modules/jobs/schemas.ts`) and names the wrong field next to the field. Nothing typed is lost. Arabic digits are accepted in numbers.
+- **E13 Refusals.** The API's own refusal (plan limit, subscription, verification) is shown in its Arabic words.
+- **E14 Edit.** `/employer/jobs/{id}/edit` shows what was saved. A published job warns that a change of requirements or salary sends
+  it back to review. A closed job cannot be edited.
+- **E15 Roles.** A department manager sees "look only" instead of saving.
+
+Known gap: there is no endpoint to list approved job titles (S6), so the form keeps the job's existing title id and sends none for a new job.

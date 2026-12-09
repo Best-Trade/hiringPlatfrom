@@ -34,6 +34,11 @@ export default async function EmployerJobs({ searchParams }: { searchParams: Pro
           {problem}
         </p>
       ) : null}
+      <p>
+        <Link className="button" href="/employer/jobs/new">
+          وظيفة جديدة
+        </Link>
+      </p>
       <nav className="filters" aria-label="فلتر الحالة">
         <Link href="/employer" aria-current={status ? undefined : 'page'}>
           الكل

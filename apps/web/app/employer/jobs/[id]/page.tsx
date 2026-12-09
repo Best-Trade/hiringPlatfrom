@@ -46,6 +46,16 @@ export default async function EmployerJob({
       <p className="facts">
         {job.city} · {employmentLabel(job.employment_type)} · {workplaceLabel(job.workplace)}
       </p>
+      {sp.created ? (
+        <p className="notice" role="status">
+          حفظنا الوظيفة كمسودة.
+        </p>
+      ) : null}
+      {sp.saved ? (
+        <p className="notice" role="status">
+          حفظنا التعديل.
+        </p>
+      ) : null}
       {sp.submitted ? (
         <p className="notice" role="status">
           بعتنا الوظيفة للمراجعة.
@@ -68,6 +78,13 @@ export default async function EmployerJob({
         </section>
       ) : null}
 
+      {['draft', 'pending_review', 'published', 'paused'].includes(job.status) ? (
+        <p>
+          <Link className="button secondary" href={`/employer/jobs/${job.id}/edit`}>
+            تعديل الوظيفة
+          </Link>
+        </p>
+      ) : null}
       {job.status === 'draft' ? (
         <form action={jobAction}>
           <input type="hidden" name="id" value={job.id} />

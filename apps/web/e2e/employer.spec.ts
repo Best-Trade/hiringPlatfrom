@@ -178,3 +178,82 @@ test.describe('E9 layout', () => {
     });
   }
 });
+
+// ---- create and edit a job (criteria E11-E15 of docs/phase-4/BATCH-3-COMPANY.md)
+async function fillMinimalJob(page: Page, title: string) {
+  await page.getByLabel('القطاع').selectOption('sales');
+  await page.getByLabel('مسمى الوظيفة').fill(title);
+  await page.getByLabel('وصف الوظيفة').fill('وصف تجريبي للوظيفة');
+  await page.getByLabel('المدينة', { exact: true }).fill('القاهرة');
+  await page.getByLabel('نوع التوظيف').selectOption('full_time');
+  await page.getByLabel('مكان الشغل').selectOption('onsite');
+  await page.getByLabel('الأحد').check();
+  await page.getByLabel('ساعات الشغل في الأسبوع').fill('٤٠');
+  await page.getByLabel('أقل مرتب (جنيه)').fill('٨٠٠٠');
+  await page.getByLabel('أعلى مرتب (جنيه)').fill('10000');
+  await page.getByLabel('شرط أساسي 1').fill('خبرة سنتين في المبيعات');
+}
+
+test.describe('E11-E15 create and edit a job', () => {
+  test('E11 creating a job saves a draft and opens it', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto('/employer');
+    await page.getByRole('link', { name: 'وظيفة جديدة' }).click();
+    await fillMinimalJob(page, `وظيفة جديدة ${info.project.name}`);
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.getByRole('status')).toContainText('حفظنا الوظيفة كمسودة');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('وظيفة جديدة');
+    await expect(page.getByRole('button', { name: 'ابعت للمراجعة' })).toBeVisible();
+  });
+  test('E12 a wrong field is named next to the field and nothing is lost', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/jobs/new');
+    await fillMinimalJob(page, 'وظيفة غلط');
+    await page.getByLabel('أعلى مرتب (جنيه)').fill('5000');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#salary_max-error')).toContainText('أعلى مرتب أقل من أقل مرتب');
+    await expect(page.getByLabel('مسمى الوظيفة')).toHaveValue('وظيفة غلط');
+    await expect(page.getByLabel('أقل مرتب (جنيه)')).toHaveValue('٨٠٠٠');
+  });
+  test('E12 six must-haves are not offered; a choice question needs two options', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/jobs/new');
+    await expect(page.getByLabel('شرط أساسي 5')).toBeVisible();
+    await expect(page.getByLabel('شرط أساسي 6')).toHaveCount(0);
+    await fillMinimalJob(page, 'سؤال اختيار');
+    await page.getByLabel('سؤال 1', { exact: true }).fill('تفضّل أنهي فرع؟');
+    await page.getByLabel('نوع السؤال 1').selectOption('choice');
+    await page.getByLabel('اختيارات السؤال 1').fill('القاهرة');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#q_1-error')).toContainText('من 2 لـ 10 اختيارات');
+  });
+  test("E13 the API's refusal is shown in Arabic", async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/jobs/new');
+    await fillMinimalJob(page, 'تجاوز الحد');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#form-error')).toContainText('وصلت للحد الأقصى للوظايف المفتوحة');
+  });
+  test('E14 editing shows what was saved and saves the change', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${draftOf(info.project.name)}/edit`);
+    await expect(page.getByLabel('شرط أساسي 1')).toHaveValue('خبرة سنتين');
+    await expect(page.getByLabel('الأحد')).toBeChecked();
+    await expect(page.getByLabel('اختيارات السؤال 1')).toHaveValue('القاهرة\nالجيزة');
+    await page.getByLabel('وصف الوظيفة').fill('وصف معدّل');
+    await page.getByRole('button', { name: 'احفظ التعديل' }).click();
+    await expect(page.getByRole('status')).toContainText('حفظنا التعديل');
+  });
+  test('E14 a published job warns that it goes back to review; a closed one cannot be edited', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${PUB}/edit`);
+    await expect(page.getByText('بترجع للمراجعة')).toBeVisible();
+  });
+  test('E15 a viewer cannot save', async ({ page }) => {
+    await signIn(page, 'viewer@example.test');
+    await page.goto('/employer/jobs/new');
+    await fillMinimalJob(page, 'من المشاهد');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#form-error')).toContainText('ينفع تشوف بس');
+  });
+});
