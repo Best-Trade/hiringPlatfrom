@@ -29,7 +29,7 @@ GRANT EXECUTE ON FUNCTION app.expect_error(text,text,text) TO app_user, app_jobs
 INSERT INTO companies(id,name,status,verification,verification_expires_at) VALUES
  ('a0000000-0000-0000-0000-000000000001','Company A','active','verified', now() + interval '20 days'),
  ('b0000000-0000-0000-0000-000000000002','Company B','active','verified', now() + interval '200 days');
-UPDATE company_subscriptions SET plan_code = 'pro', status = 'active', current_period_end = now() + interval '3 days 2 hours'
+UPDATE company_subscriptions SET plan_code = 'pro', status = 'active', current_period_end = ((now()::date + 3)::timestamp + interval '12 hours')::timestamptz
  WHERE company_id = 'a0000000-0000-0000-0000-000000000001';
 UPDATE company_subscriptions SET plan_code = 'pro', status = 'active', current_period_end = now() + interval '20 days'
  WHERE company_id = 'b0000000-0000-0000-0000-000000000002';
