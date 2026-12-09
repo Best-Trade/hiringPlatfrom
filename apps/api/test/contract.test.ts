@@ -19,15 +19,17 @@ const op = (id: string): Operation => {
 const sent: Record<string, string> = {};
 const ADMIN = 'ad000000-0000-0000-0000-0000000000c1';
 let app: Router;
+let rawDb: Awaited<ReturnType<typeof makeTestDb>>['raw'];
 before(async () => {
   const { db, raw } = await makeTestDb();
+  rawDb = raw;
   // One shown-salary job and one confidential job, so the public list is checked with real content, not only empty.
   for (const [slug, show, conf, at] of [['c-open', true, false, '2026-12-01T10:00:00Z'], ['c-conf', false, true, '2026-12-02T10:00:00Z']] as const) {
     await raw.exec(`INSERT INTO app.jobs(company_id,slug,category,title,description,city,employment_type,workplace,work_days,start_time,end_time,weekly_hours,salary_min,salary_max,salary_basis,show_salary,confidential,status,published_at,created_by)
       VALUES ('${A}','${slug}','sales','وظيفة','وصف','القاهرة','full_time','onsite','{0,1,2}','09:00','17:00',40,8000,10000,'net',${show},${conf},'published','${at}','${OWNER_A}')`);
   }
   await raw.exec(`INSERT INTO app.admin_users(id, full_name, email) VALUES ('${ADMIN}', 'Admin', 'admin@contract.test')`);
-  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp(p, c) { sent[p] = c; } } });
+  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp(p, c) { sent[p] = c; } , async sendText() {} } });
 });
 
 // Only /v1 routes are the product contract; /health/* are operational endpoints outside it.
@@ -196,4 +198,116 @@ test('C11 company jobs and the admin review match the spec, through a whole life
   const invalid = await call(op('createJob'), { headers: owner, payload: { ...body, salary: { min: 0, max: 1, basis: 'net' } } });
   assert.equal(invalid.status, 400);
   isProblem(invalid);
+});
+test('C12 applying matches the spec: apply form, consent, one job, a batch, my applications, withdraw, consent withdrawal', async () => {
+  const cand = { authorization: `Bearer ${await candidateToken()}` };
+  const job = 'a2000000-0000-0000-0000-0000000000c1';
+  const q = 'a3000000-0000-0000-0000-0000000000c1';
+  const req = 'a5000000-0000-0000-0000-0000000000c1';
+  const raw = rawDb;
+  await raw.exec(`
+    INSERT INTO app.jobs(id,company_id,slug,category,title,description,city,employment_type,workplace,work_days,weekly_hours,salary_min,salary_max,salary_basis,status,published_at,created_by)
+      VALUES ('${job}','${A}','c-apply','sales','تقديم','وصف','القاهرة','full_time','onsite','{0,1,2}',40,8000,9000,'net','published',now(),'${OWNER_A}');
+    INSERT INTO app.screening_questions(id,job_id,company_id,stage,qtype,prompt,options,required,position)
+      VALUES ('${q}','${job}','${A}','application','choice','الوردية','["صباحي","مسائي"]',true,0);
+    INSERT INTO app.job_requirements(id,job_id,company_id,kind,text,is_uncertain) VALUES ('${req}','${job}','${A}','must','رخصة',true);
+    INSERT INTO app.consent_texts(purpose,version,body_ar,published_at) VALUES ('application_processing','v1','نص', now() - interval '1 day');
+    INSERT INTO app.privacy_policy_versions(version,published_at) VALUES ('p1', now() - interval '1 day');`);
+  const at = (o: Operation, id: string) => o.servedPath.replace('{id}', id);
+
+  const form = await call(op('getApplyForm'), { url: at(op('getApplyForm'), job), headers: cand });
+  assert.equal(form.status, 200);
+  conforms(op('getApplyForm'), form);
+  const consentBody = { purpose: 'application_processing', text_version: 'v1' };
+  assert.ok(checkRequestBody(op('grantConsent'), 'application/json', consentBody).ok);
+  const granted = await call(op('grantConsent'), { headers: cand, payload: consentBody });
+  assert.equal(granted.status, 201);
+  conforms(op('grantConsent'), granted);
+  conforms(op('listMyConsents'), await call(op('listMyConsents'), { headers: cand }));
+
+  const one = { job_id: job, idempotency_key: 'contract-0001', consent: { text_version: 'v1', policy_version: 'p1' },
+    answers: [{ question_id: q, answer: 'صباحي' }], requirement_answers: [{ requirement_id: req, answer: true }], tracking: { application_source: 'search' } };
+  assert.ok(checkRequestBody(op('createApplication'), 'application/json', one).ok);
+  const created = await call(op('createApplication'), { headers: cand, payload: one });
+  assert.equal(created.status, 201);
+  conforms(op('createApplication'), created);
+  const missing = await call(op('createApplication'), { headers: cand, payload: { ...one, job_id: 'a2000000-0000-0000-0000-0000000000c2', idempotency_key: 'contract-0002' } });
+  isProblem(missing);
+  const dup = await call(op('createApplication'), { headers: cand, payload: { ...one, idempotency_key: 'contract-0003' } });
+  assert.equal(dup.status, 409);
+  conforms(op('createApplication'), dup);
+  const other = 'c0000000-0000-0000-0000-0000000000c2'; // no processing consent
+  await raw.exec(`INSERT INTO app.candidates(id,full_name,phone_e164,phone_verified_at) VALUES ('${other}','C2','+201100000099',now())`);
+  const rejected = await call(op('createApplication'), {
+    headers: { authorization: `Bearer ${await token({ actor_kind: 'candidate', sub: other, candidate_id: other })}` }, payload: one });
+  assert.equal(rejected.status, 422);
+  conforms(op('createApplication'), rejected);
+  assert.equal((rejected.body as { code: string }).code, 'consent_required');
+
+  const batch = { items: [{ ...one, idempotency_key: 'contract-0005' }, { job_id: 'a2000000-0000-0000-0000-0000000000c2', idempotency_key: 'contract-0006', consent: one.consent }] };
+  assert.ok(checkRequestBody(op('createApplicationsBatch'), 'application/json', batch).ok);
+  const b = await call(op('createApplicationsBatch'), { headers: cand, payload: batch });
+  assert.equal(b.status, 200);
+  conforms(op('createApplicationsBatch'), b);
+  const tooMany = await call(op('createApplicationsBatch'), { headers: cand, payload: { items: [] } });
+  assert.equal(tooMany.status, 400);
+  isProblem(tooMany);
+
+  const mine = await call(op('listMyApplications'), { headers: cand });
+  conforms(op('listMyApplications'), mine);
+  const appId = (created.body as { id: string }).id;
+  const w = await call(op('withdrawApplication'), { url: at(op('withdrawApplication'), appId), headers: cand });
+  assert.equal(w.status, 200);
+  conforms(op('withdrawApplication'), w);
+  const w2 = await call(op('withdrawApplication'), { url: at(op('withdrawApplication'), appId), headers: cand });
+  assert.equal(w2.status, 409);
+  conforms(op('withdrawApplication'), w2);
+  const cw = await call(op('withdrawConsent'), { url: at(op('withdrawConsent'), (granted.body as { id: string }).id), headers: cand });
+  assert.equal(cw.status, 200);
+  conforms(op('withdrawConsent'), cw);
+});
+test('C13 the company side of applications matches the spec: list, shortlist, detail, stage, contact, reasons', async () => {
+  const raw = rawDb;
+  const owner = { authorization: `Bearer ${await staffToken(OWNER_A, A)}` };
+  const job = 'a2000000-0000-0000-0000-0000000000d1';
+  const appId = 'a4000000-0000-0000-0000-0000000000d1';
+  const cand = 'c0000000-0000-0000-0000-0000000000d1';
+  await raw.exec(`
+    INSERT INTO app.jobs(id,company_id,slug,category,title,description,city,employment_type,workplace,work_days,weekly_hours,salary_min,salary_max,salary_basis,status,published_at,created_by)
+      VALUES ('${job}','${A}','c-applicants','sales','متقدمين','وصف','القاهرة','full_time','onsite','{0,1,2}',40,8000,9000,'net','published',now(),'${OWNER_A}');
+    INSERT INTO app.job_requirements(job_id,company_id,kind,text) VALUES ('${job}','${A}','must','خبرة');
+    INSERT INTO app.candidates(id,full_name,phone_e164,phone_verified_at) VALUES ('${cand}','منى علي','+201100000077',now());
+    INSERT INTO app.consent_texts(purpose,version,body_ar,published_at) VALUES ('application_processing','c13','نص', now() - interval '2 days') ON CONFLICT DO NOTHING;
+    INSERT INTO app.consents(candidate_id,purpose,text_version) VALUES ('${cand}','application_processing','c13');
+    INSERT INTO app.applications(id,candidate_id,job_id,company_id,method,status,application_source,submitted_at)
+      VALUES ('${appId}','${cand}','${job}','${A}','cv','submitted','direct',now());`);
+  const at = (o: Operation, id: string) => o.servedPath.replace('{id}', id);
+
+  const list = await call(op('listJobApplications'), { url: at(op('listJobApplications'), job), headers: owner });
+  assert.equal(list.status, 200);
+  conforms(op('listJobApplications'), list);
+  conforms(op('listRejectionReasons'), await call(op('listRejectionReasons'), { headers: owner }));
+  const detail = await call(op('getApplicationForCompany'), { url: at(op('getApplicationForCompany'), appId), headers: owner });
+  assert.equal(detail.status, 200);
+  conforms(op('getApplicationForCompany'), detail);
+  const locked = await call(op('unlockContact'), { url: at(op('unlockContact'), appId), headers: owner });
+  assert.equal(locked.status, 409);
+  conforms(op('unlockContact'), locked);
+  const body = { to_status: 'shortlisted' };
+  assert.ok(checkRequestBody(op('changeApplicationStage'), 'application/json', body).ok);
+  const moved = await call(op('changeApplicationStage'), { url: at(op('changeApplicationStage'), appId), headers: owner, payload: body });
+  assert.equal(moved.status, 200);
+  conforms(op('changeApplicationStage'), moved);
+  const refused = await call(op('changeApplicationStage'), { url: at(op('changeApplicationStage'), appId), headers: owner, payload: { to_status: 'rejected' } });
+  assert.equal(refused.status, 400);
+  conforms(op('changeApplicationStage'), refused);
+  const shortlist = await call(op('getShortlist'), { url: at(op('getShortlist'), job), headers: owner });
+  assert.equal((shortlist.body as unknown[]).length, 1);
+  conforms(op('getShortlist'), shortlist);
+  const contact = await call(op('unlockContact'), { url: at(op('unlockContact'), appId), headers: owner });
+  assert.equal(contact.status, 200);
+  conforms(op('unlockContact'), contact);
+  const missing = await call(op('getApplicationForCompany'), { url: at(op('getApplicationForCompany'), 'a4000000-0000-0000-0000-0000000000ff'), headers: owner });
+  assert.equal(missing.status, 404);
+  conforms(op('getApplicationForCompany'), missing);
 });

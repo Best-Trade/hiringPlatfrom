@@ -161,7 +161,9 @@ DO $$ BEGIN
 END $$;
 COMMIT;
 
--- T8: insufficient evidence can't be "ranked"
+-- T8: insufficient evidence can't be "ranked". Since migration 024 only the system writes scores, so the check runs as the owner,
+-- and the API role is refused outright (T8b).
+RESET ROLE;
 BEGIN;
 SET LOCAL app.actor_kind = 'system';
 DO $$ BEGIN
@@ -170,6 +172,17 @@ DO $$ BEGIN
     VALUES ('dddddddd-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001',95,40,'low',60,'ranked',1,2,'m1','p1');
     RAISE EXCEPTION 'T8 FAIL low coverage ranked';
   EXCEPTION WHEN check_violation THEN RAISE NOTICE 'PASS T8 coverage threshold enforced'; END;
+END $$;
+COMMIT;
+SET ROLE tester;
+BEGIN;
+SET LOCAL app.actor_kind = 'system';
+DO $$ BEGIN
+  BEGIN
+    INSERT INTO app.match_results(application_id, company_id, match_score, data_coverage, evidence_confidence, coverage_threshold, state, must_met, must_total, model_version, prompt_version)
+    VALUES ('dddddddd-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001',95,90,'high',60,'ranked',1,2,'m1','p1');
+    RAISE EXCEPTION 'T8b FAIL the API role wrote a score';
+  EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'PASS T8b the API role cannot write scores (migration 024)'; END;
 END $$;
 COMMIT;
 

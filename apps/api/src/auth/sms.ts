@@ -25,12 +25,19 @@ export class SmsProviderError extends Error {
 export const otpMessage = (code: string): string => `كود الدخول: ${code}\nماتقولوش لحد، حتى لو قال إنه من المنصة.`;
 
 export class TwilioSmsSender implements SmsSender {
-  constructor(private readonly cfg: TwilioConfig, private readonly fetchFn: typeof fetch = (...a) => fetch(...a)) {
+  constructor(
+    private readonly cfg: TwilioConfig,
+    private readonly fetchFn: typeof fetch = (...a) => fetch(...a),
+  ) {
     if (!cfg.from && !cfg.messagingServiceSid) throw new Error('twilio needs a sender (from or messaging service)');
   }
 
-  async sendOtp(phone: string, code: string): Promise<void> {
-    const form = new URLSearchParams({ To: phone, Body: otpMessage(code) });
+  sendOtp(phone: string, code: string): Promise<void> {
+    return this.sendText(phone, otpMessage(code));
+  }
+
+  async sendText(phone: string, body: string): Promise<void> {
+    const form = new URLSearchParams({ To: phone, Body: body });
     if (this.cfg.messagingServiceSid) form.set('MessagingServiceSid', this.cfg.messagingServiceSid);
     else form.set('From', this.cfg.from!);
     let res: Response;
@@ -62,12 +69,19 @@ export interface SmsEnv {
 /** Picks the sender from the validated environment (config/env.ts refuses console outside local and anything but a real provider in production). */
 export function createSmsSender(env: SmsEnv, fetchFn?: typeof fetch): SmsSender {
   switch (env.SMS_PROVIDER) {
-    case 'console': return new ConsoleSmsSender();
-    case 'disabled': return new DisabledSmsSender();
+    case 'console':
+      return new ConsoleSmsSender();
+    case 'disabled':
+      return new DisabledSmsSender();
     case 'twilio':
-      return new TwilioSmsSender({
-        accountSid: env.TWILIO_ACCOUNT_SID!, authToken: env.TWILIO_AUTH_TOKEN!,
-        from: env.TWILIO_FROM, messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID,
-      }, fetchFn);
+      return new TwilioSmsSender(
+        {
+          accountSid: env.TWILIO_ACCOUNT_SID!,
+          authToken: env.TWILIO_AUTH_TOKEN!,
+          from: env.TWILIO_FROM,
+          messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID,
+        },
+        fetchFn,
+      );
   }
 }

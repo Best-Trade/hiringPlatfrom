@@ -6,8 +6,7 @@ docs/product/source/
 # Hand-formatted documentation.
 *.md
 
-# Existing backend code predates Prettier. Reformatting it is a separate change.
-apps/api/src/
+# Older API tests predate Prettier. Reformatting them is a separate change.
 apps/api/test/*.ts
 
 pnpm-lock.yaml

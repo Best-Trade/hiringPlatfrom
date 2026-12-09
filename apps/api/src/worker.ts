@@ -1,8 +1,8 @@
 import { buildApp } from './app.js';
-import { createSmsSender } from './auth/sms.js';
-import { parseTotpKey } from './auth/totp.js';
+import { appOptionsFromEnv } from './bootstrap.js';
 import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createClientDb } from './db/pg-client.js';
+import { runTasks, SCHEDULES } from './jobs/schedule.js';
 import { createLogger } from './logging.js';
 import { workersClientIp } from './runtime/workers.js';
 import type { Hono } from 'hono';
@@ -11,6 +11,8 @@ import type { AppEnv } from './types.js';
 /** What Cloudflare passes in: plain variables, secrets, and the Hyperdrive binding that carries the database address. */
 export interface WorkerBindings {
   HYPERDRIVE?: { connectionString: string };
+  /** A second Hyperdrive config whose origin is the cron login (app_cron, member of app_jobs only). Without it, cron does nothing. */
+  HYPERDRIVE_CRON?: { connectionString: string };
   [name: string]: unknown;
 }
 
@@ -21,16 +23,7 @@ export function buildWorkerApp(bindings: WorkerBindings): Hono<AppEnv> {
   for (const [k, v] of Object.entries(bindings)) if (typeof v === 'string') source[k] = v;
   if (bindings.HYPERDRIVE) source.DATABASE_URL = bindings.HYPERDRIVE.connectionString;
   const env: Env = loadEnv(source);
-  return buildApp({
-    db: createClientDb(env.DATABASE_URL),
-    jwt: { keys: { [env.JWT_KID]: env.JWT_SECRET }, activeKid: env.JWT_KID, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE },
-    otpPepper: env.OTP_PEPPER,
-    sms: createSmsSender(env),
-    totpKey: env.TOTP_ENC_KEY ? parseTotpKey(env.TOTP_ENC_KEY) : undefined,
-    clientIp: workersClientIp,
-    log: logger,
-    expectedEnv: env.APP_ENV,
-  });
+  return buildApp(appOptionsFromEnv(env, { db: createClientDb(env.DATABASE_URL), clientIp: workersClientIp, log: logger }));
 }
 
 let cached: Hono<AppEnv> | undefined;
@@ -48,5 +41,19 @@ export default {
       });
     }
     return cached.fetch(request);
+  },
+
+  /** Cron Triggers (wrangler.jsonc "triggers"): the tasks of that schedule, through the cron role only. */
+  async scheduled(controller: { cron: string }, bindings: WorkerBindings, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
+    const tasks = SCHEDULES[controller.cron];
+    if (!tasks) {
+      logger.warn('cron_unknown_schedule', { cron: controller.cron });
+      return;
+    }
+    if (!bindings.HYPERDRIVE_CRON) {
+      logger.warn('cron_not_configured', { cron: controller.cron });
+      return;
+    }
+    ctx.waitUntil(runTasks(createClientDb(bindings.HYPERDRIVE_CRON.connectionString), tasks, logger));
   },
 };

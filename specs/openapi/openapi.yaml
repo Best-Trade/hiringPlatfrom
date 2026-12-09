@@ -193,6 +193,27 @@ paths:
           description: OK
           content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/staff/password-setup:
+    post:
+      tags: [auth]
+      operationId: setStaffPassword
+      summary: موظف الشركة بيعمل الباسورد من اللينك اللي الأدمن بعتهوله (مرة واحدة)
+      security: []
+      x-roles: [anonymous]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              additionalProperties: false
+              properties:
+                token: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                password: { type: string, format: password, minLength: 10, maxLength: 256 }
+      responses:
+        '204': { description: اتعمل؛ يقدر يسجل دخول }
+        '410': { description: اللينك مش شغال أو انتهى }
 
   # ------------------------------------------------------------------ candidate
   /me/profile:
@@ -261,6 +282,18 @@ paths:
                 value: { type: object }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProfileFact' } } } }
+  /me/jobs/{id}/apply-form:
+    get:
+      tags: [candidate]
+      operationId: getApplyForm
+      summary: اللي الوظيفة بتطلبه قبل التقديم (الأسئلة، الشروط اللي محتاجة تأكيد، نسخة الموافقة، الحصة)
+      description: مفيش أي نسبة أو درجة هنا (C1). docs/phase-3/BATCH-2-APPLY.md A2.
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ApplyForm' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { description: الوظيفة مش متاحة, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /me/applications:
     get:
       tags: [candidate]
@@ -273,10 +306,29 @@ paths:
     post:
       tags: [candidate]
       operationId: createApplication
-      summary: تقديم على وظيفة (أو حفظ مسودة)
+      summary: تقديم على وظيفة واحدة
       description: |
-        الإرسال (submit=true) بيتطلب موافقة application_processing سارية — والداتابيز بترفض غير كده.
-        المصدر والـ UTM والريفيرال بيتسجلوا من الرابط اللي المرشح جه منه.
+        نفس قواعد عنصر واحد من التقديم المتعدد (docs/phase-3/BATCH-2-APPLY.md A13). الموافقة ونسخة سياسة الخصوصية بتتسجل على الطلب.
+        نفس idempotency_key بنفس المحتوى = نفس النتيجة من غير تكرار ولا خصم.
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ApplyItem' } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyApplication' } } } }
+        '200': { description: إعادة لنفس الطلب (replayed), content: { application/json: { schema: { $ref: '#/components/schemas/MyApplication' } } } }
+        '409': { description: 'قدّم قبل كده على نفس الوظيفة (already_applied) أو نفس المفتاح بمحتوى تاني (idempotency_key_reused)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '410': { description: الوظيفة مش متاحة, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: 'الطلب اترفض (consent_required, answers_missing, answers_invalid, ...)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/ApplyProblem' } } } }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /me/applications/batch:
+    post:
+      tags: [candidate]
+      operationId: createApplicationsBatch
+      summary: التقديم المتعدد (C9) — من 1 لـ 5 وظايف، ونتيجة لكل وظيفة
+      description: |
+        DR-15 (قرار المالك 2026-12-09): الرد دايمًا 200 بنتيجة لكل عنصر بنفس الترتيب، حتى لو كله فشل.
+        كل عنصر في transaction لوحده، فعنصر وحش مابيرجّعش الباقي. docs/phase-3/BATCH-2-APPLY.md A9-A12.
       x-roles: [candidate]
       requestBody:
         required: true
@@ -284,25 +336,31 @@ paths:
           application/json:
             schema:
               type: object
-              required: [job_id, method]
+              required: [items]
               properties:
-                job_id: { type: string, format: uuid }
-                method: { $ref: '#/components/schemas/ApplyMethod' }
-                answers: { type: array, items: { $ref: '#/components/schemas/Answer' } }
-                submit: { type: boolean, default: false }
-                tracking: { $ref: '#/components/schemas/Tracking' }
+                items: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/ApplyItem' } }
       responses:
-        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyApplication' } } } }
-        '409': { description: قدّم قبل كده على نفس الوظيفة }
-        '422': { $ref: '#/components/responses/Unprocessable' }
+        '200':
+          description: نتيجة لكل عنصر
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, quota]
+                properties:
+                  results: { type: array, items: { $ref: '#/components/schemas/ApplyResult' } }
+                  quota: { $ref: '#/components/schemas/ApplyQuota' }
   /me/applications/{id}/withdraw:
     post:
       tags: [candidate]
       operationId: withdrawApplication
+      summary: سحب طلب مفتوح (مابيرجّعش الحصة)
       x-roles: [candidate]
       parameters: [ $ref: '#/components/parameters/Id' ]
       responses:
-        '200': { description: OK }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyApplication' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: الطلب مينفعش يتسحب في حالته دي (application_not_withdrawable), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /me/consents:
     get:
       tags: [candidate]
@@ -365,9 +423,10 @@ paths:
     post:
       tags: [candidate]
       operationId: requestDataExport
+      summary: كل بيانات المرشح في ملف JSON واحد، بينزل على طول (من غير تخزين ملفات)
       x-roles: [candidate]
       responses:
-        '202': { description: هيتبعت لينك تنزيل بـ SMS/إيميل }
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [exported_at, profile], additionalProperties: true } } } }
   /me/deletion-request:
     post:
       tags: [candidate]
@@ -419,7 +478,7 @@ paths:
       parameters: [ $ref: '#/components/parameters/LinkToken' ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InterviewForCandidate' } } } }
-        '410': { description: اللينك انتهى }
+        '410': { description: اللينك انتهى أو مش صحيح (نفس الرد عمدًا), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /links/interviews/{token}/actions:
     post:
       tags: [candidate]
@@ -435,12 +494,48 @@ paths:
               type: object
               required: [action]
               properties:
-                action: { type: string, enum: [choose_slot, confirm, request_reschedule, cancel] }
-                slot_index: { type: integer, minimum: 0 }
-                suggested_time: { type: string }
+                action: { type: string, enum: [choose_slot, confirm, request_reschedule, cancel], description: 'confirm بدون slot_index مسموح لو فيه ميعاد واحد بس. cancel بعد التأكيد = اعتذار مجاني لحد ساعتين قبل الميعاد (AB-1).' }
+                slot_index: { type: integer, minimum: 0, maximum: 5 }
+                suggested_time: { type: string, maxLength: 500, description: مع request_reschedule }
+                reason: { type: string, maxLength: 500, description: مع cancel أو request_reschedule }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InterviewForCandidate' } } } }
-        '409': { description: الميعاد اتاخد أو الحالة مش بتسمح }
+        '400': { description: ميعاد أو إجراء مش صح, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: الحالة مش بتسمح أو الميعاد عدّى, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '410': { description: اللينك انتهى أو مش صحيح, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /links/absences/{token}:
+    get:
+      tags: [candidate]
+      operationId: getAbsenceByLink
+      summary: رد المرشح على تسجيل الغياب (AB-6) — لينك SMS، 48 ساعة
+      security: []
+      x-roles: [link_token]
+      parameters: [ $ref: '#/components/parameters/LinkToken' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AbsenceForCandidate' } } } }
+        '410': { description: اللينك مش صحيح, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /links/absences/{token}/response:
+    post:
+      tags: [candidate]
+      operationId: respondToAbsenceByLink
+      security: []
+      x-roles: [link_token]
+      parameters: [ $ref: '#/components/parameters/LinkToken' ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [response]
+              additionalProperties: false
+              properties:
+                response: { type: string, enum: [attended, company_changed, emergency, other] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AbsenceForCandidate' } } } }
+        '409': { description: اترد قبل كده أو المهلة خلصت, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '410': { description: اللينك مش صحيح, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
   # ------------------------------------------------------------------ pilot (voice interview & task)
   /me/voice-interviews/{id}:
@@ -637,8 +732,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
         - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
-        - { name: view, in: query, schema: { type: string, enum: [ranked, insufficient_evidence, needs_review, all], default: ranked } }
-        - { name: sort, in: query, schema: { type: string, enum: [match, coverage, newest], default: match } }
+        - { name: view, in: query, schema: { type: string, enum: [ranked, insufficient_evidence, needs_review, all], default: all }, description: 'ranked and insufficient_evidence come from rule-based matching; needs_review = not scored yet (scores pending)' }
+        - { name: sort, in: query, schema: { type: string, enum: [match, coverage, newest], default: newest }, description: 'match = all musts met, then match score, then coverage; rows without scores come last' }
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -648,9 +743,11 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [items, next_cursor]
                 properties:
                   items: { type: array, items: { $ref: '#/components/schemas/ApplicantRow' } }
                   next_cursor: { type: [string, 'null'] }
+        '404': { $ref: '#/components/responses/NotFound' }
   /company/jobs/{id}/shortlist:
     get:
       tags: [employer]
@@ -660,6 +757,7 @@ paths:
       parameters: [ $ref: '#/components/parameters/Id' ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ShortlistEntry' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
   /company/applications/{id}:
     get:
       tags: [employer]
@@ -669,6 +767,7 @@ paths:
       parameters: [ $ref: '#/components/parameters/Id' ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ApplicationDetail' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
   /company/applications/{id}/stage:
     post:
       tags: [employer]
@@ -684,12 +783,55 @@ paths:
               type: object
               required: [to_status]
               properties:
-                to_status: { $ref: '#/components/schemas/ApplicationStatus' }
-                reason_code: { type: string, description: 'إجباري لو to_status=rejected' }
-                note: { type: string }
+                to_status: { type: string, enum: [under_review, shortlisted, rejected], description: 'العروض والتعيين والمقابلات ليهم عمليات تانية' }
+                reason_code: { type: string, description: 'إجباري لو to_status=rejected، من GET /company/rejection-reasons' }
+                note: { type: string, maxLength: 1000 }
       responses:
-        '200': { description: OK }
-        '422': { $ref: '#/components/responses/Unprocessable' }
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, required: [application_id, status], properties: { application_id: { type: string, format: uuid }, status: { $ref: '#/components/schemas/ApplicationStatus' } } } } }
+        '400': { description: 'reason_required أو invalid_reason', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'stage_change_not_allowed: النقلة دي مش مسموحة من الحالة الحالية', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /company/rejection-reasons:
+    get:
+      tags: [employer]
+      operationId: listRejectionReasons
+      summary: القايمة الثابتة لأسباب الاستبعاد (G5/T5)
+      x-roles: [company_owner, recruiter, dept_manager]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: array, items: { type: object, required: [code, label_ar], properties: { code: { type: string }, label_ar: { type: string } } } } } }
+  /admin/job-runs:
+    get:
+      tags: [admin]
+      operationId: listJobRuns
+      summary: آخر تشغيلات المهام المجدولة ونتيجتها (الأحدث الأول)
+      x-roles: [admin, senior_admin]
+      parameters:
+        - { name: task, in: query, schema: { type: string } }
+        - { name: failed, in: query, schema: { type: string, enum: ['true', 'false'] }, description: true = اللي فشلت أو لسه ماخلصتش بس }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, task, started_at, finished_at, ok, result, error]
+                  properties:
+                    id: { type: string }
+                    task: { type: string }
+                    started_at: { type: string, format: date-time }
+                    finished_at: { type: [string, 'null'], format: date-time }
+                    ok: { type: [boolean, 'null'] }
+                    result: { type: [object, 'null'] }
+                    error: { type: [string, 'null'] }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /company/applications/bulk-stage:
     post:
       tags: [employer]
@@ -702,12 +844,64 @@ paths:
             schema:
               type: object
               required: [application_ids, to_status]
+              additionalProperties: false
               properties:
-                application_ids: { type: array, maxItems: 100, items: { type: string, format: uuid } }
-                to_status: { $ref: '#/components/schemas/ApplicationStatus' }
-                reason_code: { type: string }
+                application_ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid } }
+                to_status: { type: string, enum: [under_review, shortlisted, rejected] }
+                reason_code: { type: string, description: إجباري مع rejected، من GET /company/rejection-reasons (T5) }
+                note: { type: string, maxLength: 1000 }
       responses:
-        '200': { description: 'OK — بيرجع undo_token صالح 30 ثانية' }
+        '200':
+          description: 'OK — كل طلب لوحده: اللي مينفعش يتنقل بيرجع refused بسببه والباقي بيتنقل. undo_token صالح 30 ثانية.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [undo_token, to_status, moved, undo_expires_at, results]
+                properties:
+                  undo_token: { type: string, format: uuid }
+                  to_status: { type: string, enum: [under_review, shortlisted, rejected] }
+                  moved: { type: integer, minimum: 0 }
+                  undo_expires_at: { type: string, format: date-time }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [application_id, outcome, reason]
+                      properties:
+                        application_id: { type: string, format: uuid }
+                        outcome: { type: string, enum: [moved, unchanged, refused] }
+                        reason: { type: [string, 'null'], description: 'مع refused: application_not_found أو stage_change_not_allowed' }
+        '400': { description: 'reason_required أو invalid_reason أو bulk_size_invalid', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /company/applications/bulk-stage/{id}/undo:
+    post:
+      tags: [employer]
+      operationId: undoBulkChangeStage
+      summary: تراجع عن نقل جماعي خلال 30 ثانية، مرة واحدة. اللي اتنقل تاني من بعدها مابيتلمسش.
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [undo_token, restored, results]
+                properties:
+                  undo_token: { type: string, format: uuid }
+                  restored: { type: integer, minimum: 0 }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [application_id, outcome]
+                      properties:
+                        application_id: { type: string, format: uuid }
+                        outcome: { type: string, enum: [restored, skipped] }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'undo_expired أو already_undone', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /company/applications/{id}/contact:
     post:
       tags: [employer]
@@ -718,8 +912,9 @@ paths:
       responses:
         '200':
           description: OK
-          content: { application/json: { schema: { type: object, properties: { phone_e164: { type: string }, email: { type: [string, 'null'] } } } } }
-        '409': { description: المرشح لسه مش في القايمة المختصرة }
+          content: { application/json: { schema: { type: object, required: [phone_e164, email], properties: { phone_e164: { type: string }, email: { type: [string, 'null'] } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: المرشح لسه مش في القايمة المختصرة (contact_locked), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /company/applications/{id}/voice-invite:
     post:
       tags: [pilot]
@@ -757,12 +952,58 @@ paths:
             schema:
               type: object
               required: [slots, location]
+              additionalProperties: false
               properties:
-                slots: { type: array, minItems: 1, maxItems: 6, items: { type: object, required: [start, end], properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } } }
-                location: { type: string }
-                confirm_deadline: { type: string, format: date-time }
+                slots: { type: array, minItems: 1, maxItems: 6, description: 'مواعيد جاية، كل واحد 4 ساعات بالكتير، من غير تكرار', items: { type: object, required: [start, end], properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } } }
+                location: { type: string, minLength: 1, maxLength: 300 }
+                confirm_deadline: { type: string, format: date-time, description: قبل أول ميعاد }
       responses:
-        '201': { description: OK }
+        '201':
+          description: 'اتعملت، واللينك اتبعت SMS بعد الحفظ. sms=failed معناها إن المقابلة اتسجلت بس الرسالة ماوصلتش: الغيها واقترح تاني.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [interview_id, status, link_expires_at, sms]
+                properties:
+                  interview_id: { type: string, format: uuid }
+                  status: { type: string, const: proposed }
+                  link_expires_at: { type: string, format: date-time }
+                  sms: { $ref: '#/components/schemas/SmsOutcome' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'interview_needs_shortlist أو interview_already_active', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    get:
+      tags: [employer]
+      operationId: listApplicationInterviews
+      x-roles: [company_owner, recruiter, dept_manager]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: الأحدث الأول, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CompanyInterview' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /company/interviews/{id}/cancel:
+    post:
+      tags: [employer]
+      operationId: cancelInterview
+      summary: إلغاء مقابلة مفتوحة (للرد على طلب ميعاد تاني، أو لو الـ SMS ماوصلش) — بعدها ينفع اقتراح جديد
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, properties: { reason: { type: string, maxLength: 500 } } } } }
+      responses:
+        '200':
+          description: OK. المرشح بيتبلغ SMS لو كان أكد بس.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [interview_id, status, sms]
+                properties:
+                  interview_id: { type: string, format: uuid }
+                  status: { type: string, const: cancelled_by_company }
+                  sms: { type: string, enum: [sent, failed, not_needed] }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: interview_not_open, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /company/interviews/{id}/attendance:
     post:
       tags: [employer]
@@ -771,9 +1012,22 @@ paths:
       parameters: [ $ref: '#/components/parameters/Id' ]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [attended], properties: { attended: { type: boolean } } } } }
+        content: { application/json: { schema: { type: object, required: [attended], additionalProperties: false, properties: { attended: { type: boolean } } } } }
       responses:
-        '200': { description: OK }
+        '200':
+          description: 'OK. غياب = SMS للمرشح بلينك رد خلال 48 ساعة (AB-6)، ومن غير أي خصم من الحصة (AB-7).'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [interview_id, status, response_due_at, sms]
+                properties:
+                  interview_id: { type: string, format: uuid }
+                  status: { type: string, enum: [attended, no_show] }
+                  response_due_at: { type: [string, 'null'], format: date-time }
+                  sms: { type: string, enum: [sent, failed, not_needed] }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: 'interview_not_confirmed أو interview_not_started (AB-5, AB-10)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /company/applications/{id}/decision:
     post:
       tags: [employer]
@@ -790,11 +1044,23 @@ paths:
               required: [decision]
               properties:
                 decision: { type: string, enum: [hired, rejected, offer_declined] }
-                reason_code: { type: string }
-                start_date: { type: string, format: date }
-                targets_agreed: { type: string }
+                reason_code: { type: string, description: 'مطلوب للرفض، من GET /company/rejection-reasons' }
+                start_date: { type: string, format: date, description: 'مطلوب للتعيين' }
+                targets_agreed: { type: string, maxLength: 1000 }
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [decision_id, application_id, status, outcome_check_due]
+                properties:
+                  decision_id: { type: string, format: uuid }
+                  application_id: { type: string, format: uuid }
+                  status: { type: string, enum: [hired, rejected, offer_declined] }
+                  outcome_check_due: { type: [string, 'null'], format: date, description: 'تقييم الـ 90 يوم (داخلي)' }
+        '409': { description: القرار اتاخد قبل كده }
         '422': { $ref: '#/components/responses/Unprocessable' }
   /company/hire-results:
     get:
@@ -896,7 +1162,8 @@ paths:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/AppealResolution' } } }
       responses:
-        '200': { description: OK }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Appeal' } } } }
+        '409': { description: الاعتراض اتقفل }
 
   # ------------------------------------------------------------------ admin
   /admin/company-leads:
@@ -904,26 +1171,42 @@ paths:
       tags: [admin]
       operationId: listCompanyLeads
       x-roles: [admin, senior_admin]
-      responses: { '200': { description: OK } }
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [new, contacted, converted, rejected] } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CompanyLead' } } } } }
   /admin/companies:
     post:
       tags: [admin]
       operationId: createCompany
       x-roles: [admin, senior_admin]
+      summary: الأدمن بيعمل الشركة وصاحبها؛ الرد فيه لينك مرة واحدة (72 ساعة) يتبعت لصاحب الشركة عشان يعمل باسورد
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, industry: { type: string }, owner_email: { type: string, format: email } } } } }
-      responses: { '201': { description: OK } }
-  /admin/companies/{id}/verification:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, owner_email, owner_name]
+              properties:
+                name: { type: string, maxLength: 200 }
+                industry: { type: string, maxLength: 120 }
+                owner_email: { type: string, format: email }
+                owner_name: { type: string, maxLength: 120 }
+                lead_id: { type: string, format: uuid, description: 'الـ lead اللي اتحول لشركة' }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CompanyCreated' } } } }
+        '409': { description: الإيميل مستخدم }
+  /admin/staff/{id}/setup-link:
     post:
       tags: [admin]
-      operationId: verifyCompany
+      operationId: issueStaffSetupLink
+      summary: لينك جديد لعمل الباسورد (اللينك القديم بيبطل)
       x-roles: [admin, senior_admin]
       parameters: [ $ref: '#/components/parameters/Id' ]
-      requestBody:
-        required: true
-        content: { application/json: { schema: { type: object, required: [decision, reason_code], properties: { decision: { type: string, enum: [verified, rejected] }, reason_code: { type: string }, note: { type: string } } } } }
-      responses: { '200': { description: OK } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SetupLink' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
   /admin/jobs/review-queue:
     get:
       tags: [admin]
@@ -961,9 +1244,38 @@ paths:
                 target_id: { type: string, format: uuid }
                 reason_code: { type: string }
                 note: { type: string }
-                approval_token: { type: string, description: 'من أدمن تاني — لتعليق الشركات' }
+                approval_token: { type: string, description: 'من أدمن تاني — لتعليق الشركات (POST /admin/action-approvals)' }
       responses:
-        '201': { description: OK }
+        '201': { description: OK, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/action-approvals:
+    post:
+      tags: [admin]
+      operationId: approveAdminAction
+      summary: موافقة أدمن تاني (senior) على تعليق شركة — توكن مرة واحدة لمدة 30 دقيقة
+      x-roles: [senior_admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, target_type, target_id]
+              properties:
+                action: { type: string, enum: [suspend_company] }
+                target_type: { type: string, enum: [company] }
+                target_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [approval_token, expires_at]
+                properties:
+                  approval_token: { type: string }
+                  expires_at: { type: string, format: date-time }
         '403': { $ref: '#/components/responses/Forbidden' }
   /admin/actions/{id}/revert:
     post:
@@ -971,14 +1283,17 @@ paths:
       operationId: revertAdminAction
       x-roles: [senior_admin]
       parameters: [ $ref: '#/components/parameters/Id' ]
-      responses: { '200': { description: OK } }
+      responses:
+        '204': { description: اترجع فيه }
+        '409': { description: اترجع فيه قبل كده أو الحالة اتغيرت }
   /admin/appeals:
     get:
       tags: [admin]
       operationId: listAppealsAdmin
       x-roles: [admin, senior_admin]
       parameters: [ { name: overdue, in: query, schema: { type: boolean } } ]
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Appeal' } } } } }
   /admin/appeals/{id}/resolve:
     post:
       tags: [admin]
@@ -988,13 +1303,16 @@ paths:
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/AppealResolution' } } }
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Appeal' } } } }
+        '409': { description: الاعتراض اتقفل }
   /admin/deletion-requests:
     get:
       tags: [admin]
       operationId: listDeletionRequests
       x-roles: [admin, senior_admin]
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/DeletionRequest' } } } } }
   /admin/deletion-requests/{id}/execute:
     post:
       tags: [admin]
@@ -1002,13 +1320,19 @@ paths:
       description: بيمسح الملفات والتسجيلات، ويجهّل بيانات المرشح في السجلات، ويبلّغ الشركات المعنية.
       x-roles: [senior_admin]
       parameters: [ $ref: '#/components/parameters/Id' ]
-      responses: { '200': { description: OK } }
-  /admin/complaints:
-    get:
-      tags: [admin]
-      operationId: listComplaints
-      x-roles: [admin, senior_admin]
-      responses: { '200': { description: OK } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [storage_keys, companies_notified, applications_withdrawn]
+                properties:
+                  storage_keys: { type: array, items: { type: string }, description: 'الملفات اللي لازم تتمسح من التخزين' }
+                  companies_notified: { type: integer }
+                  applications_withdrawn: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /admin/settings:
     get:
       tags: [admin]
@@ -1023,7 +1347,8 @@ paths:
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, additionalProperties: true } } }
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: كل الإعدادات بعد التعديل, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
   /admin/pilot/rating-queue:
     get:
       tags: [admin, pilot]
@@ -1054,7 +1379,8 @@ paths:
       operationId: getAuditLogAdmin
       x-roles: [admin, senior_admin]
       parameters: [ $ref: '#/components/parameters/Cursor' ]
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: 'الأحدث الأول؛ cursor = id آخر صف', content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } } } } }
 
   # ------------------------------------------------------------------ webhooks (inbound from providers)
   /webhooks/sms-status:
@@ -1205,6 +1531,8 @@ components:
         phone_e164: { type: string }
         phone_verified_at: { type: [string, 'null'], format: date-time }
         city: { type: [string, 'null'] }
+        area: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
         job_search_status: { type: [string, 'null'], enum: [immediate, open_to_offers, not_looking, null] }
         data_updated_at: { type: string, format: date-time }
         needs_refresh: { type: boolean }
@@ -1243,6 +1571,95 @@ components:
       properties:
         question_id: { type: string, format: uuid }
         answer: {}
+
+    ApplyItem:
+      type: object
+      required: [job_id, idempotency_key, consent]
+      properties:
+        job_id: { type: string, format: uuid }
+        idempotency_key: { type: string, pattern: '^[A-Za-z0-9_-]{8,100}$', description: 'من العميل، واحد لكل وظيفة؛ زر «ابعت تاني» يستخدم نفس المفتاح' }
+        consent:
+          type: object
+          required: [text_version, policy_version]
+          properties:
+            text_version: { type: string, description: نسخة نص موافقة application_processing اللي المرشح وافق عليها للطلب ده }
+            policy_version: { type: string, description: نسخة سياسة الخصوصية السارية }
+        answers: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/Answer' } }
+        requirement_answers:
+          type: array
+          maxItems: 20
+          description: 'C6: تأكيد أيوه/لأ لكل شرط «مش متأكدين». «لأ» مابتمنعش التقديم'
+          items:
+            type: object
+            required: [requirement_id, answer]
+            properties:
+              requirement_id: { type: string, format: uuid }
+              answer: { type: boolean }
+        method: { type: string, enum: [cv], default: cv }
+        tracking: { $ref: '#/components/schemas/Tracking' }
+    ApplyResult:
+      type: object
+      required: [job_id, idempotency_key, outcome, application_id, replayed, reason]
+      properties:
+        job_id: { type: string, format: uuid }
+        idempotency_key: { type: string }
+        outcome: { type: string, enum: [created, duplicate, rejected, quota_exceeded, job_closed] }
+        application_id: { type: [string, 'null'], format: uuid }
+        replayed: { type: boolean }
+        reason:
+          type: [string, 'null']
+          description: 'لـ rejected: consent_required, consent_version_required, consent_text_not_current, policy_version_not_current, answers_missing, answers_invalid, idempotency_key_reused'
+        problem_ids: { type: array, items: { type: string, format: uuid }, description: الأسئلة أو الشروط الناقصة أو الغلط }
+    ApplyQuota:
+      type: object
+      required: [used, weekly_limit, resets_at]
+      properties:
+        used: { type: integer }
+        weekly_limit: { type: integer }
+        resets_at: { type: [string, 'null'], format: date-time }
+    ApplyProblem:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            problem_ids: { type: array, items: { type: string, format: uuid } }
+    ApplyForm:
+      type: object
+      required: [job_id, questions, confirm_requirements, consent, already_applied, quota]
+      properties:
+        job_id: { type: string, format: uuid }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [id, qtype, prompt, required]
+            properties:
+              id: { type: string, format: uuid }
+              qtype: { type: string, enum: [yes_no, choice, text] }
+              prompt: { type: string }
+              options: { type: array, items: { type: string } }
+              required: { type: boolean }
+        confirm_requirements:
+          type: array
+          items:
+            type: object
+            required: [id, kind, text]
+            properties:
+              id: { type: string, format: uuid }
+              kind: { type: string, enum: [must, nice] }
+              text: { type: string }
+        consent:
+          type: object
+          required: [purpose, text_version, body_ar, policy_version, policy_url, has_active_consent]
+          properties:
+            purpose: { type: string, enum: [application_processing] }
+            text_version: { type: [string, 'null'] }
+            body_ar: { type: [string, 'null'] }
+            policy_version: { type: [string, 'null'] }
+            policy_url: { type: [string, 'null'] }
+            has_active_consent: { type: boolean }
+        already_applied: { type: boolean }
+        quota: { $ref: '#/components/schemas/ApplyQuota' }
 
     MyApplication:
       type: object
@@ -1289,6 +1706,9 @@ components:
             due_at: { type: string, format: date-time }
             resolution_note: { type: [string, 'null'] }
             resolved_at: { type: [string, 'null'], format: date-time }
+            created_at: { type: string, format: date-time }
+            overdue: { type: boolean, description: 'عدّى ميعاد الرد ولسه مفتوح' }
+            company_id: { type: [string, 'null'], format: uuid, description: للشركة والأدمن بس }
 
     AppealResolution:
       type: object
@@ -1302,18 +1722,57 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
+        candidate_id: { type: string, format: uuid, description: للأدمن بس }
+        created_at: { type: string, format: date-time }
+        done_at: { type: [string, 'null'], format: date-time }
+        overdue: { type: boolean }
         status: { type: string, enum: [open, in_progress, done, rejected] }
         due_at: { type: string, format: date-time }
 
+    InterviewStatus: { type: string, enum: [proposed, confirmed, reschedule_requested, cancelled_by_candidate, cancelled_by_company, attended, no_show] }
+    TimeSlot:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+    SmsOutcome: { type: string, enum: [sent, failed] }
     InterviewForCandidate:
       type: object
+      description: مفيش فيه أي بيانات شخصية (AB-2).
+      required: [job_title, company_name, location, status, slots, scheduled, confirm_deadline, can_apologize]
       properties:
         job_title: { type: string }
         company_name: { type: string }
         location: { type: string }
-        status: { type: string, enum: [proposed, confirmed, reschedule_requested, cancelled_by_candidate, cancelled_by_company, attended, no_show] }
-        slots: { type: array, items: { type: object, properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } } }
-        scheduled: { type: [object, 'null'] }
+        status: { $ref: '#/components/schemas/InterviewStatus' }
+        slots: { type: array, items: { $ref: '#/components/schemas/TimeSlot' } }
+        scheduled: { oneOf: [ { $ref: '#/components/schemas/TimeSlot' }, { type: 'null' } ] }
+        confirm_deadline: { type: [string, 'null'], format: date-time }
+        can_apologize: { type: boolean, description: مؤكدة ولسه قبل الميعاد بساعتين أو أكتر }
+    AbsenceForCandidate:
+      type: object
+      required: [job_title, company_name, interview_start, response_due_at, answered, open]
+      properties:
+        job_title: { type: string }
+        company_name: { type: string }
+        interview_start: { type: [string, 'null'], format: date-time }
+        response_due_at: { type: string, format: date-time }
+        answered: { type: boolean }
+        open: { type: boolean }
+    CompanyInterview:
+      type: object
+      required: [id, status, location, slots, scheduled, confirm_deadline, link_expires_at, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/InterviewStatus' }
+        location: { type: [string, 'null'] }
+        slots: { type: array, items: { $ref: '#/components/schemas/TimeSlot' } }
+        scheduled: { oneOf: [ { $ref: '#/components/schemas/TimeSlot' }, { type: 'null' } ] }
+        confirm_deadline: { type: [string, 'null'], format: date-time }
+        link_expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
 
     VoiceInterviewForCandidate:
       type: object
@@ -1366,6 +1825,7 @@ components:
               kind: { type: string, enum: [must, nice] }
               text: { type: string }
               weight: { type: number, exclusiveMinimum: 0, maximum: 10 }
+              is_uncertain: { type: boolean, default: false, description: 'C6: الشركة مش متأكدة تقدر تتحقق منه من السيرة، فبيتحوّل لسؤال أيوه/لأ إجباري وقت التقديم' }
           description: 'حد أقصى 5 أساسية'
         screening_questions:
           type: array
@@ -1436,30 +1896,56 @@ components:
         city: { type: [string, 'null'] }
         method: { $ref: '#/components/schemas/ApplyMethod' }
         status: { $ref: '#/components/schemas/ApplicationStatus' }
-        scores: { $ref: '#/components/schemas/Scores' }
-        answered: { type: string, example: '1/2' }
+        scores: { oneOf: [ { $ref: '#/components/schemas/Scores' }, { type: 'null' } ], description: 'null لحد ما الـ matching يحسبها (scores_status=pending)' }
+        scores_status: { type: string, enum: [pending, ready] }
+        answered: { type: string, example: '1/2', description: 'الأسئلة الإجبارية اللي اتجاوبت / عددها' }
         has_voice_interview: { type: boolean }
         applied_at: { type: string, format: date-time }
 
     ShortlistEntry:
       allOf:
         - $ref: '#/components/schemas/ApplicantRow'
-        - type: object
-          properties:
-            checks: { type: array, items: { $ref: '#/components/schemas/RequirementCheck' } }
-            highlights: { type: array, items: { type: object, properties: { question: { type: string }, quote: { type: string }, voice_answer_id: { type: string, format: uuid } } } }
-            plus: { type: string }
-            minus: { type: string }
+        - $ref: '#/components/schemas/ShortlistEvidence'
+
+    ShortlistEvidence:
+      type: object
+      properties:
+        checks: { type: array, items: { $ref: '#/components/schemas/RequirementCheck' } }
+        highlights: { type: array, items: { type: object, properties: { question: { type: string }, quote: { type: string }, voice_answer_id: { type: string, format: uuid } } } }
+        plus: { type: [string, 'null'] }
+        minus: { type: [string, 'null'] }
 
     ApplicationDetail:
       allOf:
-        - $ref: '#/components/schemas/ShortlistEntry'
+        - $ref: '#/components/schemas/ApplicantRow'
+        - $ref: '#/components/schemas/ShortlistEvidence'
         - type: object
           properties:
             facts: { type: array, items: { $ref: '#/components/schemas/ProfileFact' } }
-            answers: { type: array, items: { $ref: '#/components/schemas/Answer' } }
-            history: { type: array, items: { type: object } }
+            answers:
+              type: array
+              items:
+                type: object
+                required: [question_id, prompt, qtype, answer]
+                properties:
+                  question_id: { type: string, format: uuid }
+                  prompt: { type: string }
+                  qtype: { type: string }
+                  answer: {}
+            history:
+              type: array
+              items:
+                type: object
+                required: [from_status, to_status, changed_by_kind, changed_at]
+                properties:
+                  from_status: { oneOf: [ { $ref: '#/components/schemas/ApplicationStatus' }, { type: 'null' } ] }
+                  to_status: { $ref: '#/components/schemas/ApplicationStatus' }
+                  changed_by_kind: { type: string, enum: [staff, candidate, system] }
+                  reason_code: { type: [string, 'null'] }
+                  note: { type: [string, 'null'] }
+                  changed_at: { type: string, format: date-time }
             contact_unlocked: { type: boolean }
+            first_viewed_at: { type: [string, 'null'], format: date-time }
 
     HireOutcomeInput:
       type: object
@@ -1472,6 +1958,36 @@ components:
         leave_reason: { type: string, enum: [better_offer, schedule_location, performance, personal, unknown, other] }
         quality_ratings: { type: object, additionalProperties: { type: integer, minimum: 1, maximum: 5 }, description: اختياري }
         note: { type: string }
+
+    CompanyLead:
+      type: object
+      required: [id, company_name, contact_name, phone, need, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        company_name: { type: string }
+        contact_name: { type: string }
+        phone: { type: string }
+        email: { type: [string, 'null'] }
+        need: { type: string }
+        status: { type: string, enum: [new, contacted, converted, rejected] }
+        company_id: { type: [string, 'null'], format: uuid }
+        created_at: { type: string, format: date-time }
+
+    SetupLink:
+      type: object
+      required: [setup_link, setup_link_expires_at]
+      properties:
+        setup_link: { type: string, format: uri, description: 'بيتبعت لصاحبه بس؛ مرة واحدة' }
+        setup_link_expires_at: { type: string, format: date-time }
+
+    CompanyCreated:
+      type: object
+      required: [company_id, owner_staff_id, setup_link, setup_link_expires_at]
+      properties:
+        company_id: { type: string, format: uuid }
+        owner_staff_id: { type: string, format: uuid }
+        setup_link: { type: string, format: uri }
+        setup_link_expires_at: { type: string, format: date-time }
 
     Dashboard:
       type: object
@@ -1487,6 +2003,8 @@ components:
     AuditEntry:
       type: object
       properties:
+        id: { type: string, description: 'للصفحة التالية: cursor=id' }
+        entity_id: { type: [string, 'null'] }
         at: { type: string, format: date-time }
         actor_kind: { type: string }
         actor_name: { type: string }

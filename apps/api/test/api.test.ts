@@ -9,7 +9,7 @@ import type { Router } from '../src/types.js';
 let db: Db; let app: Router;
 before(async () => {
   ({ db } = await makeTestDb());
-  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} } });
+  app = buildApp({ db, jwt: JWT_CFG, clientIp: testClientIp, otpPepper: PEPPER, sms: { async sendOtp() {} , async sendText() {} } });
   app.get('/__boom_limit', () => { throw new Error('weekly_application_limit_reached'); });
   app.get('/__boom_perm', () => { throw Object.assign(new Error('permission denied for table x'), { code: '42501' }); });
   app.get('/__boom_unknown', () => { throw new Error('something secret about the database'); });

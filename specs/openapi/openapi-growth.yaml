@@ -131,8 +131,10 @@ paths:
       parameters: [ { $ref: './openapi.yaml#/components/parameters/Id' } ]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [plan, amount_egp, provider_ref], properties: { plan: { type: string }, amount_egp: { type: number, minimum: 0 }, provider_ref: { type: string }, days: { type: integer, default: 30 } } } } }
-      responses: { '200': { description: OK } }
+        content: { application/json: { schema: { type: object, required: [plan, amount_egp, provider_ref], additionalProperties: false, properties: { plan: { type: string }, amount_egp: { type: number, minimum: 0 }, provider_ref: { type: string, minLength: 3, maxLength: 100, description: 'مرجع العملية (فوري/محفظة). نفس المرجع مرتين = مفيش تمديد تاني' }, days: { type: integer, minimum: 1, maximum: 366, default: 30 } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [payment_id, current_period_end], properties: { payment_id: { type: string, format: uuid }, current_period_end: { type: string, format: date-time } } } } } }
+        '404': { $ref: './openapi.yaml#/components/responses/NotFound' }
 
   # ------------------------------------------------------------ قوايم القطاع
   /catalog/{category}/job-titles:
@@ -239,7 +241,11 @@ paths:
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/ReportRequest' } } }
-      responses: { '201': { description: اتسجّل }, '401': { $ref: './openapi.yaml#/components/responses/Unauthorized' }, '409': { description: duplicate_report } }
+      responses:
+        '201': { description: اتسجّل, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } } } } }
+        '401': { $ref: './openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: './openapi.yaml#/components/responses/NotFound' }
+        '409': { description: duplicate_report, content: { application/problem+json: { schema: { $ref: './openapi.yaml#/components/schemas/Error' } } } }
   /employer/candidates/{id}/reports:
     post:
       tags: [trust]
@@ -250,7 +256,9 @@ paths:
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, required: [reason_code], properties: { reason_code: { type: string, enum: [fake_data, inappropriate_behavior, other] }, body: { type: string } } } } }
-      responses: { '201': { description: اتسجّل }, '404': { $ref: './openapi.yaml#/components/responses/NotFound' } }
+      responses:
+        '201': { description: اتسجّل, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } } } } }
+        '404': { $ref: './openapi.yaml#/components/responses/NotFound' }
   /employer/job-hide-events:
     get:
       tags: [trust]
@@ -275,7 +283,7 @@ paths:
       operationId: listMyReports
       summary: بلاغاتي ونتيجتها (من غير تفاصيل الشركة)
       x-roles: [candidate]
-      responses: { '200': { description: OK } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MyReport' } } } } } }
   /admin/reports:
     get:
       tags: [admin]
@@ -283,9 +291,9 @@ paths:
       summary: طابور البلاغات (الأولوية 1 الأول، والمتأخرة أكتر من 24 ساعة معلّمة)
       x-roles: [admin, senior_admin]
       parameters:
-        - { name: status, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [open, escalated, decided] } }
         - { name: priority, in: query, schema: { type: integer, enum: [1, 2] } }
-      responses: { '200': { description: OK } }
+      responses: { '200': { description: 'الأولوية 1 الأول، بعدين الأقدم. overdue = عدّى عليه أكتر من 24 ساعة من غير قرار', content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AdminReport' } } } } } }
   /admin/reports/{id}/decision:
     post:
       tags: [admin]
@@ -342,7 +350,9 @@ paths:
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, required: [result, phone_called], properties: { result: { type: string, enum: [passed, failed, no_answer] }, phone_called: { type: string }, note: { type: string } } } } }
-      responses: { '201': { description: اتسجّل } }
+      responses:
+        '201': { description: اتسجّل, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } } } } }
+        '404': { $ref: './openapi.yaml#/components/responses/NotFound' }
   /admin/companies/{id}/verification-decision:
     post:
       tags: [verification]
@@ -415,13 +425,44 @@ components:
         evidence_key: { type: string, description: مفتاح ملف مرفوع (سكرين شوت) }
     JobHideEvent:
       type: object
+      description: مفيش أي بيانات عن المبلّغين، غير عددهم.
+      required: [id, job_id, reason_code, report_count, created_at, response_due_at, company_response, responded_at, decision, decided_at]
       properties:
         id: { type: string, format: uuid }
         job_id: { type: string, format: uuid }
         reason_code: { type: string }
+        report_count: { type: integer }
+        created_at: { type: string, format: date-time }
         response_due_at: { type: string, format: date-time }
         company_response: { type: [string, 'null'] }
+        responded_at: { type: [string, 'null'], format: date-time }
         decision: { type: [string, 'null'], enum: [restored, kept_hidden, null] }
+        decided_at: { type: [string, 'null'], format: date-time }
+    MyReport:
+      type: object
+      required: [id, target_kind, reason_code, status, decision, created_at, decided_at]
+      properties:
+        id: { type: string, format: uuid }
+        target_kind: { type: string, enum: [job, company, candidate] }
+        reason_code: { type: string }
+        status: { type: string, enum: [open, decided] }
+        decision: { type: [string, 'null'], enum: [upheld, dismissed, null] }
+        created_at: { type: string, format: date-time }
+        decided_at: { type: [string, 'null'], format: date-time }
+    AdminReport:
+      allOf:
+        - $ref: '#/components/schemas/MyReport'
+        - type: object
+          required: [priority, from_kind, company_id, job_id, target_candidate_id, body, escalated_at, overdue]
+          properties:
+            priority: { type: integer, enum: [1, 2] }
+            from_kind: { type: string, enum: [candidate, staff] }
+            company_id: { type: [string, 'null'], format: uuid }
+            job_id: { type: [string, 'null'], format: uuid }
+            target_candidate_id: { type: [string, 'null'], format: uuid }
+            body: { type: string }
+            escalated_at: { type: [string, 'null'], format: date-time }
+            overdue: { type: boolean }
     VerificationState:
       type: object
       properties:
@@ -429,4 +470,5 @@ components:
         expires_at: { type: [string, 'null'], format: date-time }
         documents:
           type: array
-          items: { type: object, properties: { doc_type: { type: string }, status: { type: string }, reason_code: { type: [string, 'null'] }, note: { type: [string, 'null'] } } }
+          description: آخر مستند من كل نوع
+          items: { type: object, properties: { doc_type: { type: string }, status: { type: string }, reason_code: { type: [string, 'null'] }, note: { type: [string, 'null'] }, uploaded_at: { type: string, format: date-time } } }

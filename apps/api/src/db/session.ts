@@ -1,17 +1,17 @@
 import type { Claims } from '../auth/jwt.js';
-import { HttpError } from '../errors.js';
+import { fail } from '../http/errors/index.js';
 
 export interface Tx {
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
 }
 export interface Db {
-  /** كل طلب = transaction لوحده. COMMIT لو نجح، ROLLBACK لو رمى خطأ. */
+  /** One request is one transaction: COMMIT if it succeeds, ROLLBACK if it throws. */
   transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
 }
 
 /**
- * عقد سياق الجلسة (TECH-SPEC): القيم بتتحط بـ SET LOCAL (set_config(..., true)) جوه الـ transaction،
- * ومن توكن اتحقق منه بس. مفيش أي قيمة بتيجي من الـ body أو الـ query.
+ * The session context contract (TECH-SPEC): values are set with SET LOCAL (set_config(..., true)) inside the transaction,
+ * and only from a verified token. No value ever comes from the body or the query string.
  */
 export async function withSession<T>(db: Db, claims: Claims | null, fn: (tx: Tx) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
@@ -31,7 +31,7 @@ export async function withSession<T>(db: Db, claims: Claims | null, fn: (tx: Tx)
     if (claims?.actor_kind === 'staff' || claims?.actor_kind === 'admin') {
       const sql = claims.actor_kind === 'staff' ? 'SELECT app.current_staff_role() IS NOT NULL AS ok' : 'SELECT app.is_admin() AS ok';
       const ok = (await tx.query<{ ok: boolean }>(sql)).rows[0]?.ok === true;
-      if (!ok) throw new HttpError(401, 'session_revoked', 'الحساب ده مابقاش له صلاحية. سجّل دخول تاني.');
+      if (!ok) throw fail('session_revoked');
     }
     return fn(tx);
   });

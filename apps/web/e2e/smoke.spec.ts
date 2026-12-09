@@ -2,7 +2,7 @@
 // nothing loaded from another origin, and no match percentage shown to a candidate (rules G1-G4).
 import { expect, test, type Page } from '@playwright/test';
 
-const PAGES = ['/', '/jobs'] as const;
+const PAGES = ['/', '/jobs', '/jobs/synthetic-1', '/login'] as const;
 
 async function open(page: Page, path: string) {
   const foreign: string[] = [];
@@ -56,7 +56,7 @@ for (const path of PAGES) {
 
     test('every touch target is at least 44 x 44 px', async ({ page }) => {
       await open(page, path);
-      const targets = page.locator('a[href], button, input, select, textarea, [role="button"]');
+      const targets = page.locator('a[href], button, input:not([type="hidden"]), select, textarea, [role="button"]');
       const count = await targets.count();
       expect(count).toBeGreaterThan(0);
       for (let i = 0; i < count; i++) {

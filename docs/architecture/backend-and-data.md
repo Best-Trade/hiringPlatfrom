@@ -4,20 +4,29 @@
 
 ```
 apps/api/src/
-  http/            app, middleware, error mapping
-  db/              Db interface, session context, connection
-  modules/<name>/
-    routes.ts      parse, validate, role gate, call service
-    service.ts     business rules, transaction scope
-    repository.ts  SQL only, parameterised
-    index.ts       public surface of the module
-  views/           read-only composition
-  jobs/            queue consumers and cron handlers
+  app.ts           middleware order, PUBLIC_ROUTES, mounts the modules
+  bootstrap.ts     app options from a validated environment (shared by both entries)
   main.ts          Node entry (local)
-  worker.ts        Workers entry (after the spike)
+  worker.ts        Workers entry
+  http/
+    route-kit.ts   requireActor, idParam, readBody, readQuery, ModuleDeps
+    errors/        catalog (code -> status + Arabic), HttpError + fail(code), problem+json
+  db/              Db interface, session context, transaction helper, BaseRepository
+  shared/          Zod building blocks, presenters, cursor, StaffAccess (role from the database)
+  auth/            JWT, OTP, password, TOTP, SMS primitives
+  modules/<name>/
+    *.routes.ts    parse, validate, actor gate, open the session, call the service
+    *.service.ts   business rules; built per request with the transaction
+    *.repository.ts SQL only, parameterised; extends BaseRepository
+    presenter.ts   row -> response shape
+    schemas.ts     Zod request schemas
+    index.ts       public surface of the module
+  views/           read-only composition (when needed)
+  jobs/            queue consumers and cron handlers (when needed)
 ```
 
-The current files move into this shape gradually. Existing behaviour and its 26 tests stay green at each step.
+Moved into this shape on 2026-12-09 with no change to URLs or response shapes. `pnpm check:modules` enforces the
+dependency rules of [modules.md](modules.md).
 
 ## Request pipeline
 

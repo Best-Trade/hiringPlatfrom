@@ -3,11 +3,9 @@ import { bodyLimit } from 'hono/body-limit';
 import { verifyToken, type JwtConfig } from './auth/jwt.js';
 import type { SmsSender } from './auth/otp.js';
 import type { Db } from './db/session.js';
-import { problem, sendError, unauthorized } from './errors.js';
+import { problemFor, sendError, unauthorized } from './http/errors/index.js';
 import { serializeError } from './logging.js';
-import { registerAuthRoutes } from './routes/auth.js';
-import { registerHealthRoutes } from './routes/health.js';
-import { registerRoutes } from './routes/index.js';
+import { registerAuthRoutes, registerHealthRoutes, registerModuleRoutes } from './modules/index.js';
 import { noopLogger, type AppEnv, type Ctx, type Logger } from './types.js';
 
 export interface AppOptions {
@@ -26,6 +24,8 @@ export interface AppOptions {
    * environment marker to name the same environment, so an API can never report ready against another environment's data.
    */
   expectedEnv?: string;
+  /** The web app's origin, for the links sent by SMS (WEB_BASE_URL). */
+  webBaseUrl?: string;
 }
 
 /**
@@ -38,9 +38,25 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   'POST /v1/auth/otp/request',
   'POST /v1/auth/otp/verify',
   'POST /v1/auth/staff/login',
+  'POST /v1/auth/staff/password-setup',
+  // Batch 9: the public job page, the sectors, and the company contact form
+  'GET /v1/public/categories',
+  'GET /v1/public/jobs/:slug',
+  'POST /v1/public/company-leads',
   'POST /v1/auth/refresh',
   'POST /v1/auth/logout',
+  // SMS links: the random token in the path is the only credential (docs/phase-3/BATCH-4-INTERVIEWS.md)
+  'GET /v1/links/interviews/:token',
+  'POST /v1/links/interviews/:token/actions',
+  'GET /v1/links/absences/:token',
+  'POST /v1/links/absences/:token/response',
 ]);
+
+/** Public routes with a path parameter, as patterns: a parameter is one path segment. */
+const PUBLIC_PATTERNS: readonly RegExp[] = [...PUBLIC_ROUTES]
+  .filter((r) => r.includes('/:'))
+  .map((r) => new RegExp(`^${r.replace(/:[a-z_]+/g, '[^/]+')}$`));
+const isPublic = (key: string): boolean => PUBLIC_ROUTES.has(key) || PUBLIC_PATTERNS.some((p) => p.test(key));
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -73,14 +89,14 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
     '*',
     bodyLimit({
       maxSize: MAX_BODY_BYTES,
-      onError: (c) => problem(c, 413, 'payload_too_large', 'الطلب كبير أوي.'),
+      onError: (c) => problemFor(c, 'payload_too_large'),
     }),
   );
 
   // Registered before any /v1 route so that it runs first.
   app.use('/v1/*', async (c, next) => {
     c.set('claims', null);
-    if (PUBLIC_ROUTES.has(`${c.req.method} ${c.req.path}`)) return next();
+    if (isPublic(`${c.req.method} ${c.req.path}`)) return next();
     const h = c.req.header('authorization');
     if (!h?.startsWith('Bearer ')) throw unauthorized();
     try {
@@ -95,24 +111,28 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
   app.onError((err, c) => {
     const res = sendError(c, err);
     if (res.status >= 500) {
-      log.error('unhandled_error', { request_id: c.get('requestId'), method: c.req.method, route: c.req.routePath, error: serializeError(err) });
+      log.error('unhandled_error', {
+        request_id: c.get('requestId'),
+        method: c.req.method,
+        route: c.req.routePath,
+        error: serializeError(err),
+      });
     }
     return res;
   });
-  app.notFound((c) => problem(c, 404, 'not_found', 'مش موجود.'));
+  app.notFound((c) => problemFor(c, 'not_found'));
 
   registerHealthRoutes(app, opts.db, log, opts.expectedEnv);
 
   const v1 = new Hono<AppEnv>();
-  registerRoutes(v1, opts.db);
-  registerAuthRoutes(
-    v1,
-    opts.db,
-    { jwt: opts.jwt, otpPepper: opts.otpPepper, accessTtlSeconds: opts.accessTtlSeconds ?? 900, totpKey: opts.totpKey },
-    opts.sms,
-    opts.clientIp,
-    log,
-  );
+  const deps = { db: opts.db, log, sms: opts.sms, webBaseUrl: opts.webBaseUrl ?? 'http://localhost:3001' };
+  registerModuleRoutes(v1, deps);
+  registerAuthRoutes(v1, {
+    ...deps,
+    auth: { jwt: opts.jwt, otpPepper: opts.otpPepper, accessTtlSeconds: opts.accessTtlSeconds ?? 900, totpKey: opts.totpKey },
+    sms: opts.sms,
+    clientIp: opts.clientIp,
+  });
   app.route('/v1', v1);
   return app;
 }

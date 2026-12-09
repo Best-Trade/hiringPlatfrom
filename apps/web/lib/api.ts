@@ -19,8 +19,23 @@ export class ApiError extends Error {
 
 const TIMEOUT_MS = 8000;
 
-async function apiFetch(path: string): Promise<Response> {
-  const init = { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) };
+export interface ApiRequest {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  body?: unknown;
+  /** The candidate's access token. It is read from an httpOnly cookie on the web server and never reaches the page. */
+  token?: string;
+}
+
+export async function apiFetch(path: string, req: ApiRequest = {}): Promise<Response> {
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (req.token) headers.authorization = `Bearer ${req.token}`;
+  if (req.body !== undefined) headers['content-type'] = 'application/json';
+  const init = {
+    method: req.method ?? 'GET',
+    headers,
+    body: req.body === undefined ? undefined : JSON.stringify(req.body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  };
   let binding: Fetcher | undefined;
   try {
     binding = (getCloudflareContext().env as { API?: Fetcher }).API;
