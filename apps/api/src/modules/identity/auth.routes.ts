@@ -2,7 +2,7 @@ import type { AuthConfig, SmsSender } from '../../auth/otp.js';
 import { readBody, type ModuleDeps } from '../../http/route-kit.js';
 import type { Ctx, Router } from '../../types.js';
 import { AuthService } from './auth.service.js';
-import { OtpRequestBody, OtpVerifyBody, RefreshBody, StaffLoginBody } from './schemas.js';
+import { OtpRequestBody, OtpVerifyBody, PasswordSetupBody, RefreshBody, StaffLoginBody } from './schemas.js';
 
 export interface AuthDeps extends ModuleDeps {
   auth: AuthConfig;
@@ -26,6 +26,11 @@ export function registerAuthRoutes(app: Router, deps: AuthDeps): void {
   });
 
   app.post('/auth/staff/login', async (c) => c.json(await service.staffLogin(await readBody(c, StaffLoginBody))));
+
+  app.post('/auth/staff/password-setup', async (c) => {
+    await service.setStaffPassword(await readBody(c, PasswordSetupBody));
+    return c.body(null, 204);
+  });
 
   app.post('/auth/refresh', async (c) => c.json(await service.refresh((await readBody(c, RefreshBody)).refresh_token)));
 

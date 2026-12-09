@@ -239,6 +239,17 @@ export class CompanyApplicationRepository extends BaseRepository {
     ]);
   }
 
+  /** app.record_decision (migration 025): the decision id. */
+  recordDecision(id: string, decision: string, reason: string | null, startDate: string | null, targets: string | null): Promise<string> {
+    return this.scalar<string>('SELECT app.record_decision($1, $2::app.decision_kind, $3, $4::date, $5) AS v', [
+      id,
+      decision,
+      reason,
+      startDate,
+      targets,
+    ]);
+  }
+
   unlockContact(id: string): Promise<{ phone_e164: string; email: string | null }> {
     return this.one('SELECT phone_e164, email::text AS email FROM app.unlock_contact($1)', [id], 'application_not_found');
   }

@@ -5,7 +5,13 @@ import { CompanyJobService } from './job.service.js';
 import { CompanyJobsQuery, JobInput } from './schemas.js';
 
 /** /v1/company/jobs: staff of the company in the token. */
-export function registerCompanyJobRoutes(app: Router, { db }: ModuleDeps): void {
+export function registerCompanyJobRoutes(app: Router, { db, webBaseUrl }: ModuleDeps): void {
+  app.get('/company/jobs/:id/share-links', async (c) => {
+    const claims = requireActor(c, 'staff');
+    const id = idParam(c);
+    return c.json(await withSession(db, claims, (tx) => CompanyJobService.for(tx).shareLinks(id, webBaseUrl)));
+  });
+
   app.get('/company/jobs', async (c) => {
     const claims = requireActor(c, 'staff');
     const q = readQuery(c, CompanyJobsQuery);

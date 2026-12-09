@@ -58,4 +58,28 @@ export class PublicJobRepository extends BaseRepository {
     for (const f of rows) facets[f.facet]![f.value] = f.n;
     return facets;
   }
+
+  /** One listed job by its slug; null when it is not listed (never published, or no longer open). */
+  bySlug(slug: string): Promise<PublicJobRow | null> {
+    return this.maybeOne<PublicJobRow>(
+      `SELECT id, slug, title, description, category::text AS category, city, area, employment_type::text AS employment_type,
+              workplace::text AS workplace, work_days::int[] AS work_days, to_char(start_time, 'HH24:MI') AS start_time,
+              to_char(end_time, 'HH24:MI') AS end_time, shift::text AS shift, weekly_hours::float8 AS weekly_hours,
+              salary_min::float8 AS salary_min, salary_max::float8 AS salary_max, salary_basis::text AS salary_basis,
+              company_name, industry, published_at, expires_at, avg_response_days::float8 AS avg_response_days,
+              published_at::text AS cursor_ts
+         FROM app.public_job_list()
+        WHERE slug = $1`,
+      [slug],
+    );
+  }
+
+  /** True when a job with this slug was published once and is no longer listed (410), false when it never was (404). */
+  async gone(slug: string): Promise<boolean> {
+    return this.scalar<boolean>('SELECT app.public_job_gone($1) AS v', [slug]);
+  }
+
+  categories(): Promise<Array<{ category: string; track: string; name_ar: string }>> {
+    return this.many('SELECT category::text AS category, track, name_ar FROM app.category_settings ORDER BY sort_order, category');
+  }
 }

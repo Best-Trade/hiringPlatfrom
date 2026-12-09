@@ -128,6 +128,21 @@ export const ERRORS = {
   already_decided: { status: 409, message_ar: 'القرار اتاخد قبل كده.' },
   resolution_too_short: { status: 400, message_ar: 'اكتب السبب (10 حروف على الأقل).' },
   response_too_short: { status: 400, message_ar: 'اكتب الرد (10 حروف على الأقل).' },
+
+  // Pilot operations (batch 9)
+  job_gone: { status: 410, message_ar: 'الوظيفة دي انتهت أو اتقفلت.' },
+  invalid_lead: { status: 400, message_ar: 'اكتب اسم الشركة واسمك واللي محتاجه.' },
+  invalid_company: { status: 400, message_ar: 'بيانات الشركة أو صاحبها مش كاملة.' },
+  email_taken: { status: 409, message_ar: 'الإيميل ده مستخدم لحساب تاني.' },
+  lead_not_found: { status: 404, message_ar: NOT_FOUND },
+  staff_not_found: { status: 404, message_ar: NOT_FOUND },
+  invalid_token_hash: { status: 500, message_ar: 'حصل خطأ عندنا. جرّب تاني.' },
+  setup_link_invalid: { status: 410, message_ar: 'اللينك ده مش شغال أو انتهى. اطلب لينك جديد من مسؤول المنصة.' },
+  decision_not_allowed: { status: 422, message_ar: 'القرار النهائي بيتاخد بعد القايمة المختصرة.' },
+  start_date_required: { status: 422, message_ar: 'اكتب تاريخ بداية الشغل.' },
+  start_date_invalid: { status: 422, message_ar: 'تاريخ بداية الشغل مش مناسب.' },
+  fact_change_not_allowed: { status: 403, message_ar: 'المعلومة دي اتأكدت من فريقنا ومينفعش تتغير من هنا.' },
+  fact_not_found: { status: 404, message_ar: NOT_FOUND },
 } as const satisfies Record<string, Entry>;
 
 export type ErrorCode = keyof typeof ERRORS;

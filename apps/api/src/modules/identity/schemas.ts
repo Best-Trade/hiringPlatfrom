@@ -14,3 +14,9 @@ export const StaffLoginBody = z
   })
   .strict();
 export type StaffLoginBody = z.infer<typeof StaffLoginBody>;
+
+/** setStaffPassword: from the one-time setup link an admin gave the staff member. 10 characters at least (NIST SP 800-63B). */
+export const PasswordSetupBody = z
+  .object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/), password: z.string().min(10).max(256) })
+  .strict();
+export type PasswordSetupBody = z.infer<typeof PasswordSetupBody>;

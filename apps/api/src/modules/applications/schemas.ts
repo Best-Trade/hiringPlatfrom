@@ -78,6 +78,21 @@ export const StageInput = z.object({
 });
 export type StageInput = z.infer<typeof StageInput>;
 
+/** recordDecision: the final decision. Hiring needs the start date; a rejection needs a reason from the list. */
+export const DecisionInput = z.object({
+  decision: z.enum(['hired', 'rejected', 'offer_declined']),
+  reason_code: z
+    .string()
+    .regex(/^[a-z_]{3,40}$/)
+    .optional(),
+  start_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  targets_agreed: z.string().trim().max(1000).optional(),
+});
+export type DecisionInput = z.infer<typeof DecisionInput>;
+
 /** bulkChangeStage: 1 to 100 distinct applications, the same move and reason for all (docs/phase-3/BATCH-5-BULK-MOVES.md). */
 export const BulkStageInput = StageInput.extend({
   application_ids: z

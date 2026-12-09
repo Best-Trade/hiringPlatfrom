@@ -38,6 +38,11 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   'POST /v1/auth/otp/request',
   'POST /v1/auth/otp/verify',
   'POST /v1/auth/staff/login',
+  'POST /v1/auth/staff/password-setup',
+  // Batch 9: the public job page, the sectors, and the company contact form
+  'GET /v1/public/categories',
+  'GET /v1/public/jobs/:slug',
+  'POST /v1/public/company-leads',
   'POST /v1/auth/refresh',
   'POST /v1/auth/logout',
   // SMS links: the random token in the path is the only credential (docs/phase-3/BATCH-4-INTERVIEWS.md)

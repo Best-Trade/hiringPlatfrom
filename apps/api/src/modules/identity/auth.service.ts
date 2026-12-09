@@ -1,12 +1,13 @@
 import type { Claims } from '../../auth/jwt.js';
 import { hashCode, hashIp, hashRefresh, newCode, newRefreshToken, signClaims, type AuthConfig, type SmsSender } from '../../auth/otp.js';
-import { dummyHash, verifyPassword } from '../../auth/password.js';
+import { dummyHash, hashPassword, verifyPassword } from '../../auth/password.js';
+import { hashToken } from '../../shared/random-token.js';
 import { decryptTotpSecret, verifyTotp } from '../../auth/totp.js';
 import { withSession, type Db } from '../../db/session.js';
 import { fail } from '../../http/errors/index.js';
 import type { Logger } from '../../types.js';
 import { AuthRepository, type AdminLoginRow, type StaffLoginRow } from './auth.repository.js';
-import type { StaffLoginBody } from './schemas.js';
+import type { PasswordSetupBody, StaffLoginBody } from './schemas.js';
 
 export interface TokenPair {
   access_token: string;
@@ -25,6 +26,12 @@ export class AuthService {
     private readonly sms: SmsSender,
     private readonly log: Logger,
   ) {}
+
+  /** The password is hashed before the transaction, so the slow hash never holds a database connection. */
+  async setStaffPassword(body: PasswordSetupBody): Promise<void> {
+    const passwordHash = await hashPassword(body.password);
+    await this.repo((r) => r.staffSetPassword(hashToken(body.token), passwordHash));
+  }
 
   private repo<T>(fn: (r: AuthRepository) => Promise<T>): Promise<T> {
     return withSession(this.db, null, (tx) => fn(new AuthRepository(tx)));

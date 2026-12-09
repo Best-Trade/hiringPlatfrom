@@ -1,3 +1,4 @@
+import { shareLinks } from './job-posting.js';
 import type { Tx } from '../../db/session.js';
 import { fail } from '../../http/errors/index.js';
 import { StaffAccess } from '../../shared/staff-access.js';
@@ -37,6 +38,14 @@ export class CompanyJobService {
 
   async get(id: string): Promise<Job> {
     return presentJob(await this.jobs.get(id));
+  }
+
+  /** Share links exist only for a published job (a link to anything else would show a 404 or 410 page). */
+  async shareLinks(id: string, webBaseUrl: string): Promise<Record<string, string>> {
+    await this.requireWriter();
+    const job = await this.jobs.get(id);
+    if (job.status !== 'published') throw fail('job_not_open');
+    return shareLinks(webBaseUrl, job.slug);
   }
 
   async create(input: JobInput): Promise<Job> {

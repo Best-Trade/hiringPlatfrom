@@ -2,7 +2,7 @@ import { withSession } from '../../db/session.js';
 import { idParam, readBody, readQuery, requireActor, type ModuleDeps } from '../../http/route-kit.js';
 import type { Router } from '../../types.js';
 import { CompanyApplicationService } from './company-application.service.js';
-import { ApplicantsQuery, BulkStageInput, StageInput } from './schemas.js';
+import { ApplicantsQuery, BulkStageInput, DecisionInput, StageInput } from './schemas.js';
 
 /** The company's side of applications: staff of the company in the token (docs/phase-3/BATCH-3-APPLICANTS.md). */
 export function registerCompanyApplicationRoutes(app: Router, { db }: ModuleDeps): void {
@@ -30,6 +30,13 @@ export function registerCompanyApplicationRoutes(app: Router, { db }: ModuleDeps
     const id = idParam(c);
     const input = await readBody(c, StageInput);
     return c.json(await withSession(db, claims, (tx) => CompanyApplicationService.for(tx).changeStage(id, input)));
+  });
+
+  app.post('/company/applications/:id/decision', async (c) => {
+    const claims = requireActor(c, 'staff');
+    const id = idParam(c);
+    const input = await readBody(c, DecisionInput);
+    return c.json(await withSession(db, claims, (tx) => CompanyApplicationService.for(tx).recordDecision(id, input)));
   });
 
   app.post('/company/applications/bulk-stage', async (c) => {

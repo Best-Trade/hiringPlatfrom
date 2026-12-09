@@ -193,6 +193,27 @@ paths:
           description: OK
           content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/staff/password-setup:
+    post:
+      tags: [auth]
+      operationId: setStaffPassword
+      summary: موظف الشركة بيعمل الباسورد من اللينك اللي الأدمن بعتهوله (مرة واحدة)
+      security: []
+      x-roles: [anonymous]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              additionalProperties: false
+              properties:
+                token: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                password: { type: string, format: password, minLength: 10, maxLength: 256 }
+      responses:
+        '204': { description: اتعمل؛ يقدر يسجل دخول }
+        '410': { description: اللينك مش شغال أو انتهى }
 
   # ------------------------------------------------------------------ candidate
   /me/profile:
@@ -1022,11 +1043,23 @@ paths:
               required: [decision]
               properties:
                 decision: { type: string, enum: [hired, rejected, offer_declined] }
-                reason_code: { type: string }
-                start_date: { type: string, format: date }
-                targets_agreed: { type: string }
+                reason_code: { type: string, description: 'مطلوب للرفض، من GET /company/rejection-reasons' }
+                start_date: { type: string, format: date, description: 'مطلوب للتعيين' }
+                targets_agreed: { type: string, maxLength: 1000 }
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [decision_id, application_id, status, outcome_check_due]
+                properties:
+                  decision_id: { type: string, format: uuid }
+                  application_id: { type: string, format: uuid }
+                  status: { type: string, enum: [hired, rejected, offer_declined] }
+                  outcome_check_due: { type: [string, 'null'], format: date, description: 'تقييم الـ 90 يوم (داخلي)' }
+        '409': { description: القرار اتاخد قبل كده }
         '422': { $ref: '#/components/responses/Unprocessable' }
   /company/hire-results:
     get:
@@ -1136,16 +1169,42 @@ paths:
       tags: [admin]
       operationId: listCompanyLeads
       x-roles: [admin, senior_admin]
-      responses: { '200': { description: OK } }
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [new, contacted, converted, rejected] } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CompanyLead' } } } } }
   /admin/companies:
     post:
       tags: [admin]
       operationId: createCompany
       x-roles: [admin, senior_admin]
+      summary: الأدمن بيعمل الشركة وصاحبها؛ الرد فيه لينك مرة واحدة (72 ساعة) يتبعت لصاحب الشركة عشان يعمل باسورد
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, industry: { type: string }, owner_email: { type: string, format: email } } } } }
-      responses: { '201': { description: OK } }
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, owner_email, owner_name]
+              properties:
+                name: { type: string, maxLength: 200 }
+                industry: { type: string, maxLength: 120 }
+                owner_email: { type: string, format: email }
+                owner_name: { type: string, maxLength: 120 }
+                lead_id: { type: string, format: uuid, description: 'الـ lead اللي اتحول لشركة' }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CompanyCreated' } } } }
+        '409': { description: الإيميل مستخدم }
+  /admin/staff/{id}/setup-link:
+    post:
+      tags: [admin]
+      operationId: issueStaffSetupLink
+      summary: لينك جديد لعمل الباسورد (اللينك القديم بيبطل)
+      x-roles: [admin, senior_admin]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SetupLink' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
   /admin/companies/{id}/verification:
     post:
       tags: [admin]
@@ -1437,6 +1496,8 @@ components:
         phone_e164: { type: string }
         phone_verified_at: { type: [string, 'null'], format: date-time }
         city: { type: [string, 'null'] }
+        area: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
         job_search_status: { type: [string, 'null'], enum: [immediate, open_to_offers, not_looking, null] }
         data_updated_at: { type: string, format: date-time }
         needs_refresh: { type: boolean }
@@ -1855,6 +1916,36 @@ components:
         leave_reason: { type: string, enum: [better_offer, schedule_location, performance, personal, unknown, other] }
         quality_ratings: { type: object, additionalProperties: { type: integer, minimum: 1, maximum: 5 }, description: اختياري }
         note: { type: string }
+
+    CompanyLead:
+      type: object
+      required: [id, company_name, contact_name, phone, need, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        company_name: { type: string }
+        contact_name: { type: string }
+        phone: { type: string }
+        email: { type: [string, 'null'] }
+        need: { type: string }
+        status: { type: string, enum: [new, contacted, converted, rejected] }
+        company_id: { type: [string, 'null'], format: uuid }
+        created_at: { type: string, format: date-time }
+
+    SetupLink:
+      type: object
+      required: [setup_link, setup_link_expires_at]
+      properties:
+        setup_link: { type: string, format: uri, description: 'بيتبعت لصاحبه بس؛ مرة واحدة' }
+        setup_link_expires_at: { type: string, format: date-time }
+
+    CompanyCreated:
+      type: object
+      required: [company_id, owner_staff_id, setup_link, setup_link_expires_at]
+      properties:
+        company_id: { type: string, format: uuid }
+        owner_staff_id: { type: string, format: uuid }
+        setup_link: { type: string, format: uri }
+        setup_link_expires_at: { type: string, format: date-time }
 
     Dashboard:
       type: object

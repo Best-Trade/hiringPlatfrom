@@ -4,12 +4,18 @@ import { StaffAccess } from '../../shared/staff-access.js';
 import { fail } from '../../http/errors/index.js';
 import { CompanyApplicationRepository } from './company-application.repository.js';
 import { presentApplicant, presentDetail, presentShortlistEntry } from './company.presenter.js';
-import type { ApplicantsQuery, BulkStageInput, StageInput } from './schemas.js';
+import type { ApplicantsQuery, BulkStageInput, DecisionInput, StageInput } from './schemas.js';
 
 /**
  * The company reads its applicants and moves them (docs/phase-3/BATCH-3-APPLICANTS.md). A person always decides (G5/T5):
  * nothing here changes a stage by itself, and matching, when it exists, will only rank.
  */
+const addDays = (date: string, days: number): string => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
 export class CompanyApplicationService {
   constructor(
     private readonly repo: CompanyApplicationRepository,
@@ -72,6 +78,24 @@ export class CompanyApplicationService {
     await this.staff.require('company_owner', 'recruiter');
     const status = await this.repo.changeStage(id, input.to_status, input.reason_code ?? null, input.note ?? null);
     return { application_id: id, status };
+  }
+
+  /** The final decision, once. Hiring schedules the 90-day check (start date + 90, internal measurement only). */
+  async recordDecision(id: string, input: DecisionInput) {
+    await this.staff.require('company_owner', 'recruiter');
+    const decisionId = await this.repo.recordDecision(
+      id,
+      input.decision,
+      input.reason_code ?? null,
+      input.start_date ?? null,
+      input.targets_agreed ?? null,
+    );
+    return {
+      decision_id: decisionId,
+      application_id: id,
+      status: input.decision,
+      outcome_check_due: input.decision === 'hired' ? addDays(input.start_date!, 90) : null,
+    };
   }
 
   /** One move for many applications; each one stands alone, and the batch can be undone for 30 seconds. */

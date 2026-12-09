@@ -80,4 +80,9 @@ export class AuthRepository extends BaseRepository {
     await this.exec('SELECT app.refresh_revoke($1)', [hash]);
     await this.exec('SELECT app.staff_admin_refresh_revoke($1)', [hash]);
   }
+
+  /** Consumes the setup link and sets the password (migration 025). An unknown, used or expired link is setup_link_invalid. */
+  async staffSetPassword(tokenHash: string, passwordHash: string): Promise<void> {
+    await this.exec('SELECT app.staff_set_password($1, $2)', [tokenHash, passwordHash]);
+  }
 }
