@@ -35,6 +35,11 @@ const CODES: Record<string, Mapped> = {
   job_not_pending_review: { status: 409, message_ar: 'الوظيفة مش في انتظار المراجعة.' },
   job_not_closable: { status: 409, message_ar: 'الوظيفة دي مقفولة أو منتهية خلاص.' },
   invalid_decision: { status: 400, message_ar: 'القرار مش صح.' },
+  // Phase 3, applying (migration 019)
+  idempotency_key_reused: { status: 409, message_ar: 'المفتاح ده اتستخدم قبل كده لطلب تاني.' },
+  application_not_found: { status: 404, message_ar: 'مش موجود.' },
+  application_not_withdrawable: { status: 409, message_ar: 'الطلب ده مينفعش يتسحب في حالته دي.' },
+  consent_withdrawal_is_final: { status: 409, message_ar: 'الموافقة دي اتسحبت قبل كده.' },
   salary_exception_required: { status: 409, message_ar: 'المرتب «يتحدد في المقابلة» محتاج موافقة على طلب استثناء الأول.' },
 };
 

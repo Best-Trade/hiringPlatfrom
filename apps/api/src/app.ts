@@ -104,7 +104,7 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
   registerHealthRoutes(app, opts.db, log, opts.expectedEnv);
 
   const v1 = new Hono<AppEnv>();
-  registerRoutes(v1, opts.db);
+  registerRoutes(v1, opts.db, log);
   registerAuthRoutes(
     v1,
     opts.db,

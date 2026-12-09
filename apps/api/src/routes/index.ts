@@ -1,15 +1,17 @@
 import { withSession, type Db } from '../db/session.js';
 import { forbidden } from '../errors.js';
-import type { Router } from '../types.js';
+import { noopLogger, type Logger, type Router } from '../types.js';
 import { registerAdminJobRoutes } from './admin-jobs.js';
+import { registerCandidateApplicationRoutes } from './candidate-applications.js';
 import { claimsOf } from './claims.js';
 import { registerCompanyJobRoutes } from './company-jobs.js';
 import { registerPublicJobRoutes } from './public-jobs.js';
 
 export { claimsOf };
 
-export function registerRoutes(app: Router, db: Db): void {
+export function registerRoutes(app: Router, db: Db, log: Logger = noopLogger): void {
   registerPublicJobRoutes(app, db);
+  registerCandidateApplicationRoutes(app, db, log);
   registerCompanyJobRoutes(app, db);
   registerAdminJobRoutes(app, db);
 

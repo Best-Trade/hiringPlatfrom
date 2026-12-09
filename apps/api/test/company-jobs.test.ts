@@ -109,8 +109,8 @@ test('J3 create makes a draft with a generated slug, the caller as author, and c
   assert.match(job.slug, /^j-[a-z2-9]{10}$/);
   assert.equal(job.published_at, null);
   assert.deepEqual(job.requirements, [
-    { kind: 'must', text: 'خبرة مبيعات سنة على الأقل', weight: 1 },
-    { kind: 'nice', text: 'رخصة قيادة', weight: 2 },
+    { kind: 'must', text: 'خبرة مبيعات سنة على الأقل', weight: 1, is_uncertain: false },
+    { kind: 'nice', text: 'رخصة قيادة', weight: 2, is_uncertain: false },
   ]);
   assert.deepEqual(job.screening_questions, [
     { qtype: 'yes_no', prompt: 'تقدر تبدأ خلال أسبوعين؟', required: true },
@@ -168,7 +168,7 @@ test('J6 edit replaces content and children, keeps the slug and a draft status; 
   assert.equal(edited.slug, job.slug);
   assert.equal(edited.status, 'draft');
   assert.equal(edited.title, 'مندوب مبيعات أول');
-  assert.deepEqual(edited.requirements, [{ kind: 'must', text: 'خبرة سنتين', weight: 1 }]);
+  assert.deepEqual(edited.requirements, [{ kind: 'must', text: 'خبرة سنتين', weight: 1, is_uncertain: false }]);
   assert.deepEqual(edited.screening_questions, []);
   assert.equal(await auditCount('job.update', job.id), 1);
   const again = await call('PATCH', `/company/jobs/${job.id}`, 'recruiterA', input({ title: 'مندوب مبيعات أول', requirements: [{ kind: 'must', text: 'خبرة سنتين' }], screening_questions: [] }));
@@ -314,4 +314,14 @@ test('J11 every write leaves an audit row naming the actor', async () => {
   const rows = (await raw.query<{ actor_kind: string; actor_id: string; company_id: string }>(
     `SELECT actor_kind, actor_id, company_id FROM app.audit_log WHERE action = 'job.create' AND entity_id = $1`, [job.id])).rows;
   assert.deepEqual(rows, [{ actor_kind: 'staff', actor_id: RECRUITER_A, company_id: A }]);
+});
+
+test('J3 C6 a requirement can be marked uncertain; it is kept and read back, and plain requirements default to false', async () => {
+  const body = input({ requirements: [{ kind: 'must', text: 'رخصة قيادة', is_uncertain: true }, { kind: 'nice', text: 'إنجليزي' }] });
+  const r = await call('POST', '/company/jobs', 'ownerA', body);
+  assert.equal(r.statusCode, 201, r.body);
+  assert.deepEqual(r.json().requirements.map((x: { is_uncertain: boolean }) => x.is_uncertain), [true, false]);
+  const again = await call('PATCH', `/company/jobs/${r.json().id}`, 'ownerA', body);
+  assert.equal(again.statusCode, 200);
+  assert.equal(again.json().status, 'draft');
 });

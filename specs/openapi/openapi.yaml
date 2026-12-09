@@ -261,6 +261,18 @@ paths:
                 value: { type: object }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProfileFact' } } } }
+  /me/jobs/{id}/apply-form:
+    get:
+      tags: [candidate]
+      operationId: getApplyForm
+      summary: اللي الوظيفة بتطلبه قبل التقديم (الأسئلة، الشروط اللي محتاجة تأكيد، نسخة الموافقة، الحصة)
+      description: مفيش أي نسبة أو درجة هنا (C1). docs/phase-3/BATCH-2-APPLY.md A2.
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ApplyForm' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { description: الوظيفة مش متاحة, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /me/applications:
     get:
       tags: [candidate]
@@ -273,10 +285,29 @@ paths:
     post:
       tags: [candidate]
       operationId: createApplication
-      summary: تقديم على وظيفة (أو حفظ مسودة)
+      summary: تقديم على وظيفة واحدة
       description: |
-        الإرسال (submit=true) بيتطلب موافقة application_processing سارية — والداتابيز بترفض غير كده.
-        المصدر والـ UTM والريفيرال بيتسجلوا من الرابط اللي المرشح جه منه.
+        نفس قواعد عنصر واحد من التقديم المتعدد (docs/phase-3/BATCH-2-APPLY.md A13). الموافقة ونسخة سياسة الخصوصية بتتسجل على الطلب.
+        نفس idempotency_key بنفس المحتوى = نفس النتيجة من غير تكرار ولا خصم.
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ApplyItem' } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyApplication' } } } }
+        '200': { description: إعادة لنفس الطلب (replayed), content: { application/json: { schema: { $ref: '#/components/schemas/MyApplication' } } } }
+        '409': { description: 'قدّم قبل كده على نفس الوظيفة (already_applied) أو نفس المفتاح بمحتوى تاني (idempotency_key_reused)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '410': { description: الوظيفة مش متاحة, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: 'الطلب اترفض (consent_required, answers_missing, answers_invalid, ...)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/ApplyProblem' } } } }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /me/applications/batch:
+    post:
+      tags: [candidate]
+      operationId: createApplicationsBatch
+      summary: التقديم المتعدد (C9) — من 1 لـ 5 وظايف، ونتيجة لكل وظيفة
+      description: |
+        DR-15 (قرار المالك 2026-12-09): الرد دايمًا 200 بنتيجة لكل عنصر بنفس الترتيب، حتى لو كله فشل.
+        كل عنصر في transaction لوحده، فعنصر وحش مابيرجّعش الباقي. docs/phase-3/BATCH-2-APPLY.md A9-A12.
       x-roles: [candidate]
       requestBody:
         required: true
@@ -284,25 +315,31 @@ paths:
           application/json:
             schema:
               type: object
-              required: [job_id, method]
+              required: [items]
               properties:
-                job_id: { type: string, format: uuid }
-                method: { $ref: '#/components/schemas/ApplyMethod' }
-                answers: { type: array, items: { $ref: '#/components/schemas/Answer' } }
-                submit: { type: boolean, default: false }
-                tracking: { $ref: '#/components/schemas/Tracking' }
+                items: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/ApplyItem' } }
       responses:
-        '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyApplication' } } } }
-        '409': { description: قدّم قبل كده على نفس الوظيفة }
-        '422': { $ref: '#/components/responses/Unprocessable' }
+        '200':
+          description: نتيجة لكل عنصر
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, quota]
+                properties:
+                  results: { type: array, items: { $ref: '#/components/schemas/ApplyResult' } }
+                  quota: { $ref: '#/components/schemas/ApplyQuota' }
   /me/applications/{id}/withdraw:
     post:
       tags: [candidate]
       operationId: withdrawApplication
+      summary: سحب طلب مفتوح (مابيرجّعش الحصة)
       x-roles: [candidate]
       parameters: [ $ref: '#/components/parameters/Id' ]
       responses:
-        '200': { description: OK }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyApplication' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: الطلب مينفعش يتسحب في حالته دي (application_not_withdrawable), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /me/consents:
     get:
       tags: [candidate]
@@ -1244,6 +1281,95 @@ components:
         question_id: { type: string, format: uuid }
         answer: {}
 
+    ApplyItem:
+      type: object
+      required: [job_id, idempotency_key, consent]
+      properties:
+        job_id: { type: string, format: uuid }
+        idempotency_key: { type: string, pattern: '^[A-Za-z0-9_-]{8,100}$', description: 'من العميل، واحد لكل وظيفة؛ زر «ابعت تاني» يستخدم نفس المفتاح' }
+        consent:
+          type: object
+          required: [text_version, policy_version]
+          properties:
+            text_version: { type: string, description: نسخة نص موافقة application_processing اللي المرشح وافق عليها للطلب ده }
+            policy_version: { type: string, description: نسخة سياسة الخصوصية السارية }
+        answers: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/Answer' } }
+        requirement_answers:
+          type: array
+          maxItems: 20
+          description: 'C6: تأكيد أيوه/لأ لكل شرط «مش متأكدين». «لأ» مابتمنعش التقديم'
+          items:
+            type: object
+            required: [requirement_id, answer]
+            properties:
+              requirement_id: { type: string, format: uuid }
+              answer: { type: boolean }
+        method: { type: string, enum: [cv], default: cv }
+        tracking: { $ref: '#/components/schemas/Tracking' }
+    ApplyResult:
+      type: object
+      required: [job_id, idempotency_key, outcome, application_id, replayed, reason]
+      properties:
+        job_id: { type: string, format: uuid }
+        idempotency_key: { type: string }
+        outcome: { type: string, enum: [created, duplicate, rejected, quota_exceeded, job_closed] }
+        application_id: { type: [string, 'null'], format: uuid }
+        replayed: { type: boolean }
+        reason:
+          type: [string, 'null']
+          description: 'لـ rejected: consent_required, consent_version_required, consent_text_not_current, policy_version_not_current, answers_missing, answers_invalid, idempotency_key_reused'
+        problem_ids: { type: array, items: { type: string, format: uuid }, description: الأسئلة أو الشروط الناقصة أو الغلط }
+    ApplyQuota:
+      type: object
+      required: [used, weekly_limit, resets_at]
+      properties:
+        used: { type: integer }
+        weekly_limit: { type: integer }
+        resets_at: { type: [string, 'null'], format: date-time }
+    ApplyProblem:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            problem_ids: { type: array, items: { type: string, format: uuid } }
+    ApplyForm:
+      type: object
+      required: [job_id, questions, confirm_requirements, consent, already_applied, quota]
+      properties:
+        job_id: { type: string, format: uuid }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [id, qtype, prompt, required]
+            properties:
+              id: { type: string, format: uuid }
+              qtype: { type: string, enum: [yes_no, choice, text] }
+              prompt: { type: string }
+              options: { type: array, items: { type: string } }
+              required: { type: boolean }
+        confirm_requirements:
+          type: array
+          items:
+            type: object
+            required: [id, kind, text]
+            properties:
+              id: { type: string, format: uuid }
+              kind: { type: string, enum: [must, nice] }
+              text: { type: string }
+        consent:
+          type: object
+          required: [purpose, text_version, body_ar, policy_version, policy_url, has_active_consent]
+          properties:
+            purpose: { type: string, enum: [application_processing] }
+            text_version: { type: [string, 'null'] }
+            body_ar: { type: [string, 'null'] }
+            policy_version: { type: [string, 'null'] }
+            policy_url: { type: [string, 'null'] }
+            has_active_consent: { type: boolean }
+        already_applied: { type: boolean }
+        quota: { $ref: '#/components/schemas/ApplyQuota' }
+
     MyApplication:
       type: object
       properties:
@@ -1366,6 +1492,7 @@ components:
               kind: { type: string, enum: [must, nice] }
               text: { type: string }
               weight: { type: number, exclusiveMinimum: 0, maximum: 10 }
+              is_uncertain: { type: boolean, default: false, description: 'C6: الشركة مش متأكدة تقدر تتحقق منه من السيرة، فبيتحوّل لسؤال أيوه/لأ إجباري وقت التقديم' }
           description: 'حد أقصى 5 أساسية'
         screening_questions:
           type: array

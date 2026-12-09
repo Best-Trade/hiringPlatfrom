@@ -38,7 +38,8 @@ const Salary = z
   })
   .refine((s) => s.max >= s.min, 'max below min');
 
-const Requirement = z.object({ kind: z.enum(['must', 'nice']), text: line(300), weight: z.number().positive().max(10).default(1) });
+// is_uncertain (C6): the company cannot check it from a CV, so candidates confirm it with a required yes/no when they apply.
+const Requirement = z.object({ kind: z.enum(['must', 'nice']), text: line(300), weight: z.number().positive().max(10).default(1), is_uncertain: z.boolean().default(false) });
 const Question = z
   .object({
     qtype: z.enum(['yes_no', 'choice', 'text']),
@@ -82,7 +83,7 @@ interface JobRow {
   end_time: string | null; shift: string; weekly_hours: number | null; schedule_is_must: boolean; salary_min: number | null;
   salary_max: number | null; salary_basis: string | null; salary_structure: string; show_salary: boolean; confidential: boolean;
   track: string; shortlist_size: number; published_at: Date | string | null;
-  requirements: Array<{ kind: string; text: string; weight: number }>;
+  requirements: Array<{ kind: string; text: string; weight: number; is_uncertain: boolean }>;
   screening_questions: Array<{ qtype: string; prompt: string; options: string[] | null; required: boolean }>;
   counts: Record<string, number>;
   review: { decision: string; reason_code: string | null; note: string | null; decided_at: string } | null;
@@ -96,7 +97,7 @@ const JOB_SELECT = `
          j.weekly_hours::float8 AS weekly_hours, j.schedule_is_must, j.salary_min::float8 AS salary_min, j.salary_max::float8 AS salary_max,
          j.salary_basis::text AS salary_basis, j.salary_structure::text AS salary_structure, j.show_salary, j.confidential,
          j.track::text AS track, j.shortlist_size::int AS shortlist_size, j.published_at,
-         (SELECT coalesce(json_agg(json_build_object('kind', r.kind, 'text', r.text, 'weight', r.weight::float8) ORDER BY r.position, r.id), '[]'::json)
+         (SELECT coalesce(json_agg(json_build_object('kind', r.kind, 'text', r.text, 'weight', r.weight::float8, 'is_uncertain', r.is_uncertain) ORDER BY r.position, r.id), '[]'::json)
             FROM app.job_requirements r WHERE r.job_id = j.id) AS requirements,
          (SELECT coalesce(json_agg(json_build_object('qtype', q.qtype, 'prompt', q.prompt, 'options', q.options, 'required', q.required)
                                    ORDER BY q.position, q.id), '[]'::json)
@@ -165,8 +166,9 @@ async function writeChildren(tx: Tx, jobId: string, j: JobInput): Promise<void> 
   await tx.query('DELETE FROM app.job_requirements WHERE job_id = $1', [jobId]);
   await tx.query(`DELETE FROM app.screening_questions WHERE job_id = $1 AND stage = 'application'`, [jobId]);
   await tx.query(
-    `INSERT INTO app.job_requirements(job_id, company_id, kind, text, weight, position)
-     SELECT $1, app.current_company(), (r->>'kind')::app.requirement_kind, r->>'text', (r->>'weight')::numeric, (t.ord - 1)::smallint
+    `INSERT INTO app.job_requirements(job_id, company_id, kind, text, weight, is_uncertain, position)
+     SELECT $1, app.current_company(), (r->>'kind')::app.requirement_kind, r->>'text', (r->>'weight')::numeric, (r->>'is_uncertain')::boolean,
+            (t.ord - 1)::smallint
        FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS t(r, ord)`,
     [jobId, JSON.stringify(j.requirements)],
   );
@@ -248,7 +250,7 @@ export function registerCompanyJobRoutes(app: Router, db: Db): void {
         const children = (j: { requirements: unknown; screening_questions: unknown }) => JSON.stringify([j.requirements, j.screening_questions]);
         // The same key order toJob gives, so equal content compares equal.
         const next = {
-          requirements: input.requirements.map((r) => ({ kind: r.kind, text: r.text, weight: r.weight })),
+          requirements: input.requirements.map((r) => ({ kind: r.kind, text: r.text, weight: r.weight, is_uncertain: r.is_uncertain })),
           screening_questions: input.screening_questions.map(({ qtype, prompt, required, options }) =>
             options === undefined ? { qtype, prompt, required } : { qtype, prompt, required, options },
           ),
