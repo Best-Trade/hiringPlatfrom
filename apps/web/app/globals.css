@@ -415,8 +415,17 @@ main dd {
   padding: 0 1rem;
   border-block-end: 1px solid var(--line);
 }
-.subnav a {
+.subnav a,
+.subnav summary {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--tap);
+}
+/* The less-used links sit behind "المزيد" so the menu stays on one line at 360 px. */
+.subnav .more summary {
+  cursor: pointer;
+}
+.subnav .more div {
+  display: flex;
+  flex-direction: column;
 }

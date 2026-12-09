@@ -452,7 +452,20 @@ test.describe('E26-E32 the rest of the company screens', () => {
     await page.goto('/employer/login');
     await expect(page.getByRole('navigation', { name: 'قايمة الشركة' })).toHaveCount(0);
     await signIn(page);
-    await expect(page.getByRole('navigation', { name: 'قايمة الشركة' }).getByRole('link', { name: 'الاشتراك' })).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'قايمة الشركة' });
+    await nav.getByText('المزيد').click();
+    await expect(nav.getByRole('link', { name: 'الاشتراك' })).toBeVisible();
+  });
+  test('E32 the menu stays on one line and the links in it are full-size targets', async ({ page }) => {
+    await signIn(page);
+    const nav = page.getByRole('navigation', { name: 'قايمة الشركة' });
+    const closed = await nav.boundingBox();
+    expect(closed!.height).toBeLessThan(60); // one row of 44 px, not a wrapped block
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await nav.getByText('المزيد').click();
+    for (const box of await nav.locator('a, summary').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
+      expect(box).toBeGreaterThanOrEqual(43.5);
+    }
   });
 });
 
@@ -532,6 +545,7 @@ test.describe('E33-E40 team and hire results', () => {
   test('E40 the menu links both pages', async ({ page }) => {
     await signIn(page);
     const nav = page.getByRole('navigation', { name: 'قايمة الشركة' });
+    await nav.getByText('المزيد').click();
     await expect(nav.getByRole('link', { name: 'الفريق' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'نتايج التعيين' })).toBeVisible();
   });

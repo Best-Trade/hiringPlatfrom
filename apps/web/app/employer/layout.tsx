@@ -13,13 +13,18 @@ export default async function EmployerLayout({ children }: { children: ReactNode
         <nav className="subnav" aria-label="قايمة الشركة">
           <Link href="/employer">الوظايف</Link>
           <Link href="/employer/dashboard">المؤشرات</Link>
-          <Link href="/employer/hidden-jobs">وظايف مخفية</Link>
-          <Link href="/employer/appeals">الاعتراضات</Link>
           <Link href="/employer/hire-results">نتايج التعيين</Link>
-          <Link href="/employer/team">الفريق</Link>
-          <Link href="/employer/subscription">الاشتراك</Link>
-          <Link href="/employer/verification">التوثيق</Link>
-          <Link href="/employer/audit-log">سجل المراجعة</Link>
+          <details className="more">
+            <summary>المزيد</summary>
+            <div>
+              <Link href="/employer/team">الفريق</Link>
+              <Link href="/employer/hidden-jobs">وظايف مخفية</Link>
+              <Link href="/employer/appeals">الاعتراضات</Link>
+              <Link href="/employer/subscription">الاشتراك</Link>
+              <Link href="/employer/verification">التوثيق</Link>
+              <Link href="/employer/audit-log">سجل المراجعة</Link>
+            </div>
+          </details>
         </nav>
       ) : null}
       {children}
