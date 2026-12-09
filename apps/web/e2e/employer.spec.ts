@@ -382,7 +382,7 @@ test.describe('E26-E32 the rest of the company screens', () => {
   }) => {
     await signIn(page);
     await page.goto('/employer/dashboard');
-    await expect(page.getByText('طلبات مستنية مراجعتك: ٣')).toBeVisible();
+    await expect(page.getByText('طلبات جديدة مستنية مراجعتك: ٣')).toBeVisible();
     await expect(page.getByText('لسه مفيش قياس كفاية').first()).toBeVisible(); // hr_hours_saved is null: no invented number
     await expect(page.getByText('قبل المنصة')).toBeVisible();
   });
