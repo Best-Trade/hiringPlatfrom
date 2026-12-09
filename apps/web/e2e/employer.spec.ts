@@ -1,0 +1,180 @@
+// The company screens against the stand-in API (e2e/fake-api.mjs). Criteria E1-E10 of docs/phase-4/BATCH-2-COMPANY.md.
+import { expect, test, type Page } from '@playwright/test';
+
+const DRAFT2 = '40000000-0000-4000-8000-000000000004';
+const EMPTY2 = '40000000-0000-4000-8000-000000000005';
+const PUB = '40000000-0000-4000-8000-000000000001';
+const DRAFT = '40000000-0000-4000-8000-000000000002';
+const EMPTY = '40000000-0000-4000-8000-000000000003';
+const app = (n: number) => `c0000000-0000-4000-8000-00000000000${n}`;
+
+async function attempt(page: Page, email: string, password: string) {
+  await page.goto('/employer/login');
+  await page.getByLabel('الإيميل').fill(email);
+  await page.getByLabel('الباسورد').fill(password);
+  await page.getByRole('button', { name: 'دخول' }).click();
+}
+async function signIn(page: Page, email = 'owner@example.test', password = 'Passw0rd!', next?: string) {
+  await page.goto(next ? `/employer/login?next=${encodeURIComponent(next)}` : '/employer/login');
+  await page.getByLabel('الإيميل').fill(email);
+  await page.getByLabel('الباسورد').fill(password);
+  await page.getByRole('button', { name: 'دخول' }).click();
+  await page.waitForURL((u) => !u.pathname.endsWith('/employer/login'));
+}
+// Jobs that change are one per project too.
+const draftOf = (project: string) => (project === 'desktop' ? DRAFT2 : DRAFT);
+const emptyOf = (project: string) => (project === 'desktop' ? EMPTY2 : EMPTY);
+// Parallel browser projects share the stand-in: each takes its own spare application.
+const mine = (n: 3 | 5, project: string) => app(project === 'desktop' ? n + 1 : n);
+
+test.describe('E1 sign-in', () => {
+  test('E1 wrong email and wrong password get the same message', async ({ page }) => {
+    await attempt(page, 'nobody@example.test', 'x');
+    const a = await page.locator('p.error').innerText();
+    await attempt(page, 'owner@example.test', 'wrong');
+    await expect(page.locator('p.error')).toHaveText(a);
+  });
+  test('E1 tokens are in their own httpOnly cookies', async ({ page, context }) => {
+    await signIn(page);
+    await expect(page).toHaveURL(/\/employer$/);
+    const c = await context.cookies();
+    for (const n of ['hp_staff_at', 'hp_staff_rt'])
+      expect(
+        c.find((x) => x.name === n),
+        n,
+      ).toMatchObject({ httpOnly: true });
+    expect(c.find((x) => x.name === 'hp_at')).toBeUndefined();
+    expect(await page.evaluate(() => document.cookie)).not.toMatch(/hp_staff/);
+  });
+  test('E1 only a path under /employer is followed after sign-in', async ({ page }) => {
+    await signIn(page, undefined, undefined, '//evil.example/x');
+    await expect(page).toHaveURL(/\/employer$/);
+    await signIn(page, undefined, undefined, '/me/applications');
+    await expect(page).toHaveURL(/\/employer$/);
+  });
+});
+
+test.describe('E2 guard', () => {
+  test('E2 no session goes to the login and comes back', async ({ page }) => {
+    await page.goto(`/employer/jobs/${PUB}`);
+    await expect(page).toHaveURL(/\/employer\/login\?next=/);
+    await page.getByLabel('الإيميل').fill('owner@example.test');
+    await page.getByLabel('الباسورد').fill('Passw0rd!');
+    await page.getByRole('button', { name: 'دخول' }).click();
+    await expect(page).toHaveURL(new RegExp(`/employer/jobs/${PUB}$`));
+  });
+  test('E2 an expired access token is renewed with the refresh token', async ({ page, context }) => {
+    await signIn(page);
+    await context.clearCookies({ name: 'hp_staff_at' });
+    await page.goto('/employer');
+    await expect(page).toHaveURL(/\/employer$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('وظايف الشركة');
+  });
+});
+
+test.describe('E3 jobs list', () => {
+  test('E3 jobs with status, filter by status', async ({ page }) => {
+    await signIn(page);
+    await expect(page.getByRole('link', { name: 'مندوب مبيعات (شركة)' })).toBeVisible();
+    await page.getByRole('link', { name: 'منشورة', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'مندوب مبيعات (شركة)' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'مسودة وظيفة' })).toHaveCount(0);
+  });
+  test('E3 an empty filter says so', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer?status=paused');
+    await expect(page.getByText('مفيش وظايف بالحالة دي.')).toBeVisible();
+  });
+});
+
+test.describe('E4-E5 job page', () => {
+  test('E4 applicants without contact or match percentage, and a page more', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${PUB}`);
+    await expect(page.getByRole('link', { name: 'أحمد م.' })).toBeVisible();
+    await expect(page.getByText('الدرجات لسه مش محسوبة')).toBeVisible();
+    await expect(page.locator('body')).not.toContainText('%');
+    await page.getByRole('link', { name: 'اعرض أكتر' }).click();
+    await expect(page.getByRole('link', { name: 'منى س.' })).toBeVisible();
+  });
+  test('E4 no applicants: the empty state', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${emptyOf(info.project.name)}`);
+    await expect(page.getByText('لسه محدش قدّم على الوظيفة دي.')).toBeVisible();
+  });
+  test('E4/E5 a returned draft shows the reason and can be sent for review', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${draftOf(info.project.name)}`);
+    await expect(page.getByText('وضّح المرتب')).toBeVisible();
+    await page.getByRole('button', { name: 'ابعت للمراجعة' }).click();
+    await expect(page.getByRole('status')).toContainText('بعتنا الوظيفة للمراجعة');
+    await expect(page.getByRole('button', { name: 'ابعت للمراجعة' })).toHaveCount(0);
+  });
+  test('E5 closing needs a confirmation', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${emptyOf(info.project.name)}`);
+    await page.getByText('قفل الوظيفة', { exact: true }).click();
+    await page.getByRole('button', { name: 'أيوه، اقفل الوظيفة' }).click();
+    await expect(page.getByRole('status')).toContainText('قفلنا الوظيفة');
+  });
+  test('E2 another company or unknown job is a 404', async ({ page }) => {
+    await signIn(page);
+    const r = await page.goto('/employer/jobs/40000000-0000-4000-8000-0000000000ff');
+    expect(r?.status()).toBe(404);
+    const r2 = await page.goto('/employer/jobs/not-a-uuid');
+    expect(r2?.status()).toBe(404);
+  });
+});
+
+test.describe('E6-E7 application page', () => {
+  test('E6 checks, answers, history', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${app(1)}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('أحمد م.');
+    await expect(page.getByText('خبرة سنتين في المبيعات')).toBeVisible();
+    await expect(page.getByText('عندك رخصة قيادة؟')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'السجل' })).toContainText('المتقدم');
+  });
+  test('E7 move to shortlist', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${mine(3, info.project.name)}`);
+    await page.getByRole('button', { name: 'ضمّ للقايمة المختصرة' }).click();
+    await expect(page.getByRole('status')).toContainText('اتنقل الطلب');
+    await expect(page.getByText('في القايمة المختصرة').first()).toBeVisible();
+  });
+  test('E7 rejecting needs a reason from the list; the history names it', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${mine(5, info.project.name)}`);
+    await page.getByText('استبعاد', { exact: true }).click();
+    await page.getByLabel('سبب الاستبعاد').selectOption('stronger_candidates');
+    await page.getByLabel('ملاحظة (اختياري)').fill('اختيار أقوى');
+    await page.getByRole('button', { name: 'أكّد الاستبعاد' }).click();
+    await expect(page.getByRole('status')).toContainText('اتنقل الطلب');
+    await expect(page.getByRole('region', { name: 'السجل' })).toContainText('مرشحين أقوى');
+  });
+  test('E7 a move the API refuses is explained; a viewer cannot move', async ({ page, context }) => {
+    await signIn(page, 'viewer@example.test');
+    await page.goto(`/employer/applications/${app(1)}`);
+    await page.getByRole('button', { name: 'نقل للمراجعة' }).click();
+    await expect(page.locator('p.error')).toContainText('ينفع تشوف بس');
+    await context.clearCookies();
+    await signIn(page);
+    await page.goto(`/employer/applications/${app(2)}`); // withdrawn: no moves offered
+    await expect(page.getByRole('button', { name: 'نقل للمراجعة' })).toHaveCount(0);
+  });
+});
+
+test.describe('E9 layout', () => {
+  for (const path of ['/employer/login', `/employer/jobs/${PUB}`, `/employer/applications/${app(1)}`]) {
+    test(`E9 ${path} has no horizontal scroll and 44px targets`, async ({ page }) => {
+      await signIn(page);
+      await page.goto(path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      for (const el of await page.locator('main a, main button, main select, main input:not([type=hidden])').all()) {
+        if (!(await el.isVisible())) continue;
+        const b = await el.boundingBox();
+        if (b) expect(b.height, await el.innerText().catch(() => '')).toBeGreaterThanOrEqual(43.5);
+      }
+    });
+  }
+});

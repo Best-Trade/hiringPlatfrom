@@ -9,3 +9,9 @@ export function safeNext(value: string | string[] | null | undefined, fallback =
   if (/[\u0000-\u001f\u007f]/.test(v)) return fallback;
   return v;
 }
+
+/** The same, for the company screens: only a path under /employer. */
+export function safeEmployerNext(value: string | string[] | null | undefined): string {
+  const v = safeNext(value, '/employer');
+  return v === '/employer' || v.startsWith('/employer/') || v.startsWith('/employer?') ? v : '/employer';
+}

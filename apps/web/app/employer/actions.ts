@@ -1,0 +1,70 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { ApiError } from '../../lib/api';
+import { changeApplicationStage, closeJob, staffLogout, submitJobForReview } from '../../lib/company';
+import { clearStaffSession, readStaffRefreshToken, staffAccessTokenOrNull } from '../../lib/staff-session';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MOVES = new Set(['under_review', 'shortlisted', 'rejected']);
+
+async function token(back: string): Promise<string> {
+  const t = await staffAccessTokenOrNull();
+  if (!t) redirect(`/employer/session/refresh?next=${encodeURIComponent(back)}`);
+  return t;
+}
+
+/** The answer of an API call as a flag for the page: ok, or a short problem key the page turns into Arabic. */
+function flag(r: { ok: true } | { ok: false; problem: { status: number; code: string } }, okFlag: string, back: string): string {
+  if (r.ok) return `${okFlag}=1`;
+  if (r.problem.status === 401) redirect(`/employer/session/refresh?next=${encodeURIComponent(back)}`);
+  if (r.problem.status === 403) return 'problem=forbidden';
+  if (r.problem.status === 404) return 'problem=not_found';
+  if (r.problem.status === 409) return `problem=${r.problem.code === 'stage_change_not_allowed' ? 'move_not_allowed' : 'state'}`;
+  if (r.problem.code === 'reason_required' || r.problem.code === 'invalid_reason') return 'problem=reason';
+  return 'problem=failed';
+}
+
+export async function jobAction(form: FormData): Promise<void> {
+  const id = String(form.get('id') ?? '');
+  const op = String(form.get('op') ?? '');
+  const back = `/employer/jobs/${id}`;
+  if (!UUID.test(id) || (op !== 'submit' && op !== 'close')) redirect('/employer?problem=failed');
+  const t = await token(back);
+  let f: string;
+  try {
+    f = flag(op === 'submit' ? await submitJobForReview(id, t) : await closeJob(id, t), op === 'submit' ? 'submitted' : 'closed', back);
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    f = 'problem=failed';
+  }
+  redirect(`${back}?${f}`);
+}
+
+export async function moveAction(form: FormData): Promise<void> {
+  const id = String(form.get('id') ?? '');
+  const to = String(form.get('to') ?? '');
+  const back = `/employer/applications/${id}`;
+  if (!UUID.test(id) || !MOVES.has(to)) redirect('/employer?problem=failed');
+  const reason = String(form.get('reason_code') ?? '');
+  const note = String(form.get('note') ?? '').trim();
+  if (to === 'rejected' && !reason) redirect(`${back}?problem=reason`);
+  if (note.length > 1000) redirect(`${back}?problem=note`);
+  const t = await token(back);
+  let f: string;
+  try {
+    const body = to === 'rejected' ? { to_status: to, reason_code: reason, ...(note ? { note } : {}) } : { to_status: to };
+    f = flag(await changeApplicationStage(id, t, body), 'moved', back);
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    f = 'problem=failed';
+  }
+  redirect(`${back}?${f}`);
+}
+
+export async function staffLogoutAction(): Promise<void> {
+  const rt = await readStaffRefreshToken();
+  if (rt) await staffLogout(rt).catch(() => undefined);
+  await clearStaffSession();
+  redirect('/employer/login');
+}

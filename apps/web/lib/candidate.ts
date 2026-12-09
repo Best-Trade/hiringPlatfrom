@@ -13,7 +13,7 @@ export interface Problem {
 }
 export type Result<T> = { ok: true; status: number; data: T } | { ok: false; problem: Problem };
 
-async function call<T>(path: string, req: ApiRequest = {}): Promise<Result<T>> {
+export async function call<T>(path: string, req: ApiRequest = {}): Promise<Result<T>> {
   let res: Response;
   try {
     res = await apiFetch(path, req);

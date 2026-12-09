@@ -1,0 +1,117 @@
+import { notFound, redirect } from 'next/navigation';
+import { ApiError } from './api';
+import { call, type Result, type TokenPair } from './candidate';
+
+// The company-facing calls, typed from specs/openapi/openapi.yaml (employer tag).
+
+export const staffLogin = (email: string, password: string) =>
+  call<TokenPair>('/v1/auth/staff/login', { method: 'POST', body: { email, password } });
+export const staffRefresh = (refresh_token: string) => call<TokenPair>('/v1/auth/refresh', { method: 'POST', body: { refresh_token } });
+export const staffLogout = (refresh_token: string) => call<unknown>('/v1/auth/logout', { method: 'POST', body: { refresh_token } });
+
+/** A company page: 401 renews the session, 404 is the not-found page (another company's id looks the same), the rest is an error. */
+export function unwrapForCompanyPage<T>(r: Result<T>, next: string): T {
+  if (r.ok) return r.data;
+  if (r.problem.status === 401) redirect(`/employer/session/refresh?next=${encodeURIComponent(next)}`);
+  if (r.problem.status === 404) notFound();
+  throw new ApiError(r.problem.code, r.problem.status);
+}
+
+export type JobStatus = 'draft' | 'pending_review' | 'published' | 'paused' | 'hidden' | 'closed' | 'expired';
+export interface CompanyJob {
+  id: string;
+  slug: string;
+  status: JobStatus;
+  title: string;
+  description?: string;
+  category: string;
+  city: string;
+  area?: string | null;
+  employment_type: string;
+  workplace: string;
+  salary?: { min: number; max: number; basis: string } | null;
+  counts?: Record<string, number>;
+  review?: { decision: 'publish' | 'return_to_company'; reason_code: string | null; note: string | null; decided_at: string } | null;
+}
+export const listCompanyJobs = (token: string, status?: string) =>
+  call<CompanyJob[]>(`/v1/company/jobs${status ? `?status=${encodeURIComponent(status)}` : ''}`, { token });
+export const getCompanyJob = (id: string, token: string) => call<CompanyJob>(`/v1/company/jobs/${encodeURIComponent(id)}`, { token });
+export const submitJobForReview = (id: string, token: string) =>
+  call<unknown>(`/v1/company/jobs/${encodeURIComponent(id)}/submit-for-review`, { method: 'POST', token });
+export const closeJob = (id: string, token: string) =>
+  call<unknown>(`/v1/company/jobs/${encodeURIComponent(id)}/close`, { method: 'POST', token });
+
+export type ApplicationStatus =
+  | 'draft'
+  | 'submitted'
+  | 'voice_requested'
+  | 'under_review'
+  | 'shortlisted'
+  | 'interview_scheduled'
+  | 'offer'
+  | 'hired'
+  | 'offer_declined'
+  | 'rejected'
+  | 'withdrawn'
+  | 'job_closed';
+export interface ApplicantRow {
+  application_id: string;
+  candidate_display_name: string;
+  city: string | null;
+  method: 'cv' | 'voice' | 'manual';
+  status: ApplicationStatus;
+  scores_status: 'pending' | 'ready';
+  answered: string;
+  has_voice_interview: boolean;
+  applied_at: string;
+}
+export const listJobApplications = (id: string, token: string, opts: { status?: string; cursor?: string } = {}) => {
+  const q = new URLSearchParams();
+  if (opts.status) q.set('status', opts.status);
+  if (opts.cursor) q.set('cursor', opts.cursor);
+  const qs = q.toString();
+  return call<{ items: ApplicantRow[]; next_cursor: string | null }>(
+    `/v1/company/jobs/${encodeURIComponent(id)}/applications${qs ? `?${qs}` : ''}`,
+    { token },
+  );
+};
+
+export interface ApplicationDetail extends ApplicantRow {
+  checks: {
+    requirement: string;
+    kind: 'must' | 'nice';
+    result: 'met' | 'not_met' | 'unverified' | 'partial';
+    evidence_text?: string | null;
+  }[];
+  facts: { id: string; fact_type: string; value: Record<string, unknown> }[];
+  answers: { question_id: string; prompt: string; qtype: string; answer: unknown }[];
+  history: {
+    from_status: ApplicationStatus | null;
+    to_status: ApplicationStatus;
+    changed_by_kind: 'staff' | 'candidate' | 'system';
+    reason_code?: string | null;
+    note?: string | null;
+    changed_at: string;
+  }[];
+  contact_unlocked: boolean;
+  first_viewed_at: string | null;
+}
+export const getApplicationForCompany = (id: string, token: string) =>
+  call<ApplicationDetail>(`/v1/company/applications/${encodeURIComponent(id)}`, { token });
+export const changeApplicationStage = (id: string, token: string, body: { to_status: string; reason_code?: string; note?: string }) =>
+  call<{ application_id: string; status: ApplicationStatus }>(`/v1/company/applications/${encodeURIComponent(id)}/stage`, {
+    method: 'POST',
+    token,
+    body,
+  });
+export const listRejectionReasons = (token: string) =>
+  call<{ code: string; label_ar: string }[]>('/v1/company/rejection-reasons', { token });
+
+// The moves the API allows from each status (B8). The API stays the judge; this only decides which buttons to offer.
+export const MOVES: Partial<Record<ApplicationStatus, ('under_review' | 'shortlisted' | 'rejected')[]>> = {
+  submitted: ['under_review', 'shortlisted', 'rejected'],
+  voice_requested: ['under_review', 'shortlisted', 'rejected'],
+  under_review: ['shortlisted', 'rejected'],
+  shortlisted: ['under_review', 'rejected'],
+  interview_scheduled: ['rejected'],
+};
