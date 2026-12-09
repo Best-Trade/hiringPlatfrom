@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 3100;
-const FAKE_API_PORT = 3101;
+// The ports can be moved (E2E_PORT, E2E_FAKE_API_PORT) so that two checkouts on one machine do not talk to each other's servers.
+const PORT = Number(process.env.E2E_PORT ?? 3100);
+const FAKE_API_PORT = Number(process.env.E2E_FAKE_API_PORT ?? 3101);
 // Set E2E_BASE_URL to run the same tests against a server that is already running (the Worker build, a Preview URL).
 const external = process.env.E2E_BASE_URL;
 

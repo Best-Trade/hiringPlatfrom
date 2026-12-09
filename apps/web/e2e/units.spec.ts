@@ -1,6 +1,7 @@
 // Pure logic with no browser: phone numbers, the "after sign-in" path, the label helpers.
 import { expect, test } from '@playwright/test';
-import { dateLabel, workDaysLabel } from '../lib/labels';
+import { dateLabel, dateTimeLabel, slotLabel, workDaysLabel } from '../lib/labels';
+import { isLinkToken } from '../lib/link-token';
 import { maskPhone, toE164, toOtpCode } from '../lib/phone';
 import { safeNext } from '../lib/safe-path';
 
@@ -76,5 +77,26 @@ test.describe('labels', () => {
   test('dates use the Cairo calendar day', () => {
     expect(dateLabel('2026-12-05T22:30:00.000Z')).toContain('٦'); // already 6 December in Cairo (UTC+2)
     expect(dateLabel(null)).toBeNull();
+  });
+});
+
+test.describe('SMS-link helpers', () => {
+  test('a proposed time is shown in Cairo time with Arabic digits, winter and summer', () => {
+    // 15:00 UTC is 17:00 in Cairo in December (UTC+2) and 18:00 in July (UTC+3); 2026-12-13 is a Sunday.
+    const winter = slotLabel({ start: '2026-12-13T15:00:00Z', end: '2026-12-13T16:00:00Z' });
+    expect(winter).toContain('الأحد');
+    expect(winter).toMatch(/من\s*٥:٠٠\s*م\s*إلى\s*٦:٠٠\s*م/);
+    expect(slotLabel({ start: '2026-07-13T15:00:00Z', end: '2026-07-13T16:00:00Z' })).toMatch(/من\s*٦:٠٠\s*م\s*إلى\s*٧:٠٠\s*م/);
+    expect(winter).not.toMatch(/[0-9]/);
+  });
+  test('a date and time label, and nothing for a missing one', () => {
+    expect(dateTimeLabel('2026-12-13T07:30:00Z')).toMatch(/٩:٣٠\s*ص/);
+    expect(dateTimeLabel(null)).toBeNull();
+  });
+  test('only 43 characters of base64url can be a link token', () => {
+    expect(isLinkToken('A'.repeat(43))).toBe(true);
+    expect(isLinkToken('a-b_'.repeat(10) + 'abc')).toBe(true);
+    for (const v of ['', 'A'.repeat(42), 'A'.repeat(44), 'A'.repeat(42) + '/', 'A'.repeat(42) + '.', '../'.padEnd(43, 'A'), ' '.repeat(43)])
+      expect(isLinkToken(v), JSON.stringify(v)).toBe(false);
   });
 });

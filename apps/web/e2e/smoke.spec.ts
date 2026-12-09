@@ -2,7 +2,9 @@
 // nothing loaded from another origin, and no match percentage shown to a candidate (rules G1-G4).
 import { expect, test, type Page } from '@playwright/test';
 
-const PAGES = ['/', '/jobs', '/jobs/synthetic-1', '/login'] as const;
+// The SMS-link pages are read-only here, so the two browser projects can share their stand-in links (e2e/fake-api.mjs).
+const link = (scenario: string) => `${scenario}_smoke`.padEnd(43, 'A');
+const PAGES = ['/', '/jobs', '/jobs/synthetic-1', '/login', `/i/${link('prop')}`, `/i/${link('conf')}`, `/a/${link('abs')}`] as const;
 
 async function open(page: Page, path: string) {
   const foreign: string[] = [];
@@ -56,6 +58,8 @@ for (const path of PAGES) {
 
     test('every touch target is at least 44 x 44 px', async ({ page }) => {
       await open(page, path);
+      // A control inside a closed <details> has no box until it is opened, and a person opens it to use it.
+      await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
       const targets = page.locator('a[href], button, input:not([type="hidden"]), select, textarea, [role="button"]');
       const count = await targets.count();
       expect(count).toBeGreaterThan(0);

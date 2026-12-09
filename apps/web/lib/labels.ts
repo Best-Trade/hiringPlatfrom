@@ -61,3 +61,38 @@ export const jobStatusLabel = (c: string): string => JOB_STATUS[c] ?? c;
 export const appStatusLabel = (c: string): string => APP_STATUS[c] ?? c;
 export const moveLabel = (c: string): string => MOVE[c] ?? c;
 export const checkLabel = (c: string): string => CHECK[c] ?? c;
+
+// ---- the SMS-link pages: times are always Cairo time, in Arabic digits ----
+const dayFormat = new Intl.DateTimeFormat('ar-EG', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Africa/Cairo',
+});
+const clockFormat = new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Cairo' });
+/** "الأحد ١٣ ديسمبر ٢٠٢٦، ٥:٠٠ م". */
+export const dateTimeLabel = (iso: string | null | undefined): string | null =>
+  iso ? `${dayFormat.format(new Date(iso))}، ${clockFormat.format(new Date(iso))}` : null;
+/** A proposed time: the day, then from and to. */
+export const slotLabel = (s: { start: string; end: string }): string =>
+  `${dayFormat.format(new Date(s.start))}، من ${clockFormat.format(new Date(s.start))} إلى ${clockFormat.format(new Date(s.end))}`;
+
+const INTERVIEW_STATUS: Record<string, string> = {
+  proposed: 'مستني تأكيدك',
+  reschedule_requested: 'طلبت ميعاد تاني',
+  confirmed: 'اتأكدت',
+  cancelled_by_company: 'الشركة لغت المقابلة',
+  cancelled_by_candidate: 'إنت اعتذرت عن المقابلة',
+  attended: 'المقابلة اتعملت',
+  no_show: 'اتسجّل إنك ماحضرتش',
+};
+export const interviewStatusLabel = (c: string): string => INTERVIEW_STATUS[c] ?? c;
+
+const ABSENCE_RESPONSE: Record<string, string> = {
+  attended: 'أنا حضرت المقابلة',
+  company_changed: 'الشركة غيّرت الميعاد أو المكان',
+  emergency: 'حصلت لي ظرف طارئ',
+  other: 'سبب تاني',
+};
+export const absenceResponseLabel = (c: string): string => ABSENCE_RESPONSE[c] ?? c;

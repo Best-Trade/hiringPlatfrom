@@ -395,3 +395,15 @@ main dl div {
 main dd {
   margin-inline-start: 0;
 }
+
+/* A vertical list of choices with full-size radios (the SMS-link pages): the radio itself is a 44 px target. */
+.choices.stacked {
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.choices.stacked .choice input {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+}
