@@ -1,6 +1,7 @@
 // Pure logic with no browser: phone numbers, the "after sign-in" path, the label helpers.
 import { expect, test } from '@playwright/test';
-import { dateLabel, workDaysLabel } from '../lib/labels';
+import { cairoLocalToIso, dateLabel, workDaysLabel } from '../lib/labels';
+import { parseJobForm, toAsciiDigits } from '../lib/job-form';
 import { maskPhone, toE164, toOtpCode } from '../lib/phone';
 import { safeNext } from '../lib/safe-path';
 
@@ -76,5 +77,45 @@ test.describe('labels', () => {
   test('dates use the Cairo calendar day', () => {
     expect(dateLabel('2026-12-05T22:30:00.000Z')).toContain('٦'); // already 6 December in Cairo (UTC+2)
     expect(dateLabel(null)).toBeNull();
+  });
+});
+
+test.describe('Cairo time and the job form rules', () => {
+  test('a Cairo wall-clock time becomes the exact moment, winter and summer', () => {
+    expect(cairoLocalToIso('2026-12-20T14:30')).toBe('2026-12-20T12:30:00.000Z'); // UTC+2
+    expect(cairoLocalToIso('2026-07-01T14:30')).toBe('2026-07-01T11:30:00.000Z'); // UTC+3 (summer time)
+    expect(cairoLocalToIso('not a date')).toBeNull();
+  });
+  test('Arabic digits are read as numbers', () => {
+    expect(toAsciiDigits('٨٠٠٠')).toBe('8000');
+    expect(toAsciiDigits('۱۲٫۵')).toBe('12.5');
+  });
+  test('the job form rules are the API rules', () => {
+    const base = {
+      category: 'sales',
+      title: 'مندوب',
+      description: 'وصف',
+      city: 'القاهرة',
+      employment_type: 'full_time',
+      workplace: 'onsite',
+      work_days: ['0', '1'],
+      weekly_hours: '40',
+      salary_min: '8000',
+      salary_max: '9000',
+      salary_basis: 'net',
+      must_1: 'خبرة',
+    };
+    expect(parseJobForm(base).ok).toBe(true);
+    const bad = (extra: Record<string, string | string[]>) => {
+      const r = parseJobForm({ ...base, ...extra });
+      return r.ok ? [] : Object.keys(r.errors);
+    };
+    expect(bad({ salary_max: '100' })).toContain('salary_max');
+    expect(bad({ weekly_hours: '100' })).toContain('weekly_hours');
+    expect(bad({ work_days: [] })).toContain('work_days');
+    expect(bad({ start_time: '09:00' })).toContain('times');
+    expect(bad({ shortlist_size: '51' })).toContain('shortlist_size');
+    expect(bad({ q_1_prompt: 'سؤال', q_1_type: 'choice', q_1_options: 'واحد' })).toContain('q_1');
+    expect(bad({ title: 'ع'.repeat(121) })).toContain('title');
   });
 });

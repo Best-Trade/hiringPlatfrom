@@ -172,3 +172,45 @@ export const undoBulkStage = (undoToken: string, token: string) =>
     `/v1/company/applications/bulk-stage/${encodeURIComponent(undoToken)}/undo`,
     { method: 'POST', token },
   );
+
+export type InterviewStatus =
+  'proposed' | 'confirmed' | 'reschedule_requested' | 'cancelled_by_candidate' | 'cancelled_by_company' | 'attended' | 'no_show';
+export interface CompanyInterview {
+  id: string;
+  status: InterviewStatus;
+  location: string | null;
+  slots: { start: string; end: string }[];
+  scheduled: { start: string; end: string } | null;
+  confirm_deadline: string | null;
+  link_expires_at: string;
+}
+export const listApplicationInterviews = (id: string, token: string) =>
+  call<CompanyInterview[]>(`/v1/company/applications/${encodeURIComponent(id)}/interviews`, { token });
+export const proposeInterview = (
+  id: string,
+  token: string,
+  body: { slots: { start: string; end: string }[]; location: string; confirm_deadline?: string },
+) =>
+  call<{ interview_id: string; status: 'proposed'; link_expires_at: string; sms: 'sent' | 'failed' }>(
+    `/v1/company/applications/${encodeURIComponent(id)}/interviews`,
+    { method: 'POST', token, body },
+  );
+export const cancelInterview = (id: string, token: string, reason?: string) =>
+  call<{ interview_id: string; status: string; sms: 'sent' | 'failed' | 'not_needed' }>(
+    `/v1/company/interviews/${encodeURIComponent(id)}/cancel`,
+    { method: 'POST', token, body: reason ? { reason } : {} },
+  );
+export const markAttendance = (id: string, token: string, attended: boolean) =>
+  call<{ interview_id: string; status: string; response_due_at: string | null; sms: string }>(
+    `/v1/company/interviews/${encodeURIComponent(id)}/attendance`,
+    { method: 'POST', token, body: { attended } },
+  );
+export const recordDecision = (
+  id: string,
+  token: string,
+  body: { decision: 'hired' | 'rejected' | 'offer_declined'; reason_code?: string; start_date?: string; targets_agreed?: string },
+) =>
+  call<{ decision_id: string; application_id: string; status: string; outcome_check_due: string | null }>(
+    `/v1/company/applications/${encodeURIComponent(id)}/decision`,
+    { method: 'POST', token, body },
+  );

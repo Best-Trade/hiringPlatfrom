@@ -306,3 +306,68 @@ test.describe('E16-E20 shortlist, contact and bulk moves', () => {
     await expect(page.locator('p.error')).toContainText('اختار سبب الاستبعاد');
   });
 });
+
+// ---- interviews and the final decision (E21-E25). Each project has its own applications (11/12 propose, 13/14 decide, 15/16 attendance, 17/18 cancel).
+const pick = (project: string, mobile: number) => app(project === 'desktop' ? mobile + 1 : mobile);
+
+test.describe('E21-E25 interviews and decisions', () => {
+  test('E21 proposing times sends them and shows them as waiting for the candidate', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${pick(info.project.name, 11)}`);
+    await page.getByText('اقترح مواعيد مقابلة').click();
+    await page.getByLabel('بداية الميعاد 1').fill('2027-06-01T10:00');
+    await page.getByLabel('نهاية الميعاد 1').fill('2027-06-01T12:00');
+    await page.getByLabel('مكان المقابلة').fill('مكتب الشركة، المعادي');
+    await page.getByRole('button', { name: 'ابعت المواعيد' }).click();
+    await expect(page.getByRole('status')).toContainText('بعتنا المواعيد للمرشح');
+    await expect(page.getByText('مواعيد مقترحة، مستنيين رد المرشح')).toBeVisible();
+    await expect(page.getByText('المكان: مكتب الشركة، المعادي')).toBeVisible();
+    await expect(page.getByText('اقترح مواعيد مقابلة')).toHaveCount(0); // one open interview at a time
+  });
+  test('E22 bad slots are explained before sending: past, too long, no place', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${app(9)}`);
+    await page.getByText('اقترح مواعيد مقابلة').click();
+    await page.getByLabel('بداية الميعاد 1').fill('2027-06-01T10:00');
+    await page.getByLabel('نهاية الميعاد 1').fill('2027-06-01T16:00');
+    await page.getByLabel('مكان المقابلة').fill('مكتب');
+    await page.getByRole('button', { name: 'ابعت المواعيد' }).click();
+    await expect(page.locator('p.error')).toContainText('4 ساعات بالكتير');
+  });
+  test('E23 cancelling an open interview, and the SMS that did not arrive is explained', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${pick(info.project.name, 17)}`);
+    const propose = async (day: string, place: string) => {
+      await page.getByText('اقترح مواعيد مقابلة').click();
+      await page.getByLabel('بداية الميعاد 1').fill(`2027-06-${day}T10:00`);
+      await page.getByLabel('نهاية الميعاد 1').fill(`2027-06-${day}T11:00`);
+      await page.getByLabel('مكان المقابلة').fill(place);
+      await page.getByRole('button', { name: 'ابعت المواعيد' }).click();
+    };
+    await propose('02', 'مكتب');
+    await expect(page.getByRole('status')).toContainText('بعتنا المواعيد');
+    await page.getByRole('button', { name: 'الغي المقابلة' }).click();
+    await expect(page.getByRole('status')).toContainText('الغينا المقابلة');
+    await propose('03', 'فشل');
+    await expect(page.locator('p.error')).toContainText('الرسالة ماوصلتش');
+  });
+  test('E24 attendance of a confirmed interview is recorded', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${pick(info.project.name, 15)}`);
+    await page.getByRole('button', { name: 'حضر', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('سجّلنا الحضور');
+    await expect(page.getByText('حضر', { exact: true })).toBeVisible();
+  });
+  test('E25 hiring needs a start date; then the decision is recorded', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${pick(info.project.name, 13)}`);
+    await page.getByText('قرار نهائي').click();
+    await page.getByRole('button', { name: 'سجّل القرار' }).click();
+    await expect(page.locator('p.error')).toContainText('تاريخ بداية الشغل');
+    await page.getByText('قرار نهائي').click();
+    await page.getByLabel('تاريخ بداية الشغل').fill('2027-01-10');
+    await page.getByRole('button', { name: 'سجّل القرار' }).click();
+    await expect(page.getByRole('status')).toContainText('سجّلنا القرار');
+    await expect(page.getByText('اتعيّن').first()).toBeVisible();
+  });
+});

@@ -104,6 +104,22 @@ const CJOBS = {
   [CJ_EMPTY2]: cjob(CJ_EMPTY2, 'وظيفة من غير متقدمين ٢', 'published', { counts: { applications: 0 } }),
 };
 const UNDO = new Map();
+const IVS = new Map(); // application id -> interviews
+for (const n of [15, 16]) {
+  const id = `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  IVS.set(id, [
+    {
+      id: `60000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+      status: 'confirmed',
+      location: 'مكتب الشركة',
+      slots: [],
+      scheduled: { start: '2026-12-01T10:00:00.000Z', end: '2026-12-01T11:00:00.000Z' },
+      confirm_deadline: null,
+      link_expires_at: '2027-01-01T00:00:00.000Z',
+    },
+  ]);
+}
+let ivSeq = 0;
 let undoSeq = 0;
 const A1 = 'c0000000-0000-4000-8000-000000000001';
 const A2 = 'c0000000-0000-4000-8000-000000000002';
@@ -118,7 +134,7 @@ const CAPPS = new Map([
   [A2, mkc(A2, 'سارة ع.', 'withdrawn')],
 ]);
 // One spare application per test and project, so the two browser projects never move the same one.
-for (const n of [3, 4, 5, 6, 7, 8, 9, 10]) {
+for (const n of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) {
   const id = `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   CAPPS.set(id, mkc(id, `متقدم ${n}`, n >= 9 ? 'shortlisted' : 'submitted'));
 }
@@ -401,6 +417,72 @@ createServer(async (req, res) => {
           { code: 'other', label_ar: 'أخرى' },
         ]),
       );
+    const ci = /^\/v1\/company\/applications\/([^/]+)\/interviews$/.exec(path);
+    if (ci) {
+      const a = CAPPS.get(ci[1]);
+      if (!a) return problem(res, 404, 'not_found', 'مش موجود.');
+      const list = IVS.get(a.id) ?? [];
+      if (req.method === 'GET') return res.end(JSON.stringify(list));
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const b = await readBody(req);
+      if (list.some((i) => ['proposed', 'confirmed', 'reschedule_requested'].includes(i.status)))
+        return problem(res, 409, 'interview_already_active', 'فيه مقابلة مفتوحة.');
+      const iv = {
+        id: `60000000-0000-4000-8000-${String(100 + ++ivSeq).padStart(12, '0')}`,
+        status: 'proposed',
+        location: b.location,
+        slots: b.slots,
+        scheduled: null,
+        confirm_deadline: null,
+        link_expires_at: '2027-01-01T00:00:00.000Z',
+      };
+      IVS.set(a.id, [iv, ...list]);
+      res.statusCode = 201;
+      return res.end(
+        JSON.stringify({
+          interview_id: iv.id,
+          status: 'proposed',
+          link_expires_at: iv.link_expires_at,
+          sms: b.location === 'فشل' ? 'failed' : 'sent',
+        }),
+      );
+    }
+    const ic = /^\/v1\/company\/interviews\/([^/]+)\/(cancel|attendance)$/.exec(path);
+    if (ic) {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const iv = [...IVS.values()].flat().find((i) => i.id === ic[1]);
+      if (!iv) return problem(res, 404, 'not_found', 'مش موجود.');
+      const b = await readBody(req);
+      if (ic[2] === 'cancel') {
+        if (!['proposed', 'confirmed', 'reschedule_requested'].includes(iv.status))
+          return problem(res, 409, 'interview_not_open', 'مقفولة.');
+        iv.status = 'cancelled_by_company';
+        return res.end(JSON.stringify({ interview_id: iv.id, status: iv.status, sms: 'not_needed' }));
+      }
+      if (iv.status !== 'confirmed') return problem(res, 422, 'interview_not_confirmed', 'المرشح لسه ماأكدش.');
+      iv.status = b.attended ? 'attended' : 'no_show';
+      return res.end(JSON.stringify({ interview_id: iv.id, status: iv.status, response_due_at: null, sms: 'not_needed' }));
+    }
+    const cd = /^\/v1\/company\/applications\/([^/]+)\/decision$/.exec(path);
+    if (cd && req.method === 'POST') {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const a = CAPPS.get(cd[1]);
+      if (!a) return problem(res, 404, 'not_found', 'مش موجود.');
+      const b = await readBody(req);
+      if (!['shortlisted', 'interview_scheduled', 'offer'].includes(a.status))
+        return problem(res, 422, 'decision_not_allowed', 'بعد القايمة المختصرة.');
+      if (b.decision === 'hired' && !b.start_date) return problem(res, 422, 'start_date_required', 'التاريخ مطلوب.');
+      if (b.decision === 'rejected' && !b.reason_code) return problem(res, 400, 'reason_required', 'السبب مطلوب.');
+      a.status = b.decision;
+      return res.end(
+        JSON.stringify({
+          decision_id: '70000000-0000-4000-8000-000000000001',
+          application_id: a.id,
+          status: a.status,
+          outcome_check_due: '2027-03-20',
+        }),
+      );
+    }
     const ca = /^\/v1\/company\/applications\/([^/]+)(\/stage)?$/.exec(path);
     if (ca) {
       const a = CAPPS.get(ca[1]);

@@ -61,3 +61,40 @@ export const jobStatusLabel = (c: string): string => JOB_STATUS[c] ?? c;
 export const appStatusLabel = (c: string): string => APP_STATUS[c] ?? c;
 export const moveLabel = (c: string): string => MOVE[c] ?? c;
 export const checkLabel = (c: string): string => CHECK[c] ?? c;
+
+const INTERVIEW: Record<string, string> = {
+  proposed: 'مواعيد مقترحة، مستنيين رد المرشح',
+  confirmed: 'المرشح أكّد',
+  reschedule_requested: 'المرشح طلب ميعاد تاني',
+  cancelled_by_candidate: 'المرشح لغى',
+  cancelled_by_company: 'الشركة لغت',
+  attended: 'حضر',
+  no_show: 'ماحضرش',
+};
+export const interviewStatusLabel = (c: string): string => INTERVIEW[c] ?? c;
+
+const dateTime = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo' });
+export const dateTimeLabel = (iso: string | null | undefined): string | null => (iso ? dateTime.format(new Date(iso)) : null);
+
+/** "2026-12-20T14:30" typed as Cairo time (datetime-local has no zone) as an exact moment. null when it is not a date. */
+export function cairoLocalToIso(local: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local.trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
+  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
+  // Cairo's offset at that moment (+2 in winter, +3 in summer time), found by asking the formatter what Cairo time `asUtc` is.
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(new Date(asUtc));
+  const g = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const shown = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'));
+  const offset = shown - asUtc;
+  const t = asUtc - offset;
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
