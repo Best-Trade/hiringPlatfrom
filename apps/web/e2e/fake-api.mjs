@@ -408,7 +408,7 @@ createServer(async (req, res) => {
           hr_hours_saved: null,
           interview_attendance_pct: 80,
           retention_90d: null,
-          action_items: [{ kind: 'applications_to_review', count: 3, link: '/employer/jobs' }],
+          action_items: [{ kind: 'new_applications', count: 3, link: '/company/applications?status=submitted' }],
         }),
       );
     }

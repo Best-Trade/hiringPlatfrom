@@ -7,11 +7,13 @@ import { requireStaffToken } from '../../../lib/staff-session';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'المؤشرات — منصة التوظيف بالدليل' };
 
-const ACTIONS: Record<string, string> = {
-  applications_to_review: 'طلبات مستنية مراجعتك',
-  interviews_to_confirm: 'مقابلات محتاجة متابعة',
-  hide_responses_due: 'وظايف مخفية مستنية ردك',
-  appeals_open: 'اعتراضات مفتوحة',
+// The kinds the API sends (organization.service.ts) with the words for them and the screen that handles each. The link the API sends
+// is an API path, not a screen of ours, so it is not used.
+const ACTIONS: Record<string, { label: string; href: string }> = {
+  new_applications: { label: 'طلبات جديدة مستنية مراجعتك', href: '/employer' },
+  interviews_to_mark: { label: 'مقابلات محتاجة تسجيل حضور', href: '/employer' },
+  hide_events_to_answer: { label: 'وظايف مخفية مستنية ردك', href: '/employer/hidden-jobs' },
+  jobs_expiring_soon: { label: 'وظايف قربت تنتهي', href: '/employer' },
 };
 const dec = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 1 });
 const n = (v: number | null | undefined, unit: string) =>
@@ -37,8 +39,8 @@ export default async function DashboardPage() {
                 {d.action_items.map((a) => (
                   <li key={a.kind} className="job">
                     <h3>
-                      <Link href={a.link.startsWith('/employer') ? a.link : '/employer'}>
-                        {ACTIONS[a.kind] ?? a.kind}: {numberLabel(a.count)}
+                      <Link href={ACTIONS[a.kind]?.href ?? '/employer'}>
+                        {ACTIONS[a.kind]?.label ?? 'شغل محتاج متابعة'}: {numberLabel(a.count)}
                       </Link>
                     </h3>
                   </li>
