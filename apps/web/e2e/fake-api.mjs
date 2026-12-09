@@ -59,6 +59,81 @@ const quota = (phone) => ({
   weekly_limit: 5,
   resets_at: '2026-12-12T00:00:00.000Z',
 });
+// Company data (synthetic). Three jobs: one published with applicants, one draft, one with no applicants.
+const CJ_PUB = '40000000-0000-4000-8000-000000000001';
+const CJ_DRAFT = '40000000-0000-4000-8000-000000000002';
+const CJ_EMPTY = '40000000-0000-4000-8000-000000000003';
+const CJ_DRAFT2 = '40000000-0000-4000-8000-000000000004';
+const CJ_EMPTY2 = '40000000-0000-4000-8000-000000000005';
+const cjob = (id, title, status, extra = {}) => ({
+  id,
+  slug: `c-${id.slice(-1)}`,
+  status,
+  title,
+  description: 'وصف',
+  category: 'sales',
+  city: 'القاهرة',
+  employment_type: 'full_time',
+  workplace: 'onsite',
+  counts: { applications: 2 },
+  review: null,
+  ...extra,
+});
+const CJOBS = {
+  [CJ_PUB]: cjob(CJ_PUB, 'مندوب مبيعات (شركة)', 'published'),
+  [CJ_DRAFT]: cjob(CJ_DRAFT, 'مسودة وظيفة', 'draft', {
+    counts: {},
+    review: { decision: 'return_to_company', reason_code: 'unclear', note: 'وضّح المرتب', decided_at: '2026-12-08T10:00:00.000Z' },
+  }),
+  [CJ_EMPTY]: cjob(CJ_EMPTY, 'وظيفة من غير متقدمين', 'published', { counts: { applications: 0 } }),
+  [CJ_DRAFT2]: cjob(CJ_DRAFT2, 'مسودة وظيفة ٢', 'draft', {
+    counts: {},
+    review: { decision: 'return_to_company', reason_code: 'unclear', note: 'وضّح المرتب', decided_at: '2026-12-08T10:00:00.000Z' },
+  }),
+  [CJ_EMPTY2]: cjob(CJ_EMPTY2, 'وظيفة من غير متقدمين ٢', 'published', { counts: { applications: 0 } }),
+};
+const A1 = 'c0000000-0000-4000-8000-000000000001';
+const A2 = 'c0000000-0000-4000-8000-000000000002';
+const mkc = (id, name, status) => ({
+  id,
+  name,
+  status,
+  history: [{ from_status: null, to_status: status, changed_by_kind: 'candidate', changed_at: '2026-12-05T10:00:00.000Z' }],
+});
+const CAPPS = new Map([
+  [A1, mkc(A1, 'أحمد م.', 'submitted')],
+  [A2, mkc(A2, 'سارة ع.', 'withdrawn')],
+]);
+// One spare application per test and project, so the two browser projects never move the same one.
+for (const n of [3, 4, 5, 6]) {
+  const id = `c0000000-0000-4000-8000-00000000000${n}`;
+  CAPPS.set(id, mkc(id, `متقدم ${n}`, 'submitted'));
+}
+const row = (id, name, status = 'submitted') => ({
+  application_id: id,
+  candidate_display_name: name,
+  city: 'الجيزة',
+  method: 'manual',
+  status,
+  scores: null,
+  scores_status: 'pending',
+  answered: '1/1',
+  has_voice_interview: false,
+  applied_at: '2026-12-05T10:00:00.000Z',
+});
+const rowOf = (a) => row(a.id, a.name, a.status);
+const detailOf = (a) => ({
+  ...rowOf(a),
+  checks: [{ requirement: 'خبرة سنتين في المبيعات', kind: 'must', result: 'unverified', evidence_text: 'المتقدم قال أيوه' }],
+  highlights: [],
+  plus: null,
+  minus: null,
+  facts: [],
+  answers: [{ question_id: Q_YESNO, prompt: 'عندك رخصة قيادة؟', qtype: 'yes_no', answer: true }],
+  history: a.history,
+  contact_unlocked: false,
+  first_viewed_at: null,
+});
 const problem = (res, status, code, message_ar, extra = {}) => {
   res.statusCode = status;
   res.setHeader('content-type', 'application/problem+json');
@@ -115,6 +190,8 @@ createServer(async (req, res) => {
   }
   if (path === '/v1/auth/refresh') {
     const b = await readBody(req);
+    const who = /^srt-(owner|viewer)-/.exec(b.refresh_token ?? '')?.[1];
+    if (who) return res.end(JSON.stringify({ access_token: `sat-${who}`, refresh_token: `srt-${who}-${Date.now()}000`, expires_in: 900 }));
     const phone = /^rt-(\+\d+)-/.exec(b.refresh_token ?? '')?.[1];
     if (!phone) return problem(res, 401, 'invalid_refresh_token', 'سجّل دخول تاني.');
     return res.end(JSON.stringify({ access_token: `at-${phone}`, refresh_token: `rt-${phone}-${Date.now()}000`, expires_in: 900 }));
@@ -189,6 +266,79 @@ createServer(async (req, res) => {
       a.status_label_ar = 'سحبت الطلب';
       a.can_withdraw = false;
       return res.end(JSON.stringify(a));
+    }
+  }
+  // ---- company side. Staff: owner@example.test / Passw0rd! (full rights), viewer@example.test (department manager: reads only).
+  if (path === '/v1/auth/staff/login') {
+    const b = await readBody(req);
+    const who = { 'owner@example.test': 'owner', 'viewer@example.test': 'viewer' }[b.email];
+    if (!who || b.password !== 'Passw0rd!') return problem(res, 401, 'invalid_credentials', 'غلط.');
+    return res.end(JSON.stringify({ access_token: `sat-${who}`, refresh_token: `srt-${who}-0000000000000000`, expires_in: 900 }));
+  }
+  if (path.startsWith('/v1/company/')) {
+    const who = /^Bearer sat-(owner|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    const write = who === 'owner';
+    if (path === '/v1/company/jobs') {
+      const st = url.searchParams.get('status');
+      if (st === 'boom') return problem(res, 500, 'internal_error', 'خطأ');
+      const list = Object.values(CJOBS).filter((j) => !st || j.status === st);
+      return res.end(JSON.stringify(list));
+    }
+    const cj = /^\/v1\/company\/jobs\/([^/]+)(\/[a-z-]+)?$/.exec(path);
+    if (cj) {
+      const j = CJOBS[cj[1]];
+      if (!j) return problem(res, 404, 'not_found', 'مش موجود.');
+      if (!cj[2]) return res.end(JSON.stringify(j));
+      if (cj[2] === '/applications') {
+        if (j.id === CJ_EMPTY || j.id === CJ_EMPTY2) return res.end(JSON.stringify({ items: [], next_cursor: null }));
+        if (url.searchParams.get('cursor'))
+          return res.end(JSON.stringify({ items: [row('c0000000-0000-4000-8000-000000000009', 'منى س.')], next_cursor: null }));
+        return res.end(JSON.stringify({ items: [...CAPPS.values()].map(rowOf), next_cursor: 'p2' }));
+      }
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      if (cj[2] === '/submit-for-review') {
+        if (j.status !== 'draft') return problem(res, 409, 'job_state_invalid', 'مش مسموح.');
+        j.status = 'pending_review';
+        return res.end('{}');
+      }
+      if (cj[2] === '/close') {
+        j.status = 'closed';
+        return res.end('{}');
+      }
+    }
+    if (path === '/v1/company/rejection-reasons')
+      return res.end(
+        JSON.stringify([
+          { code: 'stronger_candidates', label_ar: 'مرشحين أقوى' },
+          { code: 'other', label_ar: 'أخرى' },
+        ]),
+      );
+    const ca = /^\/v1\/company\/applications\/([^/]+)(\/stage)?$/.exec(path);
+    if (ca) {
+      const a = CAPPS.get(ca[1]);
+      if (!a) return problem(res, 404, 'not_found', 'مش موجود.');
+      if (!ca[2]) return res.end(JSON.stringify(detailOf(a)));
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const b = await readBody(req);
+      const allowed =
+        {
+          submitted: ['under_review', 'shortlisted', 'rejected'],
+          under_review: ['shortlisted', 'rejected'],
+          shortlisted: ['under_review', 'rejected'],
+        }[a.status] ?? [];
+      if (!allowed.includes(b.to_status)) return problem(res, 409, 'stage_change_not_allowed', 'مش مسموح.');
+      if (b.to_status === 'rejected' && !b.reason_code) return problem(res, 400, 'reason_required', 'السبب مطلوب.');
+      a.history.push({
+        from_status: a.status,
+        to_status: b.to_status,
+        changed_by_kind: 'staff',
+        reason_code: b.reason_code ?? null,
+        note: b.note ?? null,
+        changed_at: '2026-12-09T10:00:00.000Z',
+      });
+      a.status = b.to_status;
+      return res.end(JSON.stringify({ application_id: a.id, status: a.status }));
     }
   }
   problem(res, 404, 'not_found', 'مش موجود.');

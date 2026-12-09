@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/">الرئيسية</Link>
             <Link href="/jobs">الوظايف</Link>
             <Link href="/me/applications">طلباتي</Link>
+            <Link href="/employer">للشركات</Link>
           </nav>
         </header>
         {children}

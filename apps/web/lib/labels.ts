@@ -31,3 +31,33 @@ export const dateLabel = (iso: string | null | undefined): string | null => (iso
 const count = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 });
 /** A whole number in the digits the rest of the page uses (٣, not 3). */
 export const numberLabel = (n: number): string => count.format(n);
+
+const JOB_STATUS: Record<string, string> = {
+  draft: 'مسودة',
+  pending_review: 'في المراجعة',
+  published: 'منشورة',
+  paused: 'موقوفة مؤقتًا',
+  hidden: 'مخفية',
+  closed: 'مقفولة',
+  expired: 'منتهية',
+};
+const APP_STATUS: Record<string, string> = {
+  draft: 'مسودة',
+  submitted: 'اتبعت',
+  voice_requested: 'مطلوب تسجيل صوتي',
+  under_review: 'قيد المراجعة',
+  shortlisted: 'في القايمة المختصرة',
+  interview_scheduled: 'مقابلة متحددة',
+  offer: 'عرض',
+  hired: 'اتعيّن',
+  offer_declined: 'رفض العرض',
+  rejected: 'مستبعد',
+  withdrawn: 'سحب الطلب',
+  job_closed: 'الوظيفة اتقفلت',
+};
+const MOVE: Record<string, string> = { under_review: 'نقل للمراجعة', shortlisted: 'ضمّ للقايمة المختصرة', rejected: 'استبعاد' };
+const CHECK: Record<string, string> = { met: 'متحقق', not_met: 'غير متحقق', unverified: 'مش متأكد منه', partial: 'جزئي' };
+export const jobStatusLabel = (c: string): string => JOB_STATUS[c] ?? c;
+export const appStatusLabel = (c: string): string => APP_STATUS[c] ?? c;
+export const moveLabel = (c: string): string => MOVE[c] ?? c;
+export const checkLabel = (c: string): string => CHECK[c] ?? c;
