@@ -3,11 +3,9 @@ import { bodyLimit } from 'hono/body-limit';
 import { verifyToken, type JwtConfig } from './auth/jwt.js';
 import type { SmsSender } from './auth/otp.js';
 import type { Db } from './db/session.js';
-import { problem, sendError, unauthorized } from './errors.js';
+import { problemFor, sendError, unauthorized } from './http/errors/index.js';
 import { serializeError } from './logging.js';
-import { registerAuthRoutes } from './routes/auth.js';
-import { registerHealthRoutes } from './routes/health.js';
-import { registerRoutes } from './routes/index.js';
+import { registerAuthRoutes, registerHealthRoutes, registerModuleRoutes } from './modules/index.js';
 import { noopLogger, type AppEnv, type Ctx, type Logger } from './types.js';
 
 export interface AppOptions {
@@ -73,7 +71,7 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
     '*',
     bodyLimit({
       maxSize: MAX_BODY_BYTES,
-      onError: (c) => problem(c, 413, 'payload_too_large', 'الطلب كبير أوي.'),
+      onError: (c) => problemFor(c, 'payload_too_large'),
     }),
   );
 
@@ -99,20 +97,19 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
     }
     return res;
   });
-  app.notFound((c) => problem(c, 404, 'not_found', 'مش موجود.'));
+  app.notFound((c) => problemFor(c, 'not_found'));
 
   registerHealthRoutes(app, opts.db, log, opts.expectedEnv);
 
   const v1 = new Hono<AppEnv>();
-  registerRoutes(v1, opts.db, log);
-  registerAuthRoutes(
-    v1,
-    opts.db,
-    { jwt: opts.jwt, otpPepper: opts.otpPepper, accessTtlSeconds: opts.accessTtlSeconds ?? 900, totpKey: opts.totpKey },
-    opts.sms,
-    opts.clientIp,
-    log,
-  );
+  const deps = { db: opts.db, log };
+  registerModuleRoutes(v1, deps);
+  registerAuthRoutes(v1, {
+    ...deps,
+    auth: { jwt: opts.jwt, otpPepper: opts.otpPepper, accessTtlSeconds: opts.accessTtlSeconds ?? 900, totpKey: opts.totpKey },
+    sms: opts.sms,
+    clientIp: opts.clientIp,
+  });
   app.route('/v1', v1);
   return app;
 }

@@ -1,6 +1,5 @@
 import { buildApp } from './app.js';
-import { createSmsSender } from './auth/sms.js';
-import { parseTotpKey } from './auth/totp.js';
+import { appOptionsFromEnv } from './bootstrap.js';
 import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createClientDb } from './db/pg-client.js';
 import { createLogger } from './logging.js';
@@ -21,16 +20,7 @@ export function buildWorkerApp(bindings: WorkerBindings): Hono<AppEnv> {
   for (const [k, v] of Object.entries(bindings)) if (typeof v === 'string') source[k] = v;
   if (bindings.HYPERDRIVE) source.DATABASE_URL = bindings.HYPERDRIVE.connectionString;
   const env: Env = loadEnv(source);
-  return buildApp({
-    db: createClientDb(env.DATABASE_URL),
-    jwt: { keys: { [env.JWT_KID]: env.JWT_SECRET }, activeKid: env.JWT_KID, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE },
-    otpPepper: env.OTP_PEPPER,
-    sms: createSmsSender(env),
-    totpKey: env.TOTP_ENC_KEY ? parseTotpKey(env.TOTP_ENC_KEY) : undefined,
-    clientIp: workersClientIp,
-    log: logger,
-    expectedEnv: env.APP_ENV,
-  });
+  return buildApp(appOptionsFromEnv(env, { db: createClientDb(env.DATABASE_URL), clientIp: workersClientIp, log: logger }));
 }
 
 let cached: Hono<AppEnv> | undefined;

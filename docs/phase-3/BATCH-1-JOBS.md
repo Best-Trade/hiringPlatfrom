@@ -1,7 +1,7 @@
 # Phase 3, batch 1: company jobs and the admin review queue
 
 Status: built on `phase-3/core-backend`. Database rules: migration 018 (`app.job_review_guard`, `app.review_job`, `app.close_job`).
-API: `apps/api/src/routes/company-jobs.ts`, `apps/api/src/routes/admin-jobs.ts`. Tests: `apps/api/test/company-jobs.test.ts`.
+API: `apps/api/src/modules/jobs/`. Tests: `apps/api/test/company-jobs.test.ts`.
 
 These are the acceptance criteria written before the code (IMPLEMENTATION-ROADMAP, Phase 3: "close the operations that have no
 acceptance criteria before building each one"). Every line has a test named with its id.

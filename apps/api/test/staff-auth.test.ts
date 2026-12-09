@@ -1,4 +1,4 @@
-// Staff and admin login (migration 016 + routes/auth.ts): password, lockout, no account enumeration, admin TOTP,
+// Staff and admin login (migration 016 + modules/identity): password, lockout, no account enumeration, admin TOTP,
 // refresh rotation with reuse detection, and the membership check on every request (withSession).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';

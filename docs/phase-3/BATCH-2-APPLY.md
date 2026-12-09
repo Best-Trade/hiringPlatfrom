@@ -2,7 +2,7 @@
 
 Status: built on `phase-3/core-backend`. Database rules: migration 019 (`app.apply_form`, `app.apply_to_job`,
 `app.withdraw_my_application`, `app.application_requirement_answers`), on top of 013 (idempotency, quota lock) and 014 (consent per
-application). API: `apps/api/src/routes/candidate-applications.ts`. Tests: `supabase/tests/apply_flow_test.sql`,
+application). API: `apps/api/src/modules/applications/` and `modules/candidates/` (consents). Tests: `supabase/tests/apply_flow_test.sql`,
 `apps/api/test/candidate-applications.test.ts`.
 
 Written before the code. Every line has a test named with its id. The multi-apply rules MA-1 to MA-13 come from

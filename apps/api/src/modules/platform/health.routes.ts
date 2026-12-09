@@ -1,6 +1,6 @@
-import { withSession, type Db } from '../db/session.js';
-import { serializeError } from '../logging.js';
-import type { Logger, Router } from '../types.js';
+import { withSession, type Db } from '../../db/session.js';
+import { serializeError } from '../../logging.js';
+import type { Logger, Router } from '../../types.js';
 
 /**
  * Liveness never touches the database. Readiness runs SELECT 1 through the same app role every request uses, checks the

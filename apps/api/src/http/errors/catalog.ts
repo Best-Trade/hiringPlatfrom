@@ -1,0 +1,101 @@
+/**
+ * Every error code the API answers with, its HTTP status and the Arabic message the user sees. One place, so a message is
+ * written once and a code always answers with the same status. Codes raised by the database (RAISE EXCEPTION '<code> ...')
+ * are looked up here too. Reference: specs/openapi/openapi.yaml and openapi-growth.yaml.
+ */
+interface Entry {
+  status: number;
+  message_ar: string;
+}
+
+const NOT_FOUND = 'مش موجود.';
+const BAD_REQUEST = 'الطلب مش صح.';
+
+export const ERRORS = {
+  // Generic
+  bad_request: { status: 400, message_ar: BAD_REQUEST },
+  invalid_input: { status: 400, message_ar: 'البيانات المبعوتة مش صح.' },
+  unauthorized: { status: 401, message_ar: 'سجّل دخول الأول.' },
+  forbidden: { status: 403, message_ar: 'مالكش صلاحية.' },
+  not_found: { status: 404, message_ar: NOT_FOUND },
+  conflict: { status: 409, message_ar: 'العملية دي اتعملت قبل كده.' },
+  payload_too_large: { status: 413, message_ar: 'الطلب كبير أوي.' },
+  too_many_requests: { status: 429, message_ar: 'طلبات كتير. استنى شوية وحاول تاني.' },
+  internal_error: { status: 500, message_ar: 'حصل خطأ عندنا. جرّب تاني.' },
+
+  // Identity (auth)
+  session_revoked: { status: 401, message_ar: 'الحساب ده مابقاش له صلاحية. سجّل دخول تاني.' },
+  invalid_credentials: { status: 401, message_ar: 'الإيميل أو الباسورد غلط، أو الحساب مقفول مؤقتًا. حاول تاني بعد شوية.' },
+  totp_required: { status: 401, message_ar: 'اكتب كود التطبيق (6 أرقام).' },
+  totp_not_set_up: { status: 401, message_ar: 'التحقق بخطوتين مش متفعّل للحساب ده. كلّم مسؤول المنصة.' },
+  otp_locked: { status: 429, message_ar: 'جرّبت كتير. استنى 10 دقايق وحاول تاني.' },
+  otp_expired: { status: 401, message_ar: 'الكود انتهى. اطلب كود جديد.' },
+  otp_invalid: { status: 401, message_ar: 'الكود غلط.' },
+  invalid_refresh: { status: 401, message_ar: 'سجّل دخول تاني.' },
+  not_authenticated: { status: 401, message_ar: 'لازم تكون مسجّل دخول برقم موبايل موثّق.' },
+  invalid_phone: { status: 400, message_ar: 'رقم الموبايل مش صح.' },
+  purpose_not_supported: { status: 400, message_ar: 'العملية دي مش متاحة لسه.' },
+
+  // Subscriptions and companies
+  subscription_inactive: { status: 402, message_ar: 'اشتراك الشركة منتهي.' },
+  plan_open_jobs_limit: { status: 409, message_ar: 'وصلت للحد الأقصى للوظايف المفتوحة في باقتك.' },
+  plan_team_limit: { status: 409, message_ar: 'وصلت للحد الأقصى لأعضاء الفريق في باقتك.' },
+  company_not_verified: { status: 403, message_ar: 'الشركة لسه مش موثّقة.' },
+  company_not_found: { status: 404, message_ar: NOT_FOUND },
+  documents_incomplete: { status: 409, message_ar: 'ارفع السجل التجاري والبطاقة الضريبية الأول.' },
+  verification_not_requestable: { status: 409, message_ar: 'مينفعش تطلب التوثيق في الحالة دي.' },
+  verification_not_pending: { status: 409, message_ar: 'الطلب مش في انتظار المراجعة.' },
+  phone_call_required: { status: 409, message_ar: 'لازم مكالمة توثيق ناجحة قبل الاعتماد.' },
+
+  // Jobs (migration 018)
+  job_not_found: { status: 404, message_ar: NOT_FOUND },
+  job_not_open: { status: 410, message_ar: 'الوظيفة دي مش متاحة دلوقتي.' },
+  job_title_required: { status: 400, message_ar: 'اختار المسمى الوظيفي من القايمة.' },
+  job_title_category_mismatch: { status: 400, message_ar: 'المسمى الوظيفي مش من نفس القطاع.' },
+  job_not_editable: { status: 409, message_ar: 'الوظيفة دي مينفعش تتعدل في حالتها دي.' },
+  job_requirements_locked: {
+    status: 409,
+    message_ar: 'فيه متقدمين خلاص، فالشروط والأسئلة مابقتش تتغير. اقفل الوظيفة واعمل واحدة جديدة.',
+  },
+  job_not_draft: { status: 409, message_ar: 'الوظيفة لازم تكون مسودة عشان تتبعت للمراجعة.' },
+  job_not_pending_review: { status: 409, message_ar: 'الوظيفة مش في انتظار المراجعة.' },
+  job_not_closable: { status: 409, message_ar: 'الوظيفة دي مقفولة أو منتهية خلاص.' },
+  salary_exception_required: { status: 409, message_ar: 'المرتب «يتحدد في المقابلة» محتاج موافقة على طلب استثناء الأول.' },
+  invalid_decision: { status: 400, message_ar: 'القرار مش صح.' },
+  reason_required: { status: 400, message_ar: 'لازم تكتب السبب.' },
+
+  // Applications (migrations 013, 014, 019)
+  weekly_application_limit_reached: { status: 429, message_ar: 'خلّصت حصة التقديم لهذا الأسبوع. بتتجدد يوم السبت.' },
+  already_applied: { status: 409, message_ar: 'إنت قدّمت على الوظيفة دي قبل كده.' },
+  idempotency_key_reused: { status: 409, message_ar: 'المفتاح ده اتستخدم قبل كده لطلب تاني.' },
+  application_not_found: { status: 404, message_ar: NOT_FOUND },
+  application_not_withdrawable: { status: 409, message_ar: 'الطلب ده مينفعش يتسحب في حالته دي.' },
+  candidate_not_found: { status: 404, message_ar: NOT_FOUND },
+  // A single application the database refused (A13). The batch route puts the same codes in `reason`.
+  rejected: { status: 422, message_ar: 'الطلب اترفض.' },
+  consent_required: { status: 422, message_ar: 'لازم توافق على معالجة طلبات التقديم الأول.' },
+  consent_version_required: { status: 422, message_ar: 'لازم توافق على نص الموافقة وسياسة الخصوصية الساريين.' },
+  consent_text_not_current: { status: 422, message_ar: 'نص الموافقة اتحدّث. راجعه ووافق تاني.' },
+  policy_version_not_current: { status: 422, message_ar: 'سياسة الخصوصية اتحدّثت. راجعها ووافق تاني.' },
+  answers_missing: { status: 422, message_ar: 'فيه أسئلة إجبارية لسه ماجاوبتش عليها.' },
+  answers_invalid: { status: 422, message_ar: 'فيه إجابات مش مظبوطة.' },
+
+  // Consents
+  consent_purpose_not_available: { status: 422, message_ar: 'الموافقة دي مش متاحة لسه.' },
+  consent_already_withdrawn: { status: 409, message_ar: 'الموافقة دي اتسحبت قبل كده.' },
+  consent_withdrawal_is_final: { status: 409, message_ar: 'الموافقة دي اتسحبت قبل كده.' },
+
+  // Trust and safety
+  duplicate_report: { status: 409, message_ar: 'إنت بلّغت عن ده قبل كده.' },
+  event_not_found: { status: 404, message_ar: NOT_FOUND },
+  response_window_closed: { status: 409, message_ar: 'مهلة الرد خلصت.' },
+  already_decided: { status: 409, message_ar: 'القرار اتاخد قبل كده.' },
+  resolution_too_short: { status: 400, message_ar: 'اكتب السبب (10 حروف على الأقل).' },
+  response_too_short: { status: 400, message_ar: 'اكتب الرد (10 حروف على الأقل).' },
+} as const satisfies Record<string, Entry>;
+
+export type ErrorCode = keyof typeof ERRORS;
+
+export function isErrorCode(code: string): code is ErrorCode {
+  return Object.hasOwn(ERRORS, code);
+}

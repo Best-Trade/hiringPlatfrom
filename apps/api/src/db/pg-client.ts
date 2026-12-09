@@ -1,5 +1,6 @@
 import pg from 'pg';
 import type { Db, Tx } from './session.js';
+import { runTransaction } from './transaction.js';
 
 /**
  * One connection per transaction, closed when it ends. Cloudflare Workers cannot share an I/O object (a socket) between
@@ -11,13 +12,7 @@ export function createClientDb(connectionString: string): Db {
       const client = new pg.Client({ connectionString });
       await client.connect();
       try {
-        await client.query('BEGIN');
-        const out = await fn({ query: (sql, params) => client.query(sql, params as unknown[]) as never });
-        await client.query('COMMIT');
-        return out;
-      } catch (e) {
-        await client.query('ROLLBACK').catch(() => undefined);
-        throw e;
+        return await runTransaction(client, fn);
       } finally {
         await client.end().catch(() => undefined);
       }

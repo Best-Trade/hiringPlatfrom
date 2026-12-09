@@ -4,7 +4,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
 import { buildApp } from '../src/app.js';
-import { itemHash } from '../src/routes/candidate-applications.js';
+import { itemHash } from '../src/modules/applications/index.js';
 import { candidateToken, inject, makeTestDb, staffToken, token, testClientIp, JWT_CFG, PEPPER, A, B, OWNER_A, OWNER_B, CAND } from './helpers.js';
 import type { Router } from '../src/types.js';
 
