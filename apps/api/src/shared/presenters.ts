@@ -62,4 +62,3 @@ export function presentPublicJob(id: string, r: PublicJobColumns) {
     typical_response_days: r.avg_response_days,
   };
 }
-

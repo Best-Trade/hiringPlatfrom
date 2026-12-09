@@ -1,7 +1,14 @@
 import { presentPublicJob } from '../../shared/presenters.js';
 import type { MyApplicationRow } from './application.repository.js';
 
-export const WITHDRAWABLE: readonly string[] = ['submitted', 'voice_requested', 'under_review', 'shortlisted', 'interview_scheduled', 'offer'];
+export const WITHDRAWABLE: readonly string[] = [
+  'submitted',
+  'voice_requested',
+  'under_review',
+  'shortlisted',
+  'interview_scheduled',
+  'offer',
+];
 
 export const STATUS_AR: Record<string, string> = {
   draft: 'مسودة',

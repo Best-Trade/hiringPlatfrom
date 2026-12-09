@@ -17,5 +17,7 @@ try {
   throw e;
 }
 
-const app = buildApp(appOptionsFromEnv(env, { db: createPgDb(env.DATABASE_URL), clientIp: nodeClientIp(env.TRUST_PROXY), log: createLogger() }));
+const app = buildApp(
+  appOptionsFromEnv(env, { db: createPgDb(env.DATABASE_URL), clientIp: nodeClientIp(env.TRUST_PROXY), log: createLogger() }),
+);
 serve({ fetch: app.fetch, port: env.PORT, hostname: '0.0.0.0' });

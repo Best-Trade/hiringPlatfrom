@@ -1,7 +1,16 @@
 import { z } from 'zod';
 import { CATEGORIES, clockTime, EMPLOYMENT_TYPES, line, WORKPLACES } from '../../shared/schemas.js';
 
-export const JOB_STATUSES = ['draft', 'pending_review', 'salary_exception_pending', 'published', 'paused', 'hidden', 'closed', 'expired'] as const;
+export const JOB_STATUSES = [
+  'draft',
+  'pending_review',
+  'salary_exception_pending',
+  'published',
+  'paused',
+  'hidden',
+  'closed',
+  'expired',
+] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 /** Statuses in which the company may still edit a job (migration 018). */
 export const EDITABLE_STATUSES: readonly string[] = ['draft', 'pending_review', 'published', 'paused'];
@@ -45,7 +54,10 @@ const Question = z
     options: z.array(line(100)).max(10).optional(),
     required: z.boolean().default(false),
   })
-  .refine((q) => (q.qtype === 'choice' ? (q.options?.length ?? 0) >= 2 : q.options === undefined), 'a choice question needs 2 to 10 options; others none');
+  .refine(
+    (q) => (q.qtype === 'choice' ? (q.options?.length ?? 0) >= 2 : q.options === undefined),
+    'a choice question needs 2 to 10 options; others none',
+  );
 
 /** JobInput in specs/openapi/openapi.yaml. Unknown fields are dropped, so a client may send back a Job it read. */
 export const JobInput = z.object({

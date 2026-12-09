@@ -12,10 +12,16 @@ const VERSION = 1;
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export function base32Encode(bytes: Uint8Array<ArrayBuffer>): string {
-  let bits = 0, value = 0, out = '';
+  let bits = 0,
+    value = 0,
+    out = '';
   for (const byte of bytes) {
-    value = (value << 8) | byte; bits += 8;
-    while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      out += B32[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
   }
   if (bits > 0) out += B32[(value << (5 - bits)) & 31];
   return out;
@@ -23,13 +29,18 @@ export function base32Encode(bytes: Uint8Array<ArrayBuffer>): string {
 
 export function base32Decode(s: string): Uint8Array<ArrayBuffer> {
   const clean = s.replace(/=+$/, '').replace(/\s+/g, '').toUpperCase();
-  let bits = 0, value = 0;
+  let bits = 0,
+    value = 0;
   const out: number[] = [];
   for (const ch of clean) {
     const i = B32.indexOf(ch);
     if (i < 0) throw new Error('invalid_base32');
-    value = (value << 5) | i; bits += 5;
-    if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+    value = (value << 5) | i;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
   }
   return Uint8Array.from(out);
 }
@@ -73,17 +84,24 @@ async function aesKey(rawKey: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
-export async function encryptTotpSecret(rawKey: Uint8Array<ArrayBuffer>, secret: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+export async function encryptTotpSecret(
+  rawKey: Uint8Array<ArrayBuffer>,
+  secret: Uint8Array<ArrayBuffer>,
+): Promise<Uint8Array<ArrayBuffer>> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(rawKey), secret));
   const out = new Uint8Array(1 + iv.length + ct.length);
-  out[0] = VERSION; out.set(iv, 1); out.set(ct, 1 + iv.length);
+  out[0] = VERSION;
+  out.set(iv, 1);
+  out.set(ct, 1 + iv.length);
   return out;
 }
 
 export async function decryptTotpSecret(rawKey: Uint8Array<ArrayBuffer>, blob: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   if (blob.length < 1 + 12 + 16 || blob[0] !== VERSION) throw new Error('totp_secret_unreadable');
-  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.subarray(1, 13) }, await aesKey(rawKey), blob.subarray(13)));
+  return new Uint8Array(
+    await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.subarray(1, 13) }, await aesKey(rawKey), blob.subarray(13)),
+  );
 }
 
 /** TOTP_ENC_KEY is 32 random bytes in base64url. */

@@ -72,10 +72,12 @@ export const consoleSink: Sink = (level, line) => {
 };
 
 export function createLogger(sink: Sink = consoleSink, now: () => Date = () => new Date()): Logger {
-  const emit = (level: Level) => (event: string, fields: Record<string, unknown> = {}) => {
-    const body = redact(fields) as Record<string, unknown>;
-    // Fixed keys come last so a field can never overwrite them.
-    sink(level, JSON.stringify({ ...body, ts: now().toISOString(), level, event }));
-  };
+  const emit =
+    (level: Level) =>
+    (event: string, fields: Record<string, unknown> = {}) => {
+      const body = redact(fields) as Record<string, unknown>;
+      // Fixed keys come last so a field can never overwrite them.
+      sink(level, JSON.stringify({ ...body, ts: now().toISOString(), level, event }));
+    };
   return { info: emit('info'), warn: emit('warn'), error: emit('error') };
 }

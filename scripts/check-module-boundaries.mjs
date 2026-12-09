@@ -54,7 +54,8 @@ for (const file of files(SRC)) {
       continue;
     }
     if (target !== path.join(MODULES, to, 'index.ts')) problems.push(`${where}: imports ${spec}; go through ../${to}/index.js`);
-    if (!(ALLOWED[from] ?? []).includes(to)) problems.push(`${where}: "${from}" may not depend on "${to}" (allowed: ${(ALLOWED[from] ?? []).join(', ') || 'nothing'})`);
+    if (!(ALLOWED[from] ?? []).includes(to))
+      problems.push(`${where}: "${from}" may not depend on "${to}" (allowed: ${(ALLOWED[from] ?? []).join(', ') || 'nothing'})`);
   }
 }
 

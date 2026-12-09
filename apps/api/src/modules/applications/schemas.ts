@@ -14,10 +14,18 @@ export const ApplyItem = z.object({
     .array(z.object({ question_id: Id, answer: z.unknown().refine((v) => v !== undefined, 'answer required') }))
     .max(20)
     .default([]),
-  requirement_answers: z.array(z.object({ requirement_id: Id, answer: z.boolean() })).max(20).default([]),
+  requirement_answers: z
+    .array(z.object({ requirement_id: Id, answer: z.boolean() }))
+    .max(20)
+    .default([]),
   method: z.literal('cv').default('cv'),
   tracking: z
-    .object({ application_source: z.string().regex(/^[a-z0-9_]{1,50}$/).optional() })
+    .object({
+      application_source: z
+        .string()
+        .regex(/^[a-z0-9_]{1,50}$/)
+        .optional(),
+    })
     .passthrough()
     .optional(),
 });

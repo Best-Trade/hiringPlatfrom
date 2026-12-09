@@ -93,7 +93,12 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
   app.onError((err, c) => {
     const res = sendError(c, err);
     if (res.status >= 500) {
-      log.error('unhandled_error', { request_id: c.get('requestId'), method: c.req.method, route: c.req.routePath, error: serializeError(err) });
+      log.error('unhandled_error', {
+        request_id: c.get('requestId'),
+        method: c.req.method,
+        route: c.req.routePath,
+        error: serializeError(err),
+      });
     }
     return res;
   });

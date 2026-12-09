@@ -3,11 +3,15 @@ import { SignJWT } from 'jose';
 import { activeKey, audienceFor, type Claims, type JwtConfig } from './jwt.js';
 
 /** مزوّد الـ SMS لسه ما اتختارش (TEAM-SCHEDULE-COST.md). أي مزوّد بيتوصّل من هنا من غير ما نغيّر باقي الكود. */
-export interface SmsSender { sendOtp(phone: string, code: string): Promise<void> }
+export interface SmsSender {
+  sendOtp(phone: string, code: string): Promise<void>;
+}
 
 /** للتطوير بس: بيطبع الكود في الـ console. main.ts بيرفض يشتغل بيه على الإنتاج. */
 export class ConsoleSmsSender implements SmsSender {
-  async sendOtp(phone: string, code: string): Promise<void> { console.log(`[DEV SMS] ${phone}: ${code}`); }
+  async sendOtp(phone: string, code: string): Promise<void> {
+    console.log(`[DEV SMS] ${phone}: ${code}`);
+  }
 }
 
 /** Preview has no SMS contract: nothing is sent and the caller sees the same generic reply as for a send failure. */
@@ -38,9 +42,12 @@ export async function signClaims(cfg: AuthConfig, claims: Claims): Promise<strin
   const { kid, key } = activeKey(cfg.jwt);
   const { sub, ...rest } = claims;
   return new SignJWT(rest)
-    .setProtectedHeader({ alg: 'HS256', kid }).setSubject(sub)
-    .setIssuer(cfg.jwt.issuer).setAudience(audienceFor(cfg.jwt, claims.actor_kind))
-    .setIssuedAt().setExpirationTime(`${cfg.accessTtlSeconds}s`)
+    .setProtectedHeader({ alg: 'HS256', kid })
+    .setSubject(sub)
+    .setIssuer(cfg.jwt.issuer)
+    .setAudience(audienceFor(cfg.jwt, claims.actor_kind))
+    .setIssuedAt()
+    .setExpirationTime(`${cfg.accessTtlSeconds}s`)
     .sign(key);
 }
 
