@@ -71,6 +71,11 @@ export const ERRORS = {
   application_not_found: { status: 404, message_ar: NOT_FOUND },
   application_not_withdrawable: { status: 409, message_ar: 'الطلب ده مينفعش يتسحب في حالته دي.' },
   candidate_not_found: { status: 404, message_ar: NOT_FOUND },
+  // The company's side (migration 020)
+  stage_change_not_allowed: { status: 409, message_ar: 'مينفعش تنقل الطلب للمرحلة دي من حالته الحالية.' },
+  invalid_reason: { status: 400, message_ar: 'اختار سبب من القايمة.' },
+  note_too_long: { status: 400, message_ar: 'الملاحظة طويلة أوي (1000 حرف بالكتير).' },
+  contact_locked: { status: 409, message_ar: 'بيانات التواصل بتتفتح بعد ما المرشح يدخل القايمة المختصرة.' },
   // A single application the database refused (A13). The batch route puts the same codes in `reason`.
   rejected: { status: 422, message_ar: 'الطلب اترفض.' },
   consent_required: { status: 422, message_ar: 'لازم توافق على معالجة طلبات التقديم الأول.' },

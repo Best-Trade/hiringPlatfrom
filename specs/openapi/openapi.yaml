@@ -674,8 +674,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
         - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
-        - { name: view, in: query, schema: { type: string, enum: [ranked, insufficient_evidence, needs_review, all], default: ranked } }
-        - { name: sort, in: query, schema: { type: string, enum: [match, coverage, newest], default: match } }
+        - { name: view, in: query, schema: { type: string, enum: [ranked, insufficient_evidence, needs_review, all], default: all }, description: 'ranked وinsufficient_evidence بيحتاجوا الـ matching؛ لحد ما يتبني الطلبات اللي درجاتها pending بتظهر في all وneeds_review بس' }
+        - { name: sort, in: query, schema: { type: string, enum: [match, coverage, newest], default: newest }, description: 'match وcoverage بيرجعوا لـ newest لحد ما الدرجات تبقى جاهزة' }
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -685,9 +685,11 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [items, next_cursor]
                 properties:
                   items: { type: array, items: { $ref: '#/components/schemas/ApplicantRow' } }
                   next_cursor: { type: [string, 'null'] }
+        '404': { $ref: '#/components/responses/NotFound' }
   /company/jobs/{id}/shortlist:
     get:
       tags: [employer]
@@ -697,6 +699,7 @@ paths:
       parameters: [ $ref: '#/components/parameters/Id' ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ShortlistEntry' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
   /company/applications/{id}:
     get:
       tags: [employer]
@@ -706,6 +709,7 @@ paths:
       parameters: [ $ref: '#/components/parameters/Id' ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ApplicationDetail' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
   /company/applications/{id}/stage:
     post:
       tags: [employer]
@@ -721,12 +725,26 @@ paths:
               type: object
               required: [to_status]
               properties:
-                to_status: { $ref: '#/components/schemas/ApplicationStatus' }
-                reason_code: { type: string, description: 'إجباري لو to_status=rejected' }
-                note: { type: string }
+                to_status: { type: string, enum: [under_review, shortlisted, rejected], description: 'العروض والتعيين والمقابلات ليهم عمليات تانية' }
+                reason_code: { type: string, description: 'إجباري لو to_status=rejected، من GET /company/rejection-reasons' }
+                note: { type: string, maxLength: 1000 }
       responses:
-        '200': { description: OK }
-        '422': { $ref: '#/components/responses/Unprocessable' }
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, required: [application_id, status], properties: { application_id: { type: string, format: uuid }, status: { $ref: '#/components/schemas/ApplicationStatus' } } } } }
+        '400': { description: 'reason_required أو invalid_reason', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'stage_change_not_allowed: النقلة دي مش مسموحة من الحالة الحالية', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /company/rejection-reasons:
+    get:
+      tags: [employer]
+      operationId: listRejectionReasons
+      summary: القايمة الثابتة لأسباب الاستبعاد (G5/T5)
+      x-roles: [company_owner, recruiter, dept_manager]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: array, items: { type: object, required: [code, label_ar], properties: { code: { type: string }, label_ar: { type: string } } } } } }
   /company/applications/bulk-stage:
     post:
       tags: [employer]
@@ -755,8 +773,9 @@ paths:
       responses:
         '200':
           description: OK
-          content: { application/json: { schema: { type: object, properties: { phone_e164: { type: string }, email: { type: [string, 'null'] } } } } }
-        '409': { description: المرشح لسه مش في القايمة المختصرة }
+          content: { application/json: { schema: { type: object, required: [phone_e164, email], properties: { phone_e164: { type: string }, email: { type: [string, 'null'] } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: المرشح لسه مش في القايمة المختصرة (contact_locked), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /company/applications/{id}/voice-invite:
     post:
       tags: [pilot]
@@ -1563,30 +1582,56 @@ components:
         city: { type: [string, 'null'] }
         method: { $ref: '#/components/schemas/ApplyMethod' }
         status: { $ref: '#/components/schemas/ApplicationStatus' }
-        scores: { $ref: '#/components/schemas/Scores' }
-        answered: { type: string, example: '1/2' }
+        scores: { oneOf: [ { $ref: '#/components/schemas/Scores' }, { type: 'null' } ], description: 'null لحد ما الـ matching يحسبها (scores_status=pending)' }
+        scores_status: { type: string, enum: [pending, ready] }
+        answered: { type: string, example: '1/2', description: 'الأسئلة الإجبارية اللي اتجاوبت / عددها' }
         has_voice_interview: { type: boolean }
         applied_at: { type: string, format: date-time }
 
     ShortlistEntry:
       allOf:
         - $ref: '#/components/schemas/ApplicantRow'
-        - type: object
-          properties:
-            checks: { type: array, items: { $ref: '#/components/schemas/RequirementCheck' } }
-            highlights: { type: array, items: { type: object, properties: { question: { type: string }, quote: { type: string }, voice_answer_id: { type: string, format: uuid } } } }
-            plus: { type: string }
-            minus: { type: string }
+        - $ref: '#/components/schemas/ShortlistEvidence'
+
+    ShortlistEvidence:
+      type: object
+      properties:
+        checks: { type: array, items: { $ref: '#/components/schemas/RequirementCheck' } }
+        highlights: { type: array, items: { type: object, properties: { question: { type: string }, quote: { type: string }, voice_answer_id: { type: string, format: uuid } } } }
+        plus: { type: [string, 'null'] }
+        minus: { type: [string, 'null'] }
 
     ApplicationDetail:
       allOf:
-        - $ref: '#/components/schemas/ShortlistEntry'
+        - $ref: '#/components/schemas/ApplicantRow'
+        - $ref: '#/components/schemas/ShortlistEvidence'
         - type: object
           properties:
             facts: { type: array, items: { $ref: '#/components/schemas/ProfileFact' } }
-            answers: { type: array, items: { $ref: '#/components/schemas/Answer' } }
-            history: { type: array, items: { type: object } }
+            answers:
+              type: array
+              items:
+                type: object
+                required: [question_id, prompt, qtype, answer]
+                properties:
+                  question_id: { type: string, format: uuid }
+                  prompt: { type: string }
+                  qtype: { type: string }
+                  answer: {}
+            history:
+              type: array
+              items:
+                type: object
+                required: [from_status, to_status, changed_by_kind, changed_at]
+                properties:
+                  from_status: { oneOf: [ { $ref: '#/components/schemas/ApplicationStatus' }, { type: 'null' } ] }
+                  to_status: { $ref: '#/components/schemas/ApplicationStatus' }
+                  changed_by_kind: { type: string, enum: [staff, candidate, system] }
+                  reason_code: { type: [string, 'null'] }
+                  note: { type: [string, 'null'] }
+                  changed_at: { type: string, format: date-time }
             contact_unlocked: { type: boolean }
+            first_viewed_at: { type: [string, 'null'], format: date-time }
 
     HireOutcomeInput:
       type: object

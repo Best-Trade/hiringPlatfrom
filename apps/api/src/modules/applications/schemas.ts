@@ -42,3 +42,38 @@ export function itemHash(i: ApplyItem): string {
   const canonical = JSON.stringify([i.job_id, i.consent.text_version, i.consent.policy_version, answers, reqs, i.method]);
   return createHash('sha256').update(canonical).digest('hex');
 }
+
+/** listJobApplications. Scores are not computed yet, so the defaults are view=all and sort=newest (match and coverage fall back to it). */
+export const ApplicantsQuery = z.object({
+  status: z
+    .enum([
+      'submitted',
+      'voice_requested',
+      'under_review',
+      'shortlisted',
+      'interview_scheduled',
+      'offer',
+      'hired',
+      'offer_declined',
+      'rejected',
+      'withdrawn',
+      'job_closed',
+    ])
+    .optional(),
+  view: z.enum(['ranked', 'insufficient_evidence', 'needs_review', 'all']).default('all'),
+  sort: z.enum(['match', 'coverage', 'newest']).default('newest'),
+  cursor: z.string().max(300).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type ApplicantsQuery = z.infer<typeof ApplicantsQuery>;
+
+/** changeApplicationStage. Offers, hires and interviews have their own operations. */
+export const StageInput = z.object({
+  to_status: z.enum(['under_review', 'shortlisted', 'rejected']),
+  reason_code: z
+    .string()
+    .regex(/^[a-z_]{3,40}$/)
+    .optional(),
+  note: z.string().trim().max(1000).optional(),
+});
+export type StageInput = z.infer<typeof StageInput>;
