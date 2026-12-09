@@ -145,6 +145,20 @@ const acct = (who) => {
           decided_at: null,
         },
       ],
+      team: [
+        {
+          id: '82000000-0000-4000-8000-000000000001',
+          name: 'مالك الشركة',
+          email: 'owner@example.test',
+          role: 'company_owner',
+          status: 'active',
+        },
+        { id: '82000000-0000-4000-8000-000000000002', name: 'منى', email: 'mona@example.test', role: 'recruiter', status: 'active' },
+      ],
+      hires: [
+        { decision_id: '83000000-0000-4000-8000-000000000001', due_at: '2027-02-01', result: 'pending' },
+        { decision_id: '83000000-0000-4000-8000-000000000002', due_at: '2026-11-01', result: 'retained_successful' },
+      ],
       appeals: [
         {
           id: '81000000-0000-4000-8000-000000000001',
@@ -411,6 +425,39 @@ createServer(async (req, res) => {
           action_items: [{ kind: 'new_applications', count: 3, link: '/company/applications?status=submitted' }],
         }),
       );
+    }
+    if (path === '/v1/company/team') {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const st = acct(who);
+      if (req.method === 'GET') return res.end(JSON.stringify(st.team));
+      const b = await readBody(req);
+      if (b.email === 'taken@example.test') return problem(res, 409, 'email_taken', 'مستخدم.');
+      if (st.team.length >= 3) return problem(res, 409, 'team_limit', 'وصلت للحد.');
+      st.team.push({
+        id: `82000000-0000-4000-8000-0000000000${10 + st.team.length}`,
+        name: b.email,
+        email: b.email,
+        role: b.role,
+        status: 'invited',
+      });
+      res.statusCode = 201;
+      return res.end(JSON.stringify({ ok: true }));
+    }
+    if (path === '/v1/company/hire-results') {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const items = acct(who).hires;
+      const counts = {};
+      for (const h of items) counts[h.result] = (counts[h.result] ?? 0) + 1;
+      return res.end(JSON.stringify({ items, counts }));
+    }
+    const ho = /^\/v1\/company\/hire-outcomes\/([^/]+)$/.exec(path);
+    if (ho && req.method === 'PUT') {
+      const h = acct(who).hires.find((x) => x.decision_id === ho[1]);
+      if (!h) return problem(res, 404, 'not_found', 'مش موجود.');
+      const b = await readBody(req);
+      h.result = b.still_employed ? (b.met_targets === 'yes' ? 'retained_successful' : 'retained_not_successful') : 'not_retained';
+      h.sent = b;
+      return res.end(JSON.stringify({ ok: true }));
     }
     if (path === '/v1/company/appeals') return res.end(JSON.stringify(acct(who).appeals));
     const ap = /^\/v1\/company\/appeals\/([^/]+)\/resolve$/.exec(path);

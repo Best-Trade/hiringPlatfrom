@@ -455,3 +455,84 @@ test.describe('E26-E32 the rest of the company screens', () => {
     await expect(page.getByRole('navigation', { name: 'قايمة الشركة' }).getByRole('link', { name: 'الاشتراك' })).toBeVisible();
   });
 });
+
+// ---- team and hire results (E33-E40); the real API has neither yet, so these run against the stand-in only
+test.describe('E33-E40 team and hire results', () => {
+  test('E33 the team lists members with role and state', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/team');
+    await expect(page.getByRole('heading', { name: 'منى' })).toBeVisible();
+    await expect(page.getByText('مسؤول توظيف — شغّال')).toBeVisible();
+  });
+  test('E33 a department manager is told the page is for the owner', async ({ page }) => {
+    await signIn(page, 'viewer@example.test');
+    await page.goto('/employer/team');
+    await expect(page.getByText('الفريق متاح لصاحب الشركة بس')).toBeVisible();
+  });
+  test('E34 an invite checks the email and role first and keeps what was typed', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/team');
+    await page.getByLabel('الإيميل').fill('not-an-email@');
+    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
+    await expect(page.locator('p.error')).toContainText('اكتب إيميل صحيح');
+    await page.getByLabel('الإيميل').fill('new1@example.test');
+    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
+    await expect(page.locator('p.error')).toContainText('اختار الدور');
+    await expect(page.getByLabel('الإيميل')).toHaveValue('new1@example.test');
+  });
+  test('E34/E35 an invite goes through, then the plan limit and a used email are explained', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/team');
+    await page.getByLabel('الإيميل').fill('taken@example.test');
+    await page.getByLabel('الدور').selectOption('recruiter');
+    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
+    await expect(page.locator('p.error')).toContainText('الإيميل ده مستخدم');
+    await page.getByLabel('الإيميل').fill('new2@example.test');
+    await page.getByLabel('الدور').selectOption('dept_manager');
+    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
+    await expect(page.getByRole('status')).toContainText('بعتنا الدعوة');
+    await expect(page.getByText('مدير قسم — الدعوة اتبعتت')).toBeVisible();
+    await page.getByLabel('الإيميل').fill('new3@example.test');
+    await page.getByLabel('الدور').selectOption('recruiter');
+    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
+    await expect(page.locator('p.error')).toContainText('وصلت للحد الأقصى');
+  });
+  test('E36 hire results show counts and the API result only', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/hire-results');
+    await expect(page.getByRole('list', { name: 'الملخص' })).toContainText('كمّل وناجح: ١');
+    await expect(page.getByText('لسه مستني تقييم الـ 90 يوم').first()).toBeVisible();
+  });
+  test('E37/E38 the 90-day check is validated, then saved and the result changes', async ({ page }, info) => {
+    await signIn(page, ownerOf(info.project.name));
+    await page.goto('/employer/hire-results');
+    await page.getByText('سجّل تقييم الـ 90 يوم').click();
+    await page.getByRole('button', { name: 'سجّل التقييم' }).click();
+    await expect(page.locator('p.error')).toContainText('قولنا لسه شغّال ولا لأ');
+    await page.getByText('سجّل تقييم الـ 90 يوم').click();
+    await page.getByRole('group', { name: 'الموظف لسه شغّال؟' }).getByLabel('أيوه').check();
+    await page.getByRole('button', { name: 'سجّل التقييم' }).click();
+    await expect(page.locator('p.error')).toContainText('جاوب على سؤال فترة التجربة');
+    await page.getByText('سجّل تقييم الـ 90 يوم').click();
+    await page.getByRole('group', { name: 'الموظف لسه شغّال؟' }).getByLabel('لأ').check();
+    await page.getByRole('button', { name: 'سجّل التقييم' }).click();
+    await expect(page.locator('p.error')).toContainText('اختار مين اللي أنهى الشغل');
+    await page.getByText('سجّل تقييم الـ 90 يوم').click();
+    await page.getByRole('group', { name: 'الموظف لسه شغّال؟' }).getByLabel('لأ').check();
+    await page.getByLabel('مين اللي أنهى الشغل؟').selectOption('employee');
+    await page.getByRole('button', { name: 'سجّل التقييم' }).click();
+    await expect(page.getByRole('status')).toContainText('سجّلنا تقييم الـ 90 يوم');
+    await expect(page.getByText('مكمّلش').first()).toBeVisible();
+  });
+  test('E39 a department manager is told hire results are not for them', async ({ page }) => {
+    await signIn(page, 'viewer@example.test');
+    await page.goto('/employer/hire-results');
+    await expect(page.getByText('متاحة لصاحب الشركة ومسؤول التوظيف بس')).toBeVisible();
+  });
+  test('E40 the menu links both pages', async ({ page }) => {
+    await signIn(page);
+    const nav = page.getByRole('navigation', { name: 'قايمة الشركة' });
+    await expect(nav.getByRole('link', { name: 'الفريق' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'نتايج التعيين' })).toBeVisible();
+  });
+});

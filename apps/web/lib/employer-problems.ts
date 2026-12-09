@@ -23,5 +23,13 @@ export const EMPLOYER_PROBLEMS: Record<string, string> = {
   verification_not_requestable: 'مينفعش تطلب التوثيق في الحالة دي.',
   response_window_closed: 'ميعاد الرد خلص.',
   already_decided: 'الإدارة خدت قرار خلاص.',
+  email_bad: 'اكتب إيميل صحيح.',
+  role_bad: 'اختار الدور: مسؤول توظيف أو مدير قسم.',
+  email_taken: 'الإيميل ده مستخدم قبل كده.',
+  team_limit: 'وصلت للحد الأقصى لعدد الفريق في باقتك.',
+  employed_missing: 'قولنا لسه شغّال ولا لأ.',
+  left_by_missing: 'اختار مين اللي أنهى الشغل.',
+  answers_missing: 'جاوب على سؤال فترة التجربة وسؤال الأهداف.',
+  note_long: 'الملاحظة أطول من 1000 حرف.',
   failed: 'مقدرناش ننفّذ العملية. جرّب تاني.',
 };

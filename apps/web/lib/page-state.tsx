@@ -39,3 +39,12 @@ export function Unavailable({ here, forbidden, what }: { here: string; forbidden
     </section>
   );
 }
+
+/** A screen whose service is specified but not built yet: the API answers 404 for it. */
+export function NotReady({ what }: { what: string }): ReactNode {
+  return (
+    <section className="state" role="status">
+      <p>{what} لسه مش متاحة. هتشتغل أول ما الخدمة تتفعّل.</p>
+    </section>
+  );
+}
