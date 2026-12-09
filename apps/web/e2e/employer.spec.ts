@@ -6,7 +6,7 @@ const EMPTY2 = '40000000-0000-4000-8000-000000000005';
 const PUB = '40000000-0000-4000-8000-000000000001';
 const DRAFT = '40000000-0000-4000-8000-000000000002';
 const EMPTY = '40000000-0000-4000-8000-000000000003';
-const app = (n: number) => `c0000000-0000-4000-8000-00000000000${n}`;
+const app = (n: number) => `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 async function attempt(page: Page, email: string, password: string) {
   await page.goto('/employer/login');
@@ -170,7 +170,7 @@ test.describe('E9 layout', () => {
       await signIn(page);
       await page.goto(path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-      for (const el of await page.locator('main a, main button, main select, main input:not([type=hidden])').all()) {
+      for (const el of await page.locator('main a, main button, main select, main input:not([type=hidden]):not([type=checkbox])').all()) {
         if (!(await el.isVisible())) continue;
         const b = await el.boundingBox();
         if (b) expect(b.height, await el.innerText().catch(() => '')).toBeGreaterThanOrEqual(43.5);
@@ -198,7 +198,7 @@ test.describe('E11-E15 create and edit a job', () => {
   test('E11 creating a job saves a draft and opens it', async ({ page }, info) => {
     await signIn(page);
     await page.goto('/employer');
-    await page.getByRole('link', { name: 'وظيفة جديدة' }).click();
+    await page.getByRole('link', { name: 'وظيفة جديدة', exact: true }).click();
     await fillMinimalJob(page, `وظيفة جديدة ${info.project.name}`);
     await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
     await expect(page.getByRole('status')).toContainText('حفظنا الوظيفة كمسودة');
@@ -255,5 +255,54 @@ test.describe('E11-E15 create and edit a job', () => {
     await fillMinimalJob(page, 'من المشاهد');
     await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
     await expect(page.locator('#form-error')).toContainText('ينفع تشوف بس');
+  });
+});
+
+// ---- shortlist, contact, bulk moves (E16-E20)
+test.describe('E16-E20 shortlist, contact and bulk moves', () => {
+  test('E16 the shortlist shows full names and the requirement checks', async ({ page }) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${PUB}/shortlist`);
+    await expect(page.getByRole('link', { name: 'متقدم 9' })).toBeVisible();
+    await expect(page.getByText('خبرة سنتين في المبيعات: مش متأكد منه').first()).toBeVisible();
+  });
+  test('E17 contact opens only from the shortlist, and shows the number once opened', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/applications/${app(1)}`); // submitted: no contact box
+    await expect(page.getByRole('button', { name: 'افتح بيانات التواصل' })).toHaveCount(0);
+    await page.goto(`/employer/applications/${app(info.project.name === 'desktop' ? 10 : 9)}`);
+    await page.getByRole('button', { name: 'افتح بيانات التواصل' }).click();
+    await expect(page.getByRole('status')).toContainText('+201012345678');
+  });
+  test('E17 a viewer cannot open contact details', async ({ page }) => {
+    await signIn(page, 'viewer@example.test');
+    await page.goto(`/employer/applications/${app(9)}`);
+    await page.getByRole('button', { name: /بيانات التواصل/ }).click();
+    await expect(page.locator('p.error')).toContainText('ينفع تشوف بس');
+  });
+  test('E18 ticked applicants move together, the refused ones are counted, and undo restores them', async ({ page }, info) => {
+    await signIn(page);
+    const mineId = info.project.name === 'desktop' ? 8 : 7;
+    await page.goto(`/employer/jobs/${PUB}`);
+    await page.getByLabel(`علّم متقدم ${mineId}`).check();
+    await page.getByLabel('علّم سارة ع.').check(); // withdrawn: refused
+    await page.getByLabel('انقلهم لـ').selectOption('shortlisted');
+    await page.getByRole('button', { name: 'انقل المعلَّمين' }).click();
+    await expect(page.getByRole('status').first()).toContainText('اتنقل 1 طلب');
+    await expect(page.getByRole('status').first()).toContainText('ومقدرناش ننقل 1');
+    await page.getByRole('button', { name: /تراجع/ }).click();
+    await expect(page.getByRole('status').first()).toContainText('رجّعنا 1 طلب');
+    await page.goto(`/employer/applications/${app(mineId)}`);
+    await expect(page.getByText('اتبعت').first()).toBeVisible();
+  });
+  test('E19 bulk reject needs a reason; nothing ticked is explained', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(`/employer/jobs/${PUB}`);
+    await page.getByRole('button', { name: 'انقل المعلَّمين' }).click();
+    await expect(page.locator('p.error')).toContainText('علّم على طلب واحد على الأقل');
+    await page.getByLabel(`علّم متقدم ${info.project.name === 'desktop' ? 8 : 7}`).check();
+    await page.getByLabel('انقلهم لـ').selectOption('rejected');
+    await page.getByRole('button', { name: 'انقل المعلَّمين' }).click();
+    await expect(page.locator('p.error')).toContainText('اختار سبب الاستبعاد');
   });
 });

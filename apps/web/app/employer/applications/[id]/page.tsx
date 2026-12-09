@@ -4,6 +4,7 @@ import { getApplicationForCompany, listRejectionReasons, MOVES, unwrapForCompany
 import { EMPLOYER_PROBLEMS } from '../../../../lib/employer-problems';
 import { appStatusLabel, checkLabel, dateLabel, moveLabel } from '../../../../lib/labels';
 import { requireStaffToken } from '../../../../lib/staff-session';
+import { ContactBox } from '../../contact-box';
 import { moveAction } from '../../actions';
 
 export const dynamic = 'force-dynamic';
@@ -94,6 +95,10 @@ export default async function EmployerApplication({
             </details>
           ) : null}
         </section>
+      ) : null}
+
+      {['shortlisted', 'interview_scheduled', 'offer', 'hired'].includes(a.status) ? (
+        <ContactBox id={a.application_id} unlocked={a.contact_unlocked} />
       ) : null}
 
       <section aria-label="الشروط">

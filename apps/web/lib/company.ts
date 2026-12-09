@@ -142,3 +142,33 @@ export const MOVES: Partial<Record<ApplicationStatus, ('under_review' | 'shortli
   shortlisted: ['under_review', 'rejected'],
   interview_scheduled: ['rejected'],
 };
+
+export interface ShortlistEntry extends ApplicantRow {
+  checks: ApplicationDetail['checks'];
+  plus?: string | null;
+  minus?: string | null;
+}
+export const getShortlist = (id: string, token: string) =>
+  call<ShortlistEntry[]>(`/v1/company/jobs/${encodeURIComponent(id)}/shortlist`, { token });
+export const unlockContact = (id: string, token: string) =>
+  call<{ phone_e164: string; email: string | null }>(`/v1/company/applications/${encodeURIComponent(id)}/contact`, {
+    method: 'POST',
+    token,
+  });
+
+export interface BulkResult {
+  undo_token: string;
+  to_status: string;
+  moved: number;
+  undo_expires_at: string;
+  results: { application_id: string; outcome: 'moved' | 'unchanged' | 'refused'; reason: string | null }[];
+}
+export const bulkChangeStage = (
+  token: string,
+  body: { application_ids: string[]; to_status: string; reason_code?: string; note?: string },
+) => call<BulkResult>('/v1/company/applications/bulk-stage', { method: 'POST', token, body });
+export const undoBulkStage = (undoToken: string, token: string) =>
+  call<{ undo_token: string; restored: number; results: { application_id: string; outcome: 'restored' | 'skipped' }[] }>(
+    `/v1/company/applications/bulk-stage/${encodeURIComponent(undoToken)}/undo`,
+    { method: 'POST', token },
+  );

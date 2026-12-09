@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError } from '../../../../lib/api';
-import { getCompanyJob, listJobApplications, unwrapForCompanyPage, type ApplicantRow } from '../../../../lib/company';
+import { getCompanyJob, listJobApplications, listRejectionReasons, unwrapForCompanyPage, type ApplicantRow } from '../../../../lib/company';
 import { EMPLOYER_PROBLEMS } from '../../../../lib/employer-problems';
 import { appStatusLabel, dateLabel, employmentLabel, jobStatusLabel, workplaceLabel } from '../../../../lib/labels';
 import { requireStaffToken } from '../../../../lib/staff-session';
-import { jobAction } from '../../actions';
+import { bulkMoveAction, jobAction, undoBulkAction } from '../../actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'وظيفة — منصة التوظيف بالدليل' };
@@ -34,6 +34,9 @@ export default async function EmployerJob({
   } catch (e) {
     if (!(e instanceof ApiError)) throw e;
   }
+  const reasonsResult = await listRejectionReasons(token).catch(() => null);
+  const reasons = reasonsResult?.ok ? reasonsResult.data : [];
+  const undo = typeof sp.undo === 'string' ? sp.undo : undefined;
   const problem = typeof sp.problem === 'string' ? EMPLOYER_PROBLEMS[sp.problem] : undefined;
 
   return (
@@ -54,6 +57,28 @@ export default async function EmployerJob({
       {sp.saved ? (
         <p className="notice" role="status">
           حفظنا التعديل.
+        </p>
+      ) : null}
+      {sp.bulk_moved !== undefined ? (
+        <section className="notice" role="status">
+          <p>
+            اتنقل {String(sp.bulk_moved)} طلب
+            {Number(sp.bulk_refused) > 0 ? ` ومقدرناش ننقل ${String(sp.bulk_refused)} (حالتهم مش بتسمح)` : ''}.
+          </p>
+          {undo ? (
+            <form action={undoBulkAction}>
+              <input type="hidden" name="job_id" value={job.id} />
+              <input type="hidden" name="undo" value={undo} />
+              <button className="button secondary" type="submit">
+                تراجع (متاح 30 ثانية)
+              </button>
+            </form>
+          ) : null}
+        </section>
+      ) : null}
+      {sp.undone !== undefined ? (
+        <p className="notice" role="status">
+          رجّعنا {String(sp.undone)} طلب لحالته.
         </p>
       ) : null}
       {sp.submitted ? (
@@ -108,6 +133,11 @@ export default async function EmployerJob({
         </details>
       ) : null}
 
+      <p>
+        <Link className="button secondary" href={`${here}/shortlist`}>
+          القايمة المختصرة
+        </Link>
+      </p>
       <h2>المتقدمين</h2>
       {!rows ? (
         <section className="state" role="alert">
@@ -123,19 +153,49 @@ export default async function EmployerJob({
       ) : (
         <>
           <p className="hint">الدرجات لسه مش محسوبة، فالترتيب بالأحدث.</p>
-          <ul className="jobs" aria-label="المتقدمين">
-            {rows.items.map((a) => (
-              <li key={a.application_id} className="job">
-                <h3>
-                  <Link href={`/employer/applications/${a.application_id}`}>{a.candidate_display_name}</Link>
-                </h3>
-                <p className="status">{appStatusLabel(a.status)}</p>
-                <p className="facts">
-                  {a.city ?? 'مدينة غير محددة'} · إجابات الأسئلة: {a.answered} · قدّم {dateLabel(a.applied_at)}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <form action={bulkMoveAction} className="form">
+            <input type="hidden" name="job_id" value={job.id} />
+            <ul className="jobs" aria-label="المتقدمين">
+              {rows.items.map((a) => (
+                <li key={a.application_id} className="job">
+                  <label className="check">
+                    <input type="checkbox" name="ids" value={a.application_id} />
+                    <span>علّم {a.candidate_display_name}</span>
+                  </label>
+                  <h3>
+                    <Link href={`/employer/applications/${a.application_id}`}>{a.candidate_display_name}</Link>
+                  </h3>
+                  <p className="status">{appStatusLabel(a.status)}</p>
+                  <p className="facts">
+                    {a.city ?? 'مدينة غير محددة'} · إجابات الأسئلة: {a.answered} · قدّم {dateLabel(a.applied_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <fieldset>
+              <legend>نقل المعلَّمين</legend>
+              <label htmlFor="bulk_to">انقلهم لـ</label>
+              <select id="bulk_to" name="to" defaultValue="under_review">
+                <option value="under_review">المراجعة</option>
+                <option value="shortlisted">القايمة المختصرة</option>
+                <option value="rejected">استبعاد</option>
+              </select>
+              <label htmlFor="bulk_reason">سبب الاستبعاد (للاستبعاد بس)</label>
+              <select id="bulk_reason" name="reason_code" defaultValue="">
+                <option value="">اختار السبب</option>
+                {reasons.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label_ar}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor="bulk_note">ملاحظة (اختياري)</label>
+              <textarea id="bulk_note" name="note" maxLength={1000} rows={2} />
+              <button className="button" type="submit">
+                انقل المعلَّمين
+              </button>
+            </fieldset>
+          </form>
           {rows.next_cursor ? (
             <Link className="button secondary" href={`${here}?cursor=${encodeURIComponent(rows.next_cursor)}`}>
               اعرض أكتر

@@ -2,7 +2,15 @@
 
 import { redirect } from 'next/navigation';
 import { ApiError } from '../../lib/api';
-import { changeApplicationStage, closeJob, staffLogout, submitJobForReview } from '../../lib/company';
+import {
+  bulkChangeStage,
+  changeApplicationStage,
+  closeJob,
+  staffLogout,
+  submitJobForReview,
+  undoBulkStage,
+  unlockContact,
+} from '../../lib/company';
 import { clearStaffSession, readStaffRefreshToken, staffAccessTokenOrNull } from '../../lib/staff-session';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -67,4 +75,83 @@ export async function staffLogoutAction(): Promise<void> {
   if (rt) await staffLogout(rt).catch(() => undefined);
   await clearStaffSession();
   redirect('/employer/login');
+}
+
+export interface ContactState {
+  phone?: string;
+  email?: string | null;
+  error?: string;
+}
+
+/** Opens the contact details (T6). The answer is shown on the same page; the API writes the audit row. */
+export async function unlockContactAction(_prev: ContactState, form: FormData): Promise<ContactState> {
+  const id = String(form.get('id') ?? '');
+  const back = `/employer/applications/${id}`;
+  if (!UUID.test(id)) return { error: PROBLEMS_TEXT.failed };
+  const t = await token(back);
+  try {
+    const r = await unlockContact(id, t);
+    if (r.ok) return { phone: r.data.phone_e164, email: r.data.email };
+    if (r.problem.status === 401) redirect(`/employer/session/refresh?next=${encodeURIComponent(back)}`);
+    if (r.problem.status === 403) return { error: PROBLEMS_TEXT.forbidden };
+    if (r.problem.status === 409) return { error: 'بيانات التواصل بتتفتح بعد القايمة المختصرة بس.' };
+    return { error: PROBLEMS_TEXT.failed };
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    return { error: PROBLEMS_TEXT.failed };
+  }
+}
+const PROBLEMS_TEXT = {
+  failed: 'مقدرناش ننفّذ العملية. جرّب تاني.',
+  forbidden: 'ينفع تشوف بس، النقل والتعديل مش من صلاحياتك.',
+};
+
+/** Moves the ticked applicants together. Each one is judged on its own; the page shows how many moved and offers an undo for 30 seconds. */
+export async function bulkMoveAction(form: FormData): Promise<void> {
+  const jobId = String(form.get('job_id') ?? '');
+  const back = `/employer/jobs/${jobId}`;
+  const to = String(form.get('to') ?? '');
+  const ids = form.getAll('ids').map(String);
+  if (!UUID.test(jobId) || !MOVES.has(to)) redirect('/employer?problem=failed');
+  if (ids.length === 0 || ids.length > 100 || ids.some((i) => !UUID.test(i))) redirect(`${back}?problem=bulk_none`);
+  const reason = String(form.get('reason_code') ?? '');
+  const note = String(form.get('note') ?? '').trim();
+  if (to === 'rejected' && !reason) redirect(`${back}?problem=reason`);
+  if (note.length > 1000) redirect(`${back}?problem=note`);
+  const t = await token(back);
+  let f: string;
+  try {
+    const r = await bulkChangeStage(t, {
+      application_ids: ids,
+      to_status: to,
+      ...(to === 'rejected' ? { reason_code: reason, ...(note ? { note } : {}) } : {}),
+    });
+    if (r.ok) {
+      const refused = r.data.results.filter((x) => x.outcome === 'refused').length;
+      f = `bulk_moved=${r.data.moved}&bulk_refused=${refused}&undo=${encodeURIComponent(r.data.undo_token)}`;
+    } else f = flag(r, 'x', back);
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    f = 'problem=failed';
+  }
+  redirect(`${back}?${f}`);
+}
+
+export async function undoBulkAction(form: FormData): Promise<void> {
+  const jobId = String(form.get('job_id') ?? '');
+  const undo = String(form.get('undo') ?? '');
+  const back = `/employer/jobs/${jobId}`;
+  if (!UUID.test(jobId) || !UUID.test(undo)) redirect('/employer?problem=failed');
+  const t = await token(back);
+  let f: string;
+  try {
+    const r = await undoBulkStage(undo, t);
+    if (r.ok) f = `undone=${r.data.restored}`;
+    else if (r.problem.status === 409) f = 'problem=undo_gone';
+    else f = flag(r, 'x', back);
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    f = 'problem=failed';
+  }
+  redirect(`${back}?${f}`);
 }

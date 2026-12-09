@@ -15,3 +15,14 @@ Written before the code; every line has a test named with its id. Continues `BAT
 - **E15 Roles.** A department manager sees "look only" instead of saving.
 
 Known gap: there is no endpoint to list approved job titles (S6), so the form keeps the job's existing title id and sends none for a new job.
+
+## Shortlist, contact, bulk moves
+
+- **E16 Shortlist.** `/employer/jobs/{id}/shortlist`: full names, status, requirement checks as the candidate answered them (scores are
+  pending). Four states.
+- **E17 Contact (T6).** The contact box appears from the shortlist on; opening shows the phone and email on the page. A department
+  manager sees "look only".
+- **E18 Bulk move.** Tick applicants on the job page and move them together. Each is judged on its own: the page says how many moved and
+  how many could not. An undo button is offered for the 30 seconds the API allows.
+- **E19 Bulk checks.** Nothing ticked is explained; a bulk reject without a reason from the fixed list is not sent.
+- **E20 Undo.** An expired or used undo is explained in Arabic.

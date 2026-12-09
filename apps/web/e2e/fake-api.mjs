@@ -103,6 +103,8 @@ const CJOBS = {
   }),
   [CJ_EMPTY2]: cjob(CJ_EMPTY2, 'وظيفة من غير متقدمين ٢', 'published', { counts: { applications: 0 } }),
 };
+const UNDO = new Map();
+let undoSeq = 0;
 const A1 = 'c0000000-0000-4000-8000-000000000001';
 const A2 = 'c0000000-0000-4000-8000-000000000002';
 const mkc = (id, name, status) => ({
@@ -116,9 +118,9 @@ const CAPPS = new Map([
   [A2, mkc(A2, 'سارة ع.', 'withdrawn')],
 ]);
 // One spare application per test and project, so the two browser projects never move the same one.
-for (const n of [3, 4, 5, 6]) {
-  const id = `c0000000-0000-4000-8000-00000000000${n}`;
-  CAPPS.set(id, mkc(id, `متقدم ${n}`, 'submitted'));
+for (const n of [3, 4, 5, 6, 7, 8, 9, 10]) {
+  const id = `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  CAPPS.set(id, mkc(id, `متقدم ${n}`, n >= 9 ? 'shortlisted' : 'submitted'));
 }
 const row = (id, name, status = 'submitted') => ({
   application_id: id,
@@ -142,7 +144,7 @@ const detailOf = (a) => ({
   facts: [],
   answers: [{ question_id: Q_YESNO, prompt: 'عندك رخصة قيادة؟', qtype: 'yes_no', answer: true }],
   history: a.history,
-  contact_unlocked: false,
+  contact_unlocked: Boolean(a.contact),
   first_viewed_at: null,
 });
 const problem = (res, status, code, message_ar, extra = {}) => {
@@ -335,6 +337,62 @@ createServer(async (req, res) => {
         j.status = 'closed';
         return res.end('{}');
       }
+    }
+    if (path === '/v1/company/applications/bulk-stage' && req.method === 'POST') {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const b = await readBody(req);
+      if (b.to_status === 'rejected' && !b.reason_code) return problem(res, 400, 'reason_required', 'السبب مطلوب.');
+      const undo = '50000000-0000-4000-8000-' + String(++undoSeq).padStart(12, '0');
+      const prev = [];
+      const results = (b.application_ids ?? []).map((id) => {
+        const a = CAPPS.get(id);
+        const ok = a && ['submitted', 'under_review', 'shortlisted'].includes(a.status) && a.status !== b.to_status;
+        if (!ok) return { application_id: id, outcome: 'refused', reason: a ? 'stage_change_not_allowed' : 'application_not_found' };
+        prev.push([a, a.status]);
+        a.status = b.to_status;
+        return { application_id: id, outcome: 'moved', reason: null };
+      });
+      UNDO.set(undo, prev);
+      return res.end(
+        JSON.stringify({
+          undo_token: undo,
+          to_status: b.to_status,
+          moved: prev.length,
+          undo_expires_at: '2026-12-09T10:00:30.000Z',
+          results,
+        }),
+      );
+    }
+    const ub = /^\/v1\/company\/applications\/bulk-stage\/([^/]+)\/undo$/.exec(path);
+    if (ub) {
+      const prev = UNDO.get(ub[1]);
+      if (!prev) return problem(res, 409, 'undo_expired', 'التراجع مش متاح.');
+      UNDO.delete(ub[1]);
+      for (const [a, st] of prev) a.status = st;
+      return res.end(
+        JSON.stringify({
+          undo_token: ub[1],
+          restored: prev.length,
+          results: prev.map(([a]) => ({ application_id: a.id, outcome: 'restored' })),
+        }),
+      );
+    }
+    const sl = /^\/v1\/company\/jobs\/([^/]+)\/shortlist$/.exec(path);
+    if (sl)
+      return res.end(
+        JSON.stringify(
+          [...CAPPS.values()].filter((a) => a.status === 'shortlisted').map((a) => ({ ...rowOf(a), checks: detailOf(a).checks })),
+        ),
+      );
+    const ct = /^\/v1\/company\/applications\/([^/]+)\/contact$/.exec(path);
+    if (ct && req.method === 'POST') {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      const a = CAPPS.get(ct[1]);
+      if (!a) return problem(res, 404, 'not_found', 'مش موجود.');
+      if (!['shortlisted', 'interview_scheduled', 'offer', 'hired'].includes(a.status))
+        return problem(res, 409, 'contact_locked', 'مقفول.');
+      a.contact = true;
+      return res.end(JSON.stringify({ phone_e164: '+201012345678', email: 'cand@example.test' }));
     }
     if (path === '/v1/company/rejection-reasons')
       return res.end(
