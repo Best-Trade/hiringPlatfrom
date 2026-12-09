@@ -168,7 +168,7 @@ SET LOCAL app.actor_kind='staff'; SET LOCAL app.company_id='aa000000-0000-0000-0
 SELECT app.expect_error($$INSERT INTO app.admin_users(full_name,email) VALUES ('evil','evil@x.test')$$, 'row-level security', 'S3a company cannot create an admin');
 SELECT app.expect_rows($$SELECT 1 FROM app.admin_users$$, 0, 'S3b company cannot list admins');
 SELECT app.expect_rows($$UPDATE app.admin_users SET email='taken@x.test'$$, 0, 'S3c company cannot edit admins');
-SELECT app.expect_error($$INSERT INTO app.admin_actions(action,target_type,target_id,reason_code,performed_by) VALUES ('verify_company','company','aa000000-0000-0000-0000-000000000001','x','ad100000-0000-0000-0000-000000000001')$$, 'row-level security', 'S3d company cannot forge an admin action');
+SELECT app.expect_error($$INSERT INTO app.admin_actions(action,target_type,target_id,reason_code,performed_by) VALUES ('verify_company','company','aa000000-0000-0000-0000-000000000001','x','ad100000-0000-0000-0000-000000000001')$$, 'permission denied', 'S3d company cannot forge an admin action');  -- since migration 026 only app.perform_admin_action writes them (was: row-level security)
 ROLLBACK;
 BEGIN;
 SET LOCAL app.actor_kind='admin'; SET LOCAL app.user_id='ad100000-0000-0000-0000-000000000001';

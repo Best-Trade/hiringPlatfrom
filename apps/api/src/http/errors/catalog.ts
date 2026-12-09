@@ -143,6 +143,25 @@ export const ERRORS = {
   start_date_invalid: { status: 422, message_ar: 'تاريخ بداية الشغل مش مناسب.' },
   fact_change_not_allowed: { status: 403, message_ar: 'المعلومة دي اتأكدت من فريقنا ومينفعش تتغير من هنا.' },
   fact_not_found: { status: 404, message_ar: NOT_FOUND },
+
+  // Privacy and admin (batch 10)
+  appeal_not_found: { status: 404, message_ar: NOT_FOUND },
+  appeal_kind_not_available: { status: 422, message_ar: 'النوع ده من الاعتراضات لسه مش متاح.' },
+  appeal_body_invalid: { status: 400, message_ar: 'اكتب سبب الاعتراض (10 حروف على الأقل).' },
+  appeal_already_open: { status: 409, message_ar: 'عندك اعتراض مفتوح على نفس الحاجة. هنرد عليك قريب.' },
+  appeal_closed: { status: 409, message_ar: 'الاعتراض ده اتقفل.' },
+  deletion_not_found: { status: 404, message_ar: NOT_FOUND },
+  deletion_not_open: { status: 409, message_ar: 'طلب المسح ده اتنفذ أو اتقفل.' },
+  senior_admin_required: { status: 403, message_ar: 'العملية دي محتاجة مسؤول أعلى.' },
+  second_admin_required: { status: 403, message_ar: 'تعليق شركة محتاج موافقة مسؤول تاني.' },
+  approval_not_needed: { status: 400, message_ar: 'العملية دي مش محتاجة موافقة.' },
+  invalid_target: { status: 400, message_ar: 'نوع الهدف مش مناسب للإجراء ده.' },
+  action_not_supported: { status: 422, message_ar: 'الإجراء ده بيتعمل من مكان تاني.' },
+  action_not_applicable: { status: 409, message_ar: 'الحالة الحالية مش مناسبة للإجراء ده.' },
+  action_not_found: { status: 404, message_ar: NOT_FOUND },
+  already_reverted: { status: 409, message_ar: 'الإجراء ده اترجع فيه قبل كده.' },
+  unknown_setting: { status: 400, message_ar: 'إعداد مش معروف.' },
+  setting_out_of_range: { status: 400, message_ar: 'القيمة برا الحدود المسموحة.' },
 } as const satisfies Record<string, Entry>;
 
 export type ErrorCode = keyof typeof ERRORS;

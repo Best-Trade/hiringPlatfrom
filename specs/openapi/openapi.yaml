@@ -423,9 +423,10 @@ paths:
     post:
       tags: [candidate]
       operationId: requestDataExport
+      summary: كل بيانات المرشح في ملف JSON واحد، بينزل على طول (من غير تخزين ملفات)
       x-roles: [candidate]
       responses:
-        '202': { description: هيتبعت لينك تنزيل بـ SMS/إيميل }
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [exported_at, profile], additionalProperties: true } } } }
   /me/deletion-request:
     post:
       tags: [candidate]
@@ -1161,7 +1162,8 @@ paths:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/AppealResolution' } } }
       responses:
-        '200': { description: OK }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Appeal' } } } }
+        '409': { description: الاعتراض اتقفل }
 
   # ------------------------------------------------------------------ admin
   /admin/company-leads:
@@ -1205,16 +1207,6 @@ paths:
       responses:
         '201': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SetupLink' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
-  /admin/companies/{id}/verification:
-    post:
-      tags: [admin]
-      operationId: verifyCompany
-      x-roles: [admin, senior_admin]
-      parameters: [ $ref: '#/components/parameters/Id' ]
-      requestBody:
-        required: true
-        content: { application/json: { schema: { type: object, required: [decision, reason_code], properties: { decision: { type: string, enum: [verified, rejected] }, reason_code: { type: string }, note: { type: string } } } } }
-      responses: { '200': { description: OK } }
   /admin/jobs/review-queue:
     get:
       tags: [admin]
@@ -1252,9 +1244,38 @@ paths:
                 target_id: { type: string, format: uuid }
                 reason_code: { type: string }
                 note: { type: string }
-                approval_token: { type: string, description: 'من أدمن تاني — لتعليق الشركات' }
+                approval_token: { type: string, description: 'من أدمن تاني — لتعليق الشركات (POST /admin/action-approvals)' }
       responses:
-        '201': { description: OK }
+        '201': { description: OK, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/action-approvals:
+    post:
+      tags: [admin]
+      operationId: approveAdminAction
+      summary: موافقة أدمن تاني (senior) على تعليق شركة — توكن مرة واحدة لمدة 30 دقيقة
+      x-roles: [senior_admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, target_type, target_id]
+              properties:
+                action: { type: string, enum: [suspend_company] }
+                target_type: { type: string, enum: [company] }
+                target_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [approval_token, expires_at]
+                properties:
+                  approval_token: { type: string }
+                  expires_at: { type: string, format: date-time }
         '403': { $ref: '#/components/responses/Forbidden' }
   /admin/actions/{id}/revert:
     post:
@@ -1262,14 +1283,17 @@ paths:
       operationId: revertAdminAction
       x-roles: [senior_admin]
       parameters: [ $ref: '#/components/parameters/Id' ]
-      responses: { '200': { description: OK } }
+      responses:
+        '204': { description: اترجع فيه }
+        '409': { description: اترجع فيه قبل كده أو الحالة اتغيرت }
   /admin/appeals:
     get:
       tags: [admin]
       operationId: listAppealsAdmin
       x-roles: [admin, senior_admin]
       parameters: [ { name: overdue, in: query, schema: { type: boolean } } ]
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Appeal' } } } } }
   /admin/appeals/{id}/resolve:
     post:
       tags: [admin]
@@ -1279,13 +1303,16 @@ paths:
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/AppealResolution' } } }
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Appeal' } } } }
+        '409': { description: الاعتراض اتقفل }
   /admin/deletion-requests:
     get:
       tags: [admin]
       operationId: listDeletionRequests
       x-roles: [admin, senior_admin]
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/DeletionRequest' } } } } }
   /admin/deletion-requests/{id}/execute:
     post:
       tags: [admin]
@@ -1293,13 +1320,19 @@ paths:
       description: بيمسح الملفات والتسجيلات، ويجهّل بيانات المرشح في السجلات، ويبلّغ الشركات المعنية.
       x-roles: [senior_admin]
       parameters: [ $ref: '#/components/parameters/Id' ]
-      responses: { '200': { description: OK } }
-  /admin/complaints:
-    get:
-      tags: [admin]
-      operationId: listComplaints
-      x-roles: [admin, senior_admin]
-      responses: { '200': { description: OK } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [storage_keys, companies_notified, applications_withdrawn]
+                properties:
+                  storage_keys: { type: array, items: { type: string }, description: 'الملفات اللي لازم تتمسح من التخزين' }
+                  companies_notified: { type: integer }
+                  applications_withdrawn: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /admin/settings:
     get:
       tags: [admin]
@@ -1314,7 +1347,8 @@ paths:
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, additionalProperties: true } } }
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: كل الإعدادات بعد التعديل, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
   /admin/pilot/rating-queue:
     get:
       tags: [admin, pilot]
@@ -1345,7 +1379,8 @@ paths:
       operationId: getAuditLogAdmin
       x-roles: [admin, senior_admin]
       parameters: [ $ref: '#/components/parameters/Cursor' ]
-      responses: { '200': { description: OK } }
+      responses:
+        '200': { description: 'الأحدث الأول؛ cursor = id آخر صف', content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } } } } }
 
   # ------------------------------------------------------------------ webhooks (inbound from providers)
   /webhooks/sms-status:
@@ -1671,6 +1706,9 @@ components:
             due_at: { type: string, format: date-time }
             resolution_note: { type: [string, 'null'] }
             resolved_at: { type: [string, 'null'], format: date-time }
+            created_at: { type: string, format: date-time }
+            overdue: { type: boolean, description: 'عدّى ميعاد الرد ولسه مفتوح' }
+            company_id: { type: [string, 'null'], format: uuid, description: للشركة والأدمن بس }
 
     AppealResolution:
       type: object
@@ -1684,6 +1722,10 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
+        candidate_id: { type: string, format: uuid, description: للأدمن بس }
+        created_at: { type: string, format: date-time }
+        done_at: { type: [string, 'null'], format: date-time }
+        overdue: { type: boolean }
         status: { type: string, enum: [open, in_progress, done, rejected] }
         due_at: { type: string, format: date-time }
 
@@ -1961,6 +2003,8 @@ components:
     AuditEntry:
       type: object
       properties:
+        id: { type: string, description: 'للصفحة التالية: cursor=id' }
+        entity_id: { type: [string, 'null'] }
         at: { type: string, format: date-time }
         actor_kind: { type: string }
         actor_name: { type: string }
