@@ -2,7 +2,7 @@
 // nothing loaded from another origin, and no match percentage shown to a candidate (rules G1-G4).
 import { expect, test, type Page } from '@playwright/test';
 
-const PAGES = ['/', '/jobs'] as const;
+const PAGES = ['/', '/jobs', '/jobs/synthetic-1', '/login'] as const;
 
 async function open(page: Page, path: string) {
   const foreign: string[] = [];

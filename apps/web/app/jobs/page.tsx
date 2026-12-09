@@ -59,7 +59,9 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Par
               const salary = salaryLabel(job.salary);
               return (
                 <li key={job.id} className="job">
-                  <h2>{job.title}</h2>
+                  <h2>
+                    <Link href={`/jobs/${encodeURIComponent(job.slug)}`}>{job.title}</Link>
+                  </h2>
                   <p className="company">{job.company_name ?? 'شركة غير معلنة'}</p>
                   <p className="facts">{[job.city, employmentLabel(job.employment_type), workplaceLabel(job.workplace)].join(' · ')}</p>
                   {salary ? <p className="salary">{salary}</p> : null}
