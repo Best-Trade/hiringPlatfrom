@@ -2,6 +2,7 @@ import { buildApp } from './app.js';
 import { appOptionsFromEnv } from './bootstrap.js';
 import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createClientDb } from './db/pg-client.js';
+import { runTasks, SCHEDULES } from './jobs/schedule.js';
 import { createLogger } from './logging.js';
 import { workersClientIp } from './runtime/workers.js';
 import type { Hono } from 'hono';
@@ -10,6 +11,8 @@ import type { AppEnv } from './types.js';
 /** What Cloudflare passes in: plain variables, secrets, and the Hyperdrive binding that carries the database address. */
 export interface WorkerBindings {
   HYPERDRIVE?: { connectionString: string };
+  /** A second Hyperdrive config whose origin is the cron login (app_cron, member of app_jobs only). Without it, cron does nothing. */
+  HYPERDRIVE_CRON?: { connectionString: string };
   [name: string]: unknown;
 }
 
@@ -38,5 +41,19 @@ export default {
       });
     }
     return cached.fetch(request);
+  },
+
+  /** Cron Triggers (wrangler.jsonc "triggers"): the tasks of that schedule, through the cron role only. */
+  async scheduled(controller: { cron: string }, bindings: WorkerBindings, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
+    const tasks = SCHEDULES[controller.cron];
+    if (!tasks) {
+      logger.warn('cron_unknown_schedule', { cron: controller.cron });
+      return;
+    }
+    if (!bindings.HYPERDRIVE_CRON) {
+      logger.warn('cron_not_configured', { cron: controller.cron });
+      return;
+    }
+    ctx.waitUntil(runTasks(createClientDb(bindings.HYPERDRIVE_CRON.connectionString), tasks, logger));
   },
 };

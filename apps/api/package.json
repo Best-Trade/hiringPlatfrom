@@ -13,6 +13,7 @@
     "test:db": "tsx --test test/db/*.test.ts",
     "dev:worker": "wrangler dev --port 8788 --ip 127.0.0.1",
     "dev:seed-auth": "tsx scripts/dev-seed-auth.ts",
+    "jobs:run": "tsx --env-file-if-exists=.env.local scripts/run-jobs.ts",
     "dev:totp": "tsx scripts/dev-totp.ts",
     "dev:try-auth": "tsx scripts/dev-try-auth.ts",
     "dev:try-jobs": "tsx scripts/dev-try-jobs.ts",

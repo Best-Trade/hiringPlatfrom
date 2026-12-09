@@ -781,6 +781,35 @@ paths:
         '200':
           description: OK
           content: { application/json: { schema: { type: array, items: { type: object, required: [code, label_ar], properties: { code: { type: string }, label_ar: { type: string } } } } } }
+  /admin/job-runs:
+    get:
+      tags: [admin]
+      operationId: listJobRuns
+      summary: آخر تشغيلات المهام المجدولة ونتيجتها (الأحدث الأول)
+      x-roles: [admin, senior_admin]
+      parameters:
+        - { name: task, in: query, schema: { type: string } }
+        - { name: failed, in: query, schema: { type: string, enum: ['true', 'false'] }, description: true = اللي فشلت أو لسه ماخلصتش بس }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, task, started_at, finished_at, ok, result, error]
+                  properties:
+                    id: { type: string }
+                    task: { type: string }
+                    started_at: { type: string, format: date-time }
+                    finished_at: { type: [string, 'null'], format: date-time }
+                    ok: { type: [boolean, 'null'] }
+                    result: { type: [object, 'null'] }
+                    error: { type: [string, 'null'] }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /company/applications/bulk-stage:
     post:
       tags: [employer]
