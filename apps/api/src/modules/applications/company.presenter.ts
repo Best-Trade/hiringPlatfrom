@@ -16,7 +16,23 @@ export function displayName(fullName: string, status: string): string {
   return second ? `${first} ${[...second][0]}.` : (first ?? '');
 }
 
-/** ApplicantRow. No score until matching is built: scores is null and scores_status is pending (owner decision, 9 Dec 2026). */
+const num = (v: string | number | null): number | null => (v === null ? null : Number(v));
+
+/** The three scores, separately (never one number), from the current match result; null while matching has not run. */
+export function presentScores(r: ApplicantRowColumns) {
+  if (r.match_state === null) return null;
+  return {
+    match_score: num(r.match_score),
+    data_coverage: num(r.data_coverage)!,
+    evidence_confidence: r.evidence_confidence!,
+    state: r.match_state,
+    must_met: r.must_met!,
+    must_total: r.must_total!,
+    model_version: r.model_version!,
+  };
+}
+
+/** ApplicantRow. Scores come from rule-based matching (migration 024); "pending" until it has run for the application. */
 export function presentApplicant(r: ApplicantRowColumns) {
   return {
     application_id: r.application_id,
@@ -24,8 +40,8 @@ export function presentApplicant(r: ApplicantRowColumns) {
     city: r.city,
     method: r.method,
     status: r.status,
-    scores: null,
-    scores_status: 'pending' as const,
+    scores: presentScores(r),
+    scores_status: r.match_state === null ? ('pending' as const) : ('ready' as const),
     answered: `${r.required_answered}/${r.required_total}`,
     has_voice_interview: r.has_voice_interview,
     applied_at: r.submitted_at,
@@ -33,18 +49,41 @@ export function presentApplicant(r: ApplicantRowColumns) {
 }
 
 /**
- * RequirementCheck rows without matching: every requirement is "unverified"; an uncertain one carries the candidate's own
- * yes/no as its evidence (C6), so the company sees it as a claim, not a verified fact.
+ * RequirementCheck rows. With a match result, each check carries its result, evidence, source, confidence and the five factors.
+ * Before matching has run, every requirement is "unverified"; an uncertain one shows the candidate's own yes/no (C6) as a claim.
  */
 export function presentChecks(rows: CheckColumns[]) {
-  return rows.map((r) => ({
-    requirement: r.text,
-    kind: r.kind,
-    result: 'unverified',
-    evidence_text: r.is_uncertain && r.confirmed !== null ? (r.confirmed ? 'المرشح أكّد: أيوه' : 'المرشح قال: لأ') : null,
-    evidence_source: r.is_uncertain && r.confirmed !== null ? 'manual' : null,
-    confidence: null,
-  }));
+  return rows.map((r) => {
+    if (r.result !== null) {
+      return {
+        requirement: r.text,
+        kind: r.kind,
+        result: r.result,
+        evidence_text: r.evidence_text,
+        evidence_source: r.evidence_source,
+        confidence: r.confidence,
+        confidence_factors:
+          r.result === 'unverified'
+            ? null
+            : {
+                relevance: num(r.f_relevance),
+                specificity: num(r.f_specificity),
+                verifiability: num(r.f_verifiability),
+                recency: num(r.f_recency),
+                consistency: num(r.f_consistency),
+              },
+      };
+    }
+    return {
+      requirement: r.text,
+      kind: r.kind,
+      result: 'unverified',
+      evidence_text: r.is_uncertain && r.confirmed !== null ? (r.confirmed ? 'المرشح أكّد: أيوه' : 'المرشح قال: لأ') : null,
+      evidence_source: r.is_uncertain && r.confirmed !== null ? 'manual' : null,
+      confidence: null,
+      confidence_factors: null,
+    };
+  });
 }
 
 export function presentShortlistEntry(r: ApplicantRowColumns, checks: CheckColumns[]) {

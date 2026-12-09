@@ -17,12 +17,13 @@ export const TASKS = [
   'close_expired_absences',
   'escalate_overdue_reports',
   'enforce_subscription_states',
+  'refresh_matches',
 ] as const;
 export type Task = (typeof TASKS)[number];
 
 /** Cron expression (as in wrangler.jsonc "triggers") to the tasks it runs. Each task appears exactly once. */
 export const SCHEDULES: Readonly<Record<string, readonly Task[]>> = {
-  '*/15 * * * *': ['expire_jobs', 'queue_interview_reminders', 'close_expired_absences', 'escalate_overdue_reports'],
+  '*/15 * * * *': ['expire_jobs', 'queue_interview_reminders', 'close_expired_absences', 'escalate_overdue_reports', 'refresh_matches'],
   '0 * * * *': ['enforce_subscription_states', 'purge_auth_artifacts', 'purge_staff_admin_tokens'],
   '0 5 * * *': [
     'queue_subscription_reminders',

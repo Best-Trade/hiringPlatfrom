@@ -43,7 +43,7 @@ export function itemHash(i: ApplyItem): string {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
-/** listJobApplications. Scores are not computed yet, so the defaults are view=all and sort=newest (match and coverage fall back to it). */
+/** listJobApplications. Scores come from rule-based matching (cron task refresh_matches); rows not scored yet sort last in match and coverage order. */
 export const ApplicantsQuery = z.object({
   status: z
     .enum([

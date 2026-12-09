@@ -1,5 +1,5 @@
 // Runs scheduled jobs by hand, or as the Node runtime's cron (docs/phase-3/BATCH-7-SCHEDULED-JOBS.md).
-//   CRON_DATABASE_URL=postgresql://app_cron:...@host/db pnpm --filter recruit-server jobs:run expire_jobs close_expired_absences
+//   CRON_DATABASE_URL=postgresql://app_cron:CHANGE_ME@host/db pnpm --filter recruit-server jobs:run expire_jobs close_expired_absences
 //   CRON_DATABASE_URL=... pnpm --filter recruit-server jobs:run --schedule "*/15 * * * *"
 // The URL must be the cron login (member of app_jobs only), never app_api. Prints one JSON line per task; exits 1 if any failed.
 import { createClientDb } from '../src/db/pg-client.js';

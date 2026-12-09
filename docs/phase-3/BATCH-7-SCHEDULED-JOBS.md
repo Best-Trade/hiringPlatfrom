@@ -16,7 +16,7 @@ Status: built on `phase-3/core-backend`. Database: migration 023 (`app.job_runs`
 
 | Schedule (UTC) | Tasks |
 | --- | --- |
-| every 15 minutes | expire_jobs, queue_interview_reminders, close_expired_absences, escalate_overdue_reports |
+| every 15 minutes | expire_jobs, queue_interview_reminders, close_expired_absences, escalate_overdue_reports, refresh_matches (batch 8) |
 | every hour | enforce_subscription_states, purge_auth_artifacts, purge_staff_admin_tokens |
 | daily 05:00 (07:00 Cairo in winter) | queue_subscription_reminders, queue_verification_reminders, purge_idempotency_keys, purge_expired_employee_documents |
 

@@ -23,13 +23,12 @@ export class CompanyApplicationService {
   async list(jobId: string, q: ApplicantsQuery) {
     await this.staff.require('company_owner', 'recruiter', 'dept_manager');
     if (!(await this.repo.jobVisible(jobId))) throw fail('not_found');
-    // ranked and insufficient_evidence need match results; until matching exists they are honestly empty
-    if (q.view === 'ranked' || q.view === 'insufficient_evidence') return { items: [], next_cursor: null };
     const cur = q.cursor ? decodeCursor(q.cursor) : null;
     const rows = await this.repo.applicants({
       jobId,
       status: q.status ?? null,
-      onlyPending: q.view === 'needs_review',
+      view: q.view,
+      sort: q.sort,
       cursorTs: cur?.ts ?? null,
       cursorId: cur?.id ?? null,
       limit: q.limit + 1,

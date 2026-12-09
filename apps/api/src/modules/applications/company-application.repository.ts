@@ -11,6 +11,14 @@ export interface ApplicantRowColumns {
   required_answered: number;
   has_voice_interview: boolean;
   sort_ts: string;
+  /** The current match result (migration 024), all null while matching has not run for this application. */
+  match_score: string | number | null;
+  data_coverage: string | number | null;
+  evidence_confidence: string | null;
+  match_state: string | null;
+  must_met: number | null;
+  must_total: number | null;
+  model_version: string | null;
 }
 
 export interface CheckColumns {
@@ -19,6 +27,16 @@ export interface CheckColumns {
   kind: string;
   is_uncertain: boolean;
   confirmed: boolean | null;
+  /** From requirement_checks of the current match result; null when matching has not run. */
+  result: string | null;
+  evidence_text: string | null;
+  evidence_source: string | null;
+  confidence: string | null;
+  f_relevance: string | number | null;
+  f_specificity: string | number | null;
+  f_verifiability: string | number | null;
+  f_recency: string | number | null;
+  f_consistency: string | number | null;
 }
 
 export interface DetailColumns extends ApplicantRowColumns {
@@ -70,8 +88,9 @@ export interface UndoResult {
 export interface ApplicantFilter {
   jobId: string;
   status: string | null;
-  /** 'pending' rows only (no match result yet), or every row */
-  onlyPending: boolean;
+  /** all, pending (no match result yet), ranked, or insufficient_evidence */
+  view: 'all' | 'needs_review' | 'ranked' | 'insufficient_evidence';
+  sort: 'newest' | 'match' | 'coverage';
   cursorTs: string | null;
   cursorId: string | null;
   limit: number;
@@ -87,23 +106,43 @@ export class CompanyApplicationRepository extends BaseRepository {
     return (await this.maybeOne('SELECT 1 FROM app.jobs WHERE id = $1', [jobId])) !== null;
   }
 
-  /** Newest first. Matching is not built yet, so no row has a score: "ranked" and "insufficient evidence" are empty. */
+  /**
+   * One page of applicants. Every sort is a fixed-width text key (so one keyset cursor works for all of them), newest last:
+   *   newest   = submission time in microseconds
+   *   match    = all musts met, then match score, then coverage, then newest (TECH-SPEC: shortlist order)
+   *   coverage = coverage, then newest
+   * Rows with no match result sort after scored rows in match and coverage order.
+   */
   applicants(f: ApplicantFilter): Promise<ApplicantRowColumns[]> {
     return this.many<ApplicantRowColumns>(
-      `SELECT a.id AS application_id, c.full_name, c.city, a.method::text AS method, a.status::text AS status, a.submitted_at,
-              (SELECT count(*)::int FROM app.screening_questions q WHERE q.job_id = a.job_id AND q.stage = 'application' AND q.required) AS required_total,
-              (SELECT count(*)::int FROM app.application_answers x JOIN app.screening_questions q ON q.id = x.question_id
-                WHERE x.application_id = a.id AND q.required) AS required_answered,
+      `SELECT * FROM (
+         SELECT a.id AS application_id, c.full_name, c.city, a.method::text AS method, a.status::text AS status, a.submitted_at,
+                (SELECT count(*)::int FROM app.screening_questions q WHERE q.job_id = a.job_id AND q.stage = 'application' AND q.required) AS required_total,
+                (SELECT count(*)::int FROM app.application_answers x JOIN app.screening_questions q ON q.id = x.question_id
+                  WHERE x.application_id = a.id AND q.required) AS required_answered,
               EXISTS (SELECT 1 FROM app.voice_interviews v WHERE v.application_id = a.id) AS has_voice_interview,
-              a.submitted_at::text AS sort_ts
-         FROM app.applications a JOIN app.candidates c ON c.id = a.candidate_id
-        WHERE a.job_id = $1 AND a.status <> 'draft'
-          AND ($2::text IS NULL OR a.status::text = $2)
-          AND (NOT $3::boolean OR NOT EXISTS (SELECT 1 FROM app.match_results m WHERE m.application_id = a.id))
-          AND ($4::text IS NULL OR (a.submitted_at, a.id) < ($4::timestamptz, $5::uuid))
-        ORDER BY a.submitted_at DESC, a.id DESC
+              m.match_score, m.data_coverage, m.evidence_confidence::text AS evidence_confidence, m.state::text AS match_state,
+              m.must_met, m.must_total, m.model_version,
+                CASE $7::text
+                  WHEN 'match' THEN (CASE WHEN m.id IS NOT NULL AND m.must_met = m.must_total THEN '2' WHEN m.id IS NOT NULL THEN '1' ELSE '0' END)
+                                    || to_char(coalesce(m.match_score * 100, 0), 'FM00000') || to_char(coalesce(m.data_coverage * 100, 0), 'FM00000')
+                                    || to_char(floor(extract(epoch FROM a.submitted_at) * 1000000), 'FM0000000000000000')
+                  WHEN 'coverage' THEN (CASE WHEN m.id IS NOT NULL THEN '1' ELSE '0' END) || to_char(coalesce(m.data_coverage * 100, 0), 'FM00000')
+                                    || to_char(floor(extract(epoch FROM a.submitted_at) * 1000000), 'FM0000000000000000')
+                  ELSE to_char(floor(extract(epoch FROM a.submitted_at) * 1000000), 'FM0000000000000000')
+                END AS sort_ts
+           FROM app.applications a JOIN app.candidates c ON c.id = a.candidate_id
+           LEFT JOIN app.match_results m ON m.application_id = a.id AND m.is_current
+          WHERE a.job_id = $1 AND a.status <> 'draft'
+            AND ($2::text IS NULL OR a.status::text = $2)
+            AND CASE $3::text WHEN 'needs_review' THEN m.id IS NULL
+                              WHEN 'ranked' THEN m.state = 'ranked'
+                              WHEN 'insufficient_evidence' THEN m.state = 'insufficient_evidence'
+                              ELSE true END) t
+        WHERE ($4::text IS NULL OR (t.sort_ts, t.application_id) < ($4::text, $5::uuid))
+        ORDER BY t.sort_ts DESC, t.application_id DESC
         LIMIT $6`,
-      [f.jobId, f.status, f.onlyPending, f.cursorTs, f.cursorId, f.limit],
+      [f.jobId, f.status, f.view, f.cursorTs, f.cursorId, f.limit, f.sort],
     );
   }
 
@@ -114,10 +153,14 @@ export class CompanyApplicationRepository extends BaseRepository {
               (SELECT count(*)::int FROM app.application_answers x JOIN app.screening_questions q ON q.id = x.question_id
                 WHERE x.application_id = a.id AND q.required) AS required_answered,
               EXISTS (SELECT 1 FROM app.voice_interviews v WHERE v.application_id = a.id) AS has_voice_interview,
+              m.match_score, m.data_coverage, m.evidence_confidence::text AS evidence_confidence, m.state::text AS match_state,
+              m.must_met, m.must_total, m.model_version,
               a.submitted_at::text AS sort_ts
          FROM app.applications a JOIN app.candidates c ON c.id = a.candidate_id
+         LEFT JOIN app.match_results m ON m.application_id = a.id AND m.is_current
         WHERE a.job_id = $1 AND a.status IN ('shortlisted','interview_scheduled','offer','hired')
-        ORDER BY a.submitted_at ASC, a.id ASC`,
+        ORDER BY (m.must_met = m.must_total) DESC NULLS LAST, m.match_score DESC NULLS LAST, m.data_coverage DESC NULLS LAST,
+                 a.submitted_at ASC, a.id ASC`,
       [jobId],
     );
   }
@@ -125,9 +168,13 @@ export class CompanyApplicationRepository extends BaseRepository {
   /** Each requirement of the job, with the candidate's own confirmation when it was an uncertain one (C6). */
   checks(applicationIds: string[]): Promise<CheckColumns[]> {
     return this.many<CheckColumns>(
-      `SELECT a.id AS application_id, r.text, r.kind::text AS kind, r.is_uncertain, x.answer AS confirmed
+      `SELECT a.id AS application_id, r.text, r.kind::text AS kind, r.is_uncertain, x.answer AS confirmed,
+              k.result::text AS result, k.evidence_text, k.evidence_source::text AS evidence_source, k.confidence::text AS confidence,
+              k.f_relevance, k.f_specificity, k.f_verifiability, k.f_recency, k.f_consistency
          FROM app.applications a JOIN app.job_requirements r ON r.job_id = a.job_id
          LEFT JOIN app.application_requirement_answers x ON x.application_id = a.id AND x.requirement_id = r.id
+         LEFT JOIN app.match_results m ON m.application_id = a.id AND m.is_current
+         LEFT JOIN app.requirement_checks k ON k.match_result_id = m.id AND k.requirement_id = r.id
         WHERE a.id = ANY($1::uuid[])
         ORDER BY a.id, r.kind, r.position, r.id`,
       [applicationIds],
@@ -141,8 +188,11 @@ export class CompanyApplicationRepository extends BaseRepository {
               (SELECT count(*)::int FROM app.application_answers x JOIN app.screening_questions q ON q.id = x.question_id
                 WHERE x.application_id = a.id AND q.required) AS required_answered,
               EXISTS (SELECT 1 FROM app.voice_interviews v WHERE v.application_id = a.id) AS has_voice_interview,
+              m.match_score, m.data_coverage, m.evidence_confidence::text AS evidence_confidence, m.state::text AS match_state,
+              m.must_met, m.must_total, m.model_version,
               a.submitted_at::text AS sort_ts, a.contact_unlocked_at, a.first_viewed_at
          FROM app.applications a JOIN app.candidates c ON c.id = a.candidate_id
+         LEFT JOIN app.match_results m ON m.application_id = a.id AND m.is_current
         WHERE a.id = $1 AND a.status <> 'draft'`,
       [id],
     );

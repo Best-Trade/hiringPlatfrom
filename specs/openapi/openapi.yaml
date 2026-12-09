@@ -710,8 +710,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Id'
         - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
-        - { name: view, in: query, schema: { type: string, enum: [ranked, insufficient_evidence, needs_review, all], default: all }, description: 'ranked وinsufficient_evidence بيحتاجوا الـ matching؛ لحد ما يتبني الطلبات اللي درجاتها pending بتظهر في all وneeds_review بس' }
-        - { name: sort, in: query, schema: { type: string, enum: [match, coverage, newest], default: newest }, description: 'match وcoverage بيرجعوا لـ newest لحد ما الدرجات تبقى جاهزة' }
+        - { name: view, in: query, schema: { type: string, enum: [ranked, insufficient_evidence, needs_review, all], default: all }, description: 'ranked and insufficient_evidence come from rule-based matching; needs_review = not scored yet (scores pending)' }
+        - { name: sort, in: query, schema: { type: string, enum: [match, coverage, newest], default: newest }, description: 'match = all musts met, then match score, then coverage; rows without scores come last' }
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
