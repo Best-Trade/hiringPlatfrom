@@ -1,40 +1,34 @@
-# Phase 3 exit check (9 Dec 2026)
+# Phase 3 exit check (9 Dec 2026, updated after batch 10)
 
 ## What the roadmap asked for: all built
 
 Roadmap order (IMPLEMENTATION-ROADMAP.md, Phase 3), each with written criteria and one test per criterion:
 
-| Roadmap item | Batch | Migration |
-| --- | --- | --- |
-| Jobs: social-media template, admin review, salary and requirement rules | 1 | 018 |
-| Apply (OTP, consent, questions, send) with weekly quota, and multi-apply | 2 | 019 |
-| Applicants, evidence shortlist, candidate profile, cross-company tests | 3 | 020 |
-| Interviews by SMS link, apology and absence | 4 | 021 |
-| Bulk stage moves with 30-second undo (extra) | 5 | 022 |
-| Manual subscriptions, company verification, reporting and auto-hide | 6 | none (API over 004) |
-| Scheduled jobs | 7 | 023 |
-| Matching scores and evidence, rule-based (owner decision; AI later) | 8 | 024 |
+| Roadmap item                                                                        | Batch | Migration           |
+| ----------------------------------------------------------------------------------- | ----- | ------------------- |
+| Jobs: social-media template, admin review, salary and requirement rules             | 1     | 018                 |
+| Apply (OTP, consent, questions, send) with weekly quota, and multi-apply            | 2     | 019                 |
+| Applicants, evidence shortlist, candidate profile, cross-company tests              | 3     | 020                 |
+| Interviews by SMS link, apology and absence                                         | 4     | 021                 |
+| Bulk stage moves with 30-second undo (extra)                                        | 5     | 022                 |
+| Manual subscriptions, company verification, reporting and auto-hide                 | 6     | none (API over 004) |
+| Scheduled jobs                                                                      | 7     | 023                 |
+| Matching scores and evidence, rule-based (owner decision; AI later)                 | 8     | 024                 |
+| Pilot operations, part 1 (job page, company onboarding, hiring, profile, dashboard) | 9     | 025                 |
+| Privacy requests, appeals, admin actions, settings, audit logs                      | 10    | 026                 |
 
 State: `pnpm check` green (lint, format, types, module boundaries, migration lock, SQL safety, secret scan, all API tests);
 all SQL suites pass on PostgreSQL 16 and on PGlite.
 
-## Operations in the spec that still have no route (61 of 119)
+## Operations in the spec that still have no route (31 of 120)
 
-### A. Pilot operations with no outside service: not built yet (proposed batches 9 and 10)
+### A. Pilot operations with no outside service: built in batches 9 and 10
 
-| Area | Operations |
-| --- | --- |
-| Public job page | GET /public/jobs/{slug}, GET /public/categories |
-| Company onboarding | POST /public/company-leads, GET /admin/company-leads, POST /admin/companies |
-| Offer and hire | POST /company/applications/{id}/decision |
-| Candidate profile (typed in, no CV reading) | GET and PATCH /me/profile, PATCH /me/facts/{id} |
-| Privacy rights | GET /me/data-access, POST /me/data-export, POST /me/deletion-request, GET /admin/deletion-requests, POST /admin/deletion-requests/{id}/execute |
-| Appeals (no AI) | GET and POST /me/appeals, GET /company/appeals, POST /company/appeals/{id}/resolve, GET /admin/appeals, POST /admin/appeals/{id}/resolve |
-| Admin hub | GET and PATCH /admin/settings, POST /admin/actions, POST /admin/actions/{id}/revert, GET /admin/complaints, GET /admin/audit-log, GET /company/audit-log |
-| Company basics | GET /company/dashboard, GET /company/jobs/{id}/share-links |
-
-`POST /admin/companies/{id}/verification` overlaps with batch 6's verification-calls and verification-decision; proposal: drop it
-from the spec.
+The owner chose to build them (9 Dec 2026). Batch 9 (migration 025): public job page and sectors, company leads and creation with
+a one-time password setup link, final decision (offer and hire), candidate profile and facts, share links, company dashboard.
+Batch 10 (migration 026): appeals, who viewed my data, data export, deletion requests, admin actions with a second-admin approval
+and undo, settings, audit logs. Two spec operations were removed as duplicates of batch 6 routes: `listComplaints` and
+`verifyCompany`.
 
 ### B. Phase 5 (need an outside service)
 
@@ -47,9 +41,13 @@ Voice interview (all /me/voice-interviews, voice-invite, voice answers, pilot ra
 pool, ready candidates and interest checks, team management, First 90 Days results (hire-results, hire-outcomes), catalog,
 sector statistics, preferred categories.
 
+Note: hiring now schedules the 90-day check (batch 9), but the company fills it in through `PUT /company/hire-outcomes/{id}`,
+which belongs to First 90 Days. The first checks fall due 90 days after the first hire, so it is needed before the pilot's third
+month ends.
+
 ## Owner setup still needed before Preview runs Phase 3
 
-1. Apply migrations 018-024 to Preview.
+1. Apply migrations 018-026 to Preview.
 2. Set `WEB_BASE_URL` (https) for the Worker.
 3. Create the `app_cron` login (supabase/roles/app_cron.sql) and a second Hyperdrive bound as `HYPERDRIVE_CRON`.
 4. Confirm the proposed rejection-reasons list (migration 020).
