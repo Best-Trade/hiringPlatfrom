@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ApiError } from '../../../lib/api';
 import { getMyQuota, listMyApplications, unwrapForPage, type MyApplication } from '../../../lib/candidate';
-import { dateLabel } from '../../../lib/labels';
+import { dateLabel, numberLabel } from '../../../lib/labels';
 import { requireAccessToken } from '../../../lib/session';
 import { logout, withdraw } from './actions';
 
@@ -52,7 +52,7 @@ export default async function MyApplications({ searchParams }: { searchParams: P
       ) : null}
       {quota ? (
         <p className="quota">
-          حصتك الأسبوعية: {quota.used} من {quota.weekly_limit}
+          حصتك الأسبوعية: {numberLabel(quota.used)} من {numberLabel(quota.weekly_limit)}
           {dateLabel(quota.resets_at) ? ` — بتتجدد ${dateLabel(quota.resets_at)}` : ''}
         </p>
       ) : null}

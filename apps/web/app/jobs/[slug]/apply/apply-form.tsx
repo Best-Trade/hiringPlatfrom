@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import type { ApplyForm } from '../../../../lib/candidate';
+import { numberLabel } from '../../../../lib/labels';
 import { submitApplication, type ApplyState } from './actions';
 
 export function ApplyFormView({ slug, form, idempotencyKey }: { slug: string; form: ApplyForm; idempotencyKey: string }) {
@@ -112,7 +113,7 @@ export function ApplyFormView({ slug, form, idempotencyKey }: { slug: string; fo
         {pending ? 'بنبعت الطلب…' : 'ابعت الطلب'}
       </button>
       <p className="hint">
-        الطلب بيتحسب من حصتك الأسبوعية ({form.quota.used} من {form.quota.weekly_limit}).
+        الطلب بيتحسب من حصتك الأسبوعية ({numberLabel(form.quota.used)} من {numberLabel(form.quota.weekly_limit)}).
       </p>
     </form>
   );

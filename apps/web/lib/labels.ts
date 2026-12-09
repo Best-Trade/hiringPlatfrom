@@ -27,3 +27,7 @@ export const shiftLabel = (code: string | undefined): string | null => (code ? (
 
 const dateFormat = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
 export const dateLabel = (iso: string | null | undefined): string | null => (iso ? dateFormat.format(new Date(iso)) : null);
+
+const count = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 });
+/** A whole number in the digits the rest of the page uses (٣, not 3). */
+export const numberLabel = (n: number): string => count.format(n);

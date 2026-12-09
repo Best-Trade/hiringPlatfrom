@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError } from '../../../../lib/api';
 import { getApplyForm, getPublicJob, unwrapForPage, type ApplyForm } from '../../../../lib/candidate';
-import { dateLabel } from '../../../../lib/labels';
+import { dateLabel, numberLabel } from '../../../../lib/labels';
 import { requireAccessToken } from '../../../../lib/session';
 import { ApplyFormView } from './apply-form';
 
@@ -72,8 +72,8 @@ export default async function Apply({ params }: { params: Promise<{ slug: string
         <h1>{title}</h1>
         <section className="state" aria-live="polite">
           <p>
-            خلّصت حصتك الأسبوعية ({form.quota.weekly_limit} طلبات).{resets ? ` بتتجدد ${resets}.` : ''} تقدر تسحب طلب مفتوح، بس السحب
-            مابيرجّعش الحصة.
+            خلّصت حصتك الأسبوعية ({numberLabel(form.quota.weekly_limit)} طلبات).{resets ? ` بتتجدد ${resets}.` : ''} تقدر تسحب طلب مفتوح، بس
+            السحب مابيرجّعش الحصة.
           </p>
           <Link className="button secondary" href="/me/applications">
             طلباتي

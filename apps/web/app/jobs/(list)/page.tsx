@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { ApiError, listPublicJobs, type JobsPage, type JobsQuery } from '../../lib/api';
-import { employmentLabel, salaryLabel, workplaceLabel } from '../../lib/labels';
+import { ApiError, listPublicJobs, type JobsPage, type JobsQuery } from '../../../lib/api';
+import { employmentLabel, salaryLabel, workplaceLabel } from '../../../lib/labels';
 
 // Read on every request: a job can close at any minute, so nothing here is cached.
 export const dynamic = 'force-dynamic';

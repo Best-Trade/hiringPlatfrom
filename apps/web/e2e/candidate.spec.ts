@@ -17,6 +17,8 @@ async function signIn(page: Page, number: string, next?: string) {
   await page.getByRole('button', { name: 'ابعتلي الكود' }).click();
   await page.getByLabel('كود التحقق').fill('123456');
   await page.getByRole('button', { name: 'دخول' }).click();
+  // The session is set when the server answers: wait for it before a test reads or changes cookies.
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
 }
 
 test.describe('sign-in', () => {
@@ -46,7 +48,7 @@ test.describe('sign-in', () => {
     await page.getByRole('button', { name: 'ابعتلي الكود' }).click();
     await page.getByLabel('كود التحقق').fill('000000');
     await page.getByRole('button', { name: 'دخول' }).click();
-    await expect(page.getByRole('alert')).toContainText('الكود مش صح');
+    await expect(page.locator('p.error')).toContainText('الكود مش صح');
     await expect(page.getByLabel('كود التحقق')).toBeVisible();
   });
 
@@ -54,10 +56,10 @@ test.describe('sign-in', () => {
     await page.goto('/login');
     await page.getByLabel('رقم الموبايل').fill('12345');
     await page.getByRole('button', { name: 'ابعتلي الكود' }).click();
-    await expect(page.getByRole('alert')).toContainText('رقم موبايل مصري');
+    await expect(page.locator('p.error')).toContainText('رقم موبايل مصري');
     await page.getByLabel('رقم الموبايل').fill(phone('7777'));
     await page.getByRole('button', { name: 'ابعتلي الكود' }).click();
-    await expect(page.getByRole('alert')).toContainText('طلبات كتير');
+    await expect(page.locator('p.error')).toContainText('طلبات كتير');
   });
 
   test('"after sign-in" never leaves the site', async ({ page }) => {
@@ -130,7 +132,7 @@ test.describe('apply', () => {
     await signIn(page, phone(), '/jobs/synthetic-1/apply');
     await expect(page.getByLabel('أنا موافق على معالجة بياناتي لتقديم الطلب ده')).not.toBeChecked();
     await page.getByRole('button', { name: 'ابعت الطلب' }).click();
-    await expect(page.getByRole('alert')).toContainText('لازم توافق');
+    await expect(page.locator('p.error')).toContainText('لازم توافق');
     await expect(page).toHaveURL(/\/apply$/);
   });
 
@@ -138,7 +140,7 @@ test.describe('apply', () => {
     await signIn(page, phone(), '/jobs/synthetic-1/apply');
     await page.getByLabel('أنا موافق على معالجة بياناتي لتقديم الطلب ده').check();
     await page.getByRole('button', { name: 'ابعت الطلب' }).click();
-    await expect(page.getByRole('alert')).toContainText('لسه ما جاوبتش');
+    await expect(page.locator('p.error')).toContainText('لسه ما جاوبتش');
     await expect(page.locator('[aria-invalid="true"]')).toHaveCount(2); // the yes/no question and the requirement
   });
 

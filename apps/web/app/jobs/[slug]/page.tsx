@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError } from '../../../lib/api';
 import { getPublicJob, type JobDetail } from '../../../lib/candidate';
-import { employmentLabel, salaryLabel, shiftLabel, workDaysLabel, workplaceLabel } from '../../../lib/labels';
+import { employmentLabel, numberLabel, salaryLabel, shiftLabel, workDaysLabel, workplaceLabel } from '../../../lib/labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,7 +71,7 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
             workDaysLabel(job.schedule.work_days),
             hours,
             shift,
-            job.schedule.weekly_hours ? `${job.schedule.weekly_hours} ساعة في الأسبوع` : null,
+            job.schedule.weekly_hours ? `${numberLabel(job.schedule.weekly_hours)} ساعة في الأسبوع` : null,
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -85,7 +85,7 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
         {job.typical_response_days != null ? (
           <>
             <dt>الرد</dt>
-            <dd>الشركة بترد غالبًا خلال {Math.max(1, Math.round(job.typical_response_days))} يوم</dd>
+            <dd>الشركة بترد غالبًا خلال {numberLabel(Math.max(1, Math.round(job.typical_response_days)))} يوم</dd>
           </>
         ) : null}
       </dl>

@@ -56,7 +56,7 @@ for (const path of PAGES) {
 
     test('every touch target is at least 44 x 44 px', async ({ page }) => {
       await open(page, path);
-      const targets = page.locator('a[href], button, input, select, textarea, [role="button"]');
+      const targets = page.locator('a[href], button, input:not([type="hidden"]), select, textarea, [role="button"]');
       const count = await targets.count();
       expect(count).toBeGreaterThan(0);
       for (let i = 0; i < count; i++) {
