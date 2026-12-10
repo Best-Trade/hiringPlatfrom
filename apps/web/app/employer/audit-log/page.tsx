@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { auditActionLabel, auditActorLabel } from '../../../lib/audit-labels';
 import { getAuditLog, loadForPage } from '../../../lib/company';
 import { dateTimeLabel } from '../../../lib/labels';
 import { Unavailable } from '../../../lib/page-state';
@@ -28,7 +29,8 @@ export default async function AuditLog({ searchParams }: { searchParams: Promise
           <ol aria-label="السجل">
             {rows.map((r) => (
               <li key={r.id}>
-                {dateTimeLabel(r.at)} — {r.actor_name} — {r.action} ({r.entity_type}){r.reason ? ` — ${r.reason}` : ''}
+                {dateTimeLabel(r.at)} — {auditActorLabel(r)} — {auditActionLabel(r.action)}
+                {r.reason ? ` — ${r.reason}` : ''}
               </li>
             ))}
           </ol>

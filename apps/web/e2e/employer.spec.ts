@@ -483,6 +483,11 @@ test.describe('E26-E32 the rest of the company screens', () => {
     await signIn(page);
     await page.goto('/employer/audit-log');
     await expect(page.getByText('سمر')).toBeVisible();
+    const log = page.getByRole('list', { name: 'السجل' });
+    await expect(log).toContainText('فتح بيانات التواصل مع مرشح');
+    await expect(log).toContainText('فريق المنصة — إيقاف الشركة');
+    await expect(log).toContainText('النظام — إجراء تاني (something.new)'); // an unknown one is not hidden
+    await expect(log).not.toContainText(/contact\.unlock|candidate|Platform team|System/);
     await page.getByRole('link', { name: 'اعرض الأقدم' }).click();
     await expect(page.getByText('مفيش سجلات أقدم')).toBeVisible();
   });

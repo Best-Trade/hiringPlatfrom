@@ -595,6 +595,24 @@ createServer(async (req, res) => {
             entity_type: 'candidate',
             reason: null,
           },
+          {
+            id: '8',
+            at: '2026-12-08T10:00:00.000Z',
+            actor_kind: 'admin',
+            actor_name: 'Platform team',
+            action: 'admin.suspend_company',
+            entity_type: 'company',
+            reason: null,
+          },
+          {
+            id: '7',
+            at: '2026-12-07T10:00:00.000Z',
+            actor_kind: 'system',
+            actor_name: 'System',
+            action: 'something.new',
+            entity_type: 'job',
+            reason: null,
+          },
         ]),
       );
     }

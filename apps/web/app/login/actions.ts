@@ -12,6 +12,8 @@ export interface LoginState {
   /** Only after the code was requested: the number the code went to, in the form the API wants. */
   phone?: string;
   error?: string;
+  /** What was typed, when the number is refused: React empties the form, so it is put back. */
+  typed?: string;
 }
 
 const NETWORK = 'مقدرناش نوصّل للخدمة دلوقتي. جرّب تاني.';
@@ -21,13 +23,14 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   if (intent === 'back') return { step: 'phone' };
 
   if (intent === 'send') {
-    const phone = toE164(String(form.get('phone') ?? ''));
-    if (!phone) return { step: 'phone', error: 'اكتب رقم موبايل مصري صح، زي 01012345678.' };
+    const typed = String(form.get('phone') ?? '');
+    const phone = toE164(typed);
+    if (!phone) return { step: 'phone', error: 'اكتب رقم موبايل مصري صح، زي 01012345678.', typed };
     try {
       const r = await requestOtp(phone);
-      if (!r.ok) return { step: 'phone', error: r.problem.message_ar };
+      if (!r.ok) return { step: 'phone', error: r.problem.message_ar, typed };
     } catch (e) {
-      if (e instanceof ApiError) return { step: 'phone', error: NETWORK };
+      if (e instanceof ApiError) return { step: 'phone', error: NETWORK, typed };
       throw e;
     }
     return { step: 'code', phone };
