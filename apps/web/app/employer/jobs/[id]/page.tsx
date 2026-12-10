@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ApiError } from '../../../../lib/api';
 import { getCompanyJob, listJobApplications, listRejectionReasons, unwrapForCompanyPage, type ApplicantRow } from '../../../../lib/company';
 import { EMPLOYER_PROBLEMS } from '../../../../lib/employer-problems';
-import { appStatusLabel, dateLabel, employmentLabel, jobStatusLabel, workplaceLabel } from '../../../../lib/labels';
+import { appStatusLabel, dateLabel, employmentLabel, jobReturnReasonLabel, jobStatusLabel, workplaceLabel } from '../../../../lib/labels';
 import { requireStaffToken } from '../../../../lib/staff-session';
 import { bulkMoveAction, jobAction, undoBulkAction } from '../../actions';
 
@@ -98,7 +98,10 @@ export default async function EmployerJob({
       ) : null}
       {job.review?.decision === 'return_to_company' ? (
         <section className="notice" aria-label={RETURN_REASON}>
-          <p>{RETURN_REASON}.</p>
+          <p>
+            {RETURN_REASON}
+            {job.review.reason_code ? `: ${jobReturnReasonLabel(job.review.reason_code)}` : ''}.
+          </p>
           {job.review.note ? <p>{job.review.note}</p> : null}
         </section>
       ) : null}

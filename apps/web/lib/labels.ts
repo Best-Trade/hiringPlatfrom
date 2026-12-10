@@ -161,3 +161,23 @@ const HIRE_RESULTS: Record<string, string> = {
   not_measurable: 'مش قابل للقياس',
 };
 export const hireResultLabel = (r: string): string => HIRE_RESULTS[r] ?? r;
+
+/** Why an admin returned a job. The API takes any short code; these are the ones this app sends. */
+export const JOB_RETURN_REASONS: Record<string, string> = {
+  unclear: 'الإعلان مش واضح',
+  missing_info: 'بيانات ناقصة',
+  misleading: 'مرتب أو شغل غير الحقيقي',
+  discrimination: 'شروط فيها تمييز أو مخالفة للقانون',
+  asks_for_money: 'بيطلب فلوس أو بيانات حساسة من المتقدّم',
+  duplicate: 'وظيفة مكررة',
+  other: 'سبب تاني',
+};
+export const jobReturnReasonLabel = (c: string): string => JOB_RETURN_REASONS[c] ?? c;
+
+const REVIEW_FLAGS: Record<string, string> = {
+  no_working_hours_times: 'مفيش مواعيد شغل',
+  no_must_requirements: 'مفيش شرط أساسي',
+  salary_hidden_from_ad: 'المرتب مخفي من الإعلان',
+  company_not_verified: 'الشركة مش موثّقة',
+};
+export const reviewFlagLabel = (c: string): string => REVIEW_FLAGS[c] ?? c;
