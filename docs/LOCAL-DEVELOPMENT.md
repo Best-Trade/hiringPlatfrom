@@ -110,7 +110,7 @@ The web server (not the browser) calls the API. Under `pnpm dev` it uses http://
 | `WEB_BASE_URL` | The web app's origin for SMS links (interview invitation, absence reply). No trailing slash; https outside local; required in production | `http://localhost:3001` |
 | `PORT`, `TRUST_PROXY` | Listen port; `1` only behind a trusted proxy | `3000`, `0` |
 
-The Worker reads `JWT_SECRET` and `OTP_PEPPER` from `apps/api/.dev.vars`, its other settings from `wrangler.jsonc`, and its database from `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` (already in `.env.local`). All three files are ignored by git.
+The Worker reads `JWT_SECRET` and `OTP_PEPPER` from `apps/api/.dev.vars`, its other settings from `wrangler.jsonc`, and its database from `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` (and `..._HYPERDRIVE_CRON` for the scheduled jobs; both are in `.env.example`). All three files are ignored by git.
 
 ## The database
 
