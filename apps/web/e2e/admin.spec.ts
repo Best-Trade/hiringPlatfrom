@@ -112,4 +112,28 @@ test.describe('E44-E52 admin screens', () => {
     await page.goto('/admin/runs');
     await expect(page.getByText('expire_jobs')).toBeVisible();
   });
+  test('E67-E69 a company is verified after a call, gets a trial, and its owner a new password link', async ({ page }, info) => {
+    await signIn(page, adminOf(info.project.name));
+    await page.goto('/admin/companies/all');
+    const company = page.getByRole('listitem', { name: 'شركة مستنية توثيق' });
+    await company.getByText('مراجعة التوثيق', { exact: true }).click();
+    await company.getByRole('button', { name: 'وثّق الشركة' }).click();
+    await expect(page.locator('p.error')).toContainText('مكالمة ناجحة');
+
+    await company.getByText('مراجعة التوثيق', { exact: true }).click();
+    await company.getByLabel('الرقم اللي اتصلت بيه').fill('01000000001');
+    await company.getByRole('button', { name: 'سجّل المكالمة' }).click();
+    await expect(page.getByRole('status')).toContainText('اتسجّل');
+    await company.getByText('مراجعة التوثيق', { exact: true }).click();
+    await company.getByRole('button', { name: 'وثّق الشركة' }).click();
+    await expect(company.getByText('موثّقة', { exact: true })).toBeVisible();
+
+    await company.getByText('الاشتراك', { exact: true }).click();
+    await company.getByRole('button', { name: 'ابدأ الفترة التجريبية' }).click();
+    await expect(company).toContainText('فترة تجريبية');
+
+    await company.getByRole('button', { name: 'لينك باسورد جديد لصاحب الحساب' }).click();
+    await expect(company.getByRole('textbox', { name: /اللينك الجديد/ })).toHaveValue(/staff\/setup\//);
+    expect(page.url()).not.toContain('staff/setup');
+  });
 });

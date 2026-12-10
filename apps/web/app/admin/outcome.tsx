@@ -1,4 +1,9 @@
 const PROBLEMS: Record<string, string> = {
+  payment_incomplete: 'اكتب المبلغ ورقم العملية وعدد الأيام.',
+  phone_required: 'اكتب الرقم اللي اتصلت بيه.',
+  reason_required: 'اختار السبب.',
+  phone_call_required: 'لازم تسجّل مكالمة ناجحة الأول.',
+  verification_not_pending: 'الشركة مش مستنية توثيق.',
   note_required: 'اكتب 10 حروف على الأقل.',
   number_required: 'اكتب رقم صحيح.',
   setting_out_of_range: 'الرقم برة الحدود المسموحة.',

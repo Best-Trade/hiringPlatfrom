@@ -274,3 +274,23 @@ test('PO10 the dashboard counts what happened: time to shortlist, new applicatio
   assert.deepEqual(b.jobs, []);
   assert.deepEqual(b.action_items, []);
 });
+
+test('PO-H hire results: pending until the 90-day check is filled; the result comes from the database definition', async () => {
+  const list = await call('GET', '/company/hire-results', 'ownerA', undefined, 'listHireResults');
+  assert.equal(list.statusCode, 200, list.body);
+  assert.deepEqual(list.json().counts, { pending: 1 });
+  const id = list.json().items[0].decision_id;
+  assert.equal((await call('GET', '/company/hire-results', 'managerA')).statusCode, 403);
+  assert.deepEqual((await call('GET', '/company/hire-results', 'ownerB')).json().items, []);
+
+  const good = { still_employed: true, passed_probation: 'yes', met_targets: 'partially' };
+  assert.equal((await call('PUT', `/company/hire-outcomes/${id}`, 'ownerB', good)).statusCode, 404);
+  assert.equal((await call('PUT', `/company/hire-outcomes/${id}`, 'ownerA', { still_employed: false })).statusCode, 400);
+  assert.equal((await call('PUT', `/company/hire-outcomes/${id}`, 'recruiterA', good, 'submitHireOutcome')).statusCode, 200);
+  assert.deepEqual((await call('GET', '/company/hire-results', 'ownerA')).json().counts, { retained_successful: 1 });
+
+  const gone = { still_employed: false, left_by: 'employee', leave_reason: 'better_offer', met_targets: 'yes' };
+  assert.equal((await call('PUT', `/company/hire-outcomes/${id}`, 'ownerA', gone)).statusCode, 200);
+  assert.deepEqual((await call('GET', '/company/hire-results?result=not_retained', 'ownerA')).json().items.length, 1);
+});
+

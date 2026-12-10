@@ -241,3 +241,26 @@ export const SETTING_LABELS: Record<string, string> = {
   login_max_failures: 'محاولات دخول الموظف',
   login_lock_minutes: 'قفل الدخول (دقايق)',
 };
+
+export const VERIFICATION_LABELS: Record<string, string> = {
+  not_submitted: 'لسه ما طلبتش التوثيق',
+  pending: 'مستنية مراجعة التوثيق',
+  verified: 'موثّقة',
+  needs_correction: 'محتاجة تصحيح',
+  rejected: 'التوثيق اترفض',
+};
+export const SUBSCRIPTION_LABELS: Record<string, string> = {
+  trial: 'فترة تجريبية',
+  active: 'شغّال',
+  grace: 'في فترة السماح',
+  lapsed: 'انتهى',
+  deleted: 'اتلغى',
+};
+export const VERIFICATION_REASONS: Record<string, string> = {
+  doc_expired: 'مستند منتهي',
+  name_mismatch: 'الاسم مش مطابق',
+  phone_not_company: 'التليفون مش بتاع الشركة',
+  activity_not_suitable: 'النشاط مش مناسب',
+  docs_unclear: 'المستندات مش واضحة',
+  other: 'سبب تاني',
+};

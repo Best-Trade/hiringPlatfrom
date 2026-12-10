@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <Link href="/admin/companies">الشركات</Link>
           <Link href="/admin/reports">البلاغات</Link>
           <MoreMenu>
+            <Link href="/admin/companies/all">التوثيق والاشتراكات</Link>
             <Link href="/admin/appeals">الاعتراضات</Link>
             <Link href="/admin/deletions">مسح البيانات</Link>
             <Link href="/admin/settings">الإعدادات</Link>

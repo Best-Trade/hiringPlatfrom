@@ -1176,6 +1176,13 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CompanyLead' } } } } }
   /admin/companies:
+    get:
+      tags: [admin]
+      operationId: listCompanies
+      summary: كل الشركات بصاحبها وحالة التوثيق والاشتراك (أحدث 200)
+      x-roles: [admin, senior_admin]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AdminCompany' } } } } }
     post:
       tags: [admin]
       operationId: createCompany
@@ -1979,6 +1986,23 @@ components:
       properties:
         setup_link: { type: string, format: uri, description: 'بيتبعت لصاحبه بس؛ مرة واحدة' }
         setup_link_expires_at: { type: string, format: date-time }
+
+    AdminCompany:
+      type: object
+      required: [id, name, status, verification, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        industry: { type: [string, 'null'] }
+        status: { type: string, enum: [pending_verification, active, suspended, closed] }
+        verification: { type: string, enum: [not_submitted, pending, verified, rejected, needs_correction] }
+        created_at: { type: string, format: date-time }
+        owner_staff_id: { type: [string, 'null'], format: uuid }
+        owner_name: { type: [string, 'null'] }
+        owner_email: { type: [string, 'null'] }
+        plan_code: { type: [string, 'null'] }
+        subscription_status: { type: [string, 'null'], enum: [trial, active, grace, lapsed, deleted, null] }
+        current_period_end: { type: [string, 'null'], format: date-time }
 
     CompanyCreated:
       type: object
