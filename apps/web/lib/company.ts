@@ -252,6 +252,8 @@ export interface VerificationState {
   documents: { doc_type: string; status: string; reason_code: string | null; note: string | null; uploaded_at: string }[];
 }
 export const getVerification = (token: string) => call<VerificationState>('/v1/employer/verification', { token });
+export const uploadDocument = (form: FormData, token: string) =>
+  call<{ id: string }>('/v1/employer/verification/documents', { method: 'POST', token, form });
 export const requestVerification = (token: string) => call<unknown>('/v1/employer/verification', { method: 'POST', token });
 
 export interface HideEvent {

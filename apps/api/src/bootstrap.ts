@@ -7,7 +7,7 @@ import type { Env } from './config/env.js';
  * The app's options from a validated environment. Node (main.ts) and Workers (worker.ts) differ only in how they reach the
  * database, how they read the caller's IP, and their logger.
  */
-export function appOptionsFromEnv(env: Env, runtime: Pick<AppOptions, 'db' | 'clientIp' | 'log'>): AppOptions {
+export function appOptionsFromEnv(env: Env, runtime: Pick<AppOptions, 'db' | 'clientIp' | 'log' | 'files'>): AppOptions {
   return {
     ...runtime,
     jwt: { keys: { [env.JWT_KID]: env.JWT_SECRET }, activeKid: env.JWT_KID, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE },

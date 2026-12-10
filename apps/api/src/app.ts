@@ -5,7 +5,8 @@ import type { SmsSender } from './auth/otp.js';
 import type { Db } from './db/session.js';
 import { problemFor, sendError, unauthorized } from './http/errors/index.js';
 import { serializeError } from './logging.js';
-import { registerAuthRoutes, registerHealthRoutes, registerModuleRoutes } from './modules/index.js';
+import { MAX_DOCUMENT_BYTES, registerAuthRoutes, registerHealthRoutes, registerModuleRoutes } from './modules/index.js';
+import type { FileStore } from './shared/file-store.js';
 import { noopLogger, type AppEnv, type Ctx, type Logger } from './types.js';
 
 export interface AppOptions {
@@ -26,6 +27,8 @@ export interface AppOptions {
   expectedEnv?: string;
   /** The web app's origin, for the links sent by SMS (WEB_BASE_URL). */
   webBaseUrl?: string;
+  /** Where uploaded files go (R2 on Workers). Without it uploads answer files_unavailable. */
+  files?: FileStore;
 }
 
 /**
@@ -59,6 +62,8 @@ const PUBLIC_PATTERNS: readonly RegExp[] = [...PUBLIC_ROUTES]
 const isPublic = (key: string): boolean => PUBLIC_ROUTES.has(key) || PUBLIC_PATTERNS.some((p) => p.test(key));
 
 const MAX_BODY_BYTES = 1024 * 1024;
+/** The one route that takes a file: the file, plus room for the multipart wrapping. */
+const UPLOAD_PATH = '/v1/employer/verification/documents';
 
 export function buildApp(opts: AppOptions): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -85,13 +90,10 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
     });
   });
 
-  app.use(
-    '*',
-    bodyLimit({
-      maxSize: MAX_BODY_BYTES,
-      onError: (c) => problemFor(c, 'payload_too_large'),
-    }),
-  );
+  const onError = (c: Ctx) => problemFor(c, 'payload_too_large');
+  const jsonLimit = bodyLimit({ maxSize: MAX_BODY_BYTES, onError });
+  const uploadLimit = bodyLimit({ maxSize: MAX_DOCUMENT_BYTES + 64 * 1024, onError });
+  app.use('*', (c, next) => (c.req.path === UPLOAD_PATH ? uploadLimit(c, next) : jsonLimit(c, next)));
 
   // Registered before any /v1 route so that it runs first.
   app.use('/v1/*', async (c, next) => {
@@ -125,7 +127,7 @@ export function buildApp(opts: AppOptions): Hono<AppEnv> {
   registerHealthRoutes(app, opts.db, log, opts.expectedEnv);
 
   const v1 = new Hono<AppEnv>();
-  const deps = { db: opts.db, log, sms: opts.sms, webBaseUrl: opts.webBaseUrl ?? 'http://localhost:3001' };
+  const deps = { db: opts.db, log, sms: opts.sms, webBaseUrl: opts.webBaseUrl ?? 'http://localhost:3001', files: opts.files };
   registerModuleRoutes(v1, deps);
   registerAuthRoutes(v1, {
     ...deps,

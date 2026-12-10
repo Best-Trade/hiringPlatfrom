@@ -143,3 +143,11 @@ export const newSetupLink = (staffId: string, token: string) =>
     method: 'POST',
     token,
   });
+
+export interface CompanyDocument {
+  id: string;
+  doc_type: string;
+  status: string;
+  created_at: string;
+}
+export const listCompanyDocuments = (id: string, token: string) => call<CompanyDocument[]>(companyPath(id, 'documents'), { token });
