@@ -181,3 +181,22 @@ const REVIEW_FLAGS: Record<string, string> = {
   company_not_verified: 'الشركة مش موثّقة',
 };
 export const reviewFlagLabel = (c: string): string => REVIEW_FLAGS[c] ?? c;
+
+export const REPORT_REASONS: Record<string, string> = {
+  money_request: 'طلب فلوس أو رسوم',
+  sensitive_data_request: 'طلب بيانات حساسة (بطاقة أو بنك)',
+  fake_job: 'وظيفة وهمية أو مش موجودة',
+  discriminatory: 'تمييز أو شروط غير قانونية',
+  misleading: 'مضللة (المرتب أو الشغل غير الحقيقي)',
+  other: 'سبب تاني',
+};
+const OTHER_REPORT_REASONS: Record<string, string> = { fake_data: 'بيانات مزيفة', inappropriate_behavior: 'سلوك غير لائق' };
+export const reportReasonLabel = (c: string): string => REPORT_REASONS[c] ?? OTHER_REPORT_REASONS[c] ?? c;
+
+/** The appeals a candidate can open from their applications. A data correction needs the profile screens (not built yet). */
+export const CANDIDATE_APPEAL_KINDS: Record<string, string> = {
+  human_review: 'عايز إنسان يراجع طلبي',
+  result_dispute: 'معترض على النتيجة',
+};
+const OTHER_APPEAL_KINDS: Record<string, string> = { data_correction: 'تصحيح بيانات', transcription_error: 'خطأ في التفريغ' };
+export const appealKindLabel = (c: string): string => CANDIDATE_APPEAL_KINDS[c] ?? OTHER_APPEAL_KINDS[c] ?? c;

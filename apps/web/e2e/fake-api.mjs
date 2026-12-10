@@ -289,6 +289,8 @@ const alink = (token, scn) => {
   }
   return alinks.get(token);
 };
+const myAppealList = {};
+const adminLists = {};
 // The admin review queue, one copy per admin so the two browser projects never share it.
 const reviewQueues = {};
 const reviewItem = (id, title, company_verification, flags) => ({
@@ -362,6 +364,41 @@ createServer(async (req, res) => {
       JSON.stringify({ access_token: `at-${b.phone_e164}`, refresh_token: `rt-${b.phone_e164}-0000000000000000`, expires_in: 900 }),
     );
   }
+  if (path === '/v1/public/company-leads' && req.method === 'POST') {
+    res.statusCode = 202;
+    return res.end('{}');
+  }
+  if (/^\/v1\/public\/jobs\/[^/]+\/reports$/.test(path) && req.method === 'POST') {
+    res.statusCode = 201;
+    return res.end('{}');
+  }
+  if (/^\/v1\/me\/(data-access|data-export|deletion-request|appeals)$/.test(path)) {
+    const phone = /^Bearer at-(\+\d+)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!phone) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    if (path === '/v1/me/data-access')
+      return res.end(JSON.stringify([{ at: '2026-12-08T10:00:00.000Z', company_name: 'شركة تجريبية', action: 'candidate.view' }]));
+    if (path === '/v1/me/data-export') return res.end(JSON.stringify({ phone, synthetic: true }));
+    if (path === '/v1/me/deletion-request') {
+      res.statusCode = 202;
+      return res.end(JSON.stringify({ id: 'd1', status: 'open', due_at: '2027-01-08T10:00:00.000Z' }));
+    }
+    const list = (myAppealList[phone] ??= []);
+    if (req.method === 'POST') {
+      const b = await readBody(req);
+      list.push({
+        id: `a0000000-0000-4000-8000-${String(list.length + 1).padStart(12, '0')}`,
+        kind: b.kind,
+        body: b.body,
+        status: 'submitted',
+        due_at: '2026-12-15T10:00:00.000Z',
+        resolution_note: null,
+        created_at: '2026-12-09T10:00:00.000Z',
+      });
+      res.statusCode = 201;
+      return res.end(JSON.stringify(list.at(-1)));
+    }
+    return res.end(JSON.stringify(list));
+  }
   if (path === '/v1/auth/refresh') {
     const b = await readBody(req);
     const who = /^srt-(owner[23]?|viewer)-/.exec(b.refresh_token ?? '')?.[1];
@@ -391,6 +428,48 @@ createServer(async (req, res) => {
         return problem(res, 403, 'company_not_verified', 'الشركة لسه مش موثّقة.');
       queue.splice(queue.indexOf(j), 1);
       return res.end(JSON.stringify({ id: j.id, status: b.decision === 'publish' ? 'published' : 'draft' }));
+    }
+    const lists = (adminLists[who] ??= {
+      reports: [
+        {
+          id: '80000000-0000-4000-8000-000000000001',
+          target_kind: 'job',
+          reason_code: 'money_request',
+          status: 'open',
+          priority: 1,
+          company_id: null,
+          job_id: '40000000-0000-4000-8000-000000000001',
+          body: 'طلبوا فلوس قبل المقابلة',
+          created_at: '2026-12-08T10:00:00.000Z',
+          overdue: false,
+        },
+      ],
+      appeals: [
+        {
+          id: '81000000-0000-4000-8000-000000000001',
+          kind: 'human_review',
+          body: 'عايز حد يبص على طلبي تاني',
+          status: 'submitted',
+          due_at: '2026-12-15T10:00:00.000Z',
+          overdue: false,
+        },
+      ],
+      'deletion-requests': [
+        {
+          id: '82000000-0000-4000-8000-000000000001',
+          candidate_id: '83000000-0000-4000-8000-000000000001',
+          status: 'open',
+          due_at: '2027-01-08T10:00:00.000Z',
+          overdue: false,
+        },
+      ],
+    });
+    const listed = /^\/v1\/admin\/(reports|appeals|deletion-requests)$/.exec(path)?.[1];
+    if (listed) return res.end(JSON.stringify(lists[listed]));
+    const done = /^\/v1\/admin\/(reports|appeals|deletion-requests)\/([^/]+)\/(decision|resolve|execute)$/.exec(path);
+    if (done) {
+      lists[done[1]] = lists[done[1]].filter((x) => x.id !== done[2]);
+      return res.end('{}');
     }
     if (path === '/v1/admin/company-leads')
       return res.end(

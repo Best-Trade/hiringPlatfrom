@@ -55,3 +55,41 @@ export const createCompany = (body: CompanyInput, token: string) =>
     token,
     body,
   });
+
+export interface AdminReport {
+  id: string;
+  target_kind: string;
+  reason_code: string;
+  status: 'open' | 'decided';
+  priority: number;
+  company_id: string | null;
+  job_id: string | null;
+  body: string | null;
+  created_at: string;
+  overdue: boolean;
+}
+export interface AdminAppeal {
+  id: string;
+  kind: string;
+  body: string;
+  status: string;
+  due_at: string;
+  overdue: boolean;
+}
+export interface DeletionRequest {
+  id: string;
+  candidate_id: string;
+  status: string;
+  due_at: string;
+  overdue: boolean;
+}
+
+export const getReports = (token: string) => call<AdminReport[]>('/v1/admin/reports', { token });
+export const decideReport = (id: string, body: { decision: 'upheld' | 'dismissed'; resolution: string }, token: string) =>
+  call<unknown>(`/v1/admin/reports/${encodeURIComponent(id)}/decision`, { method: 'POST', token, body });
+export const getAppeals = (token: string) => call<AdminAppeal[]>('/v1/admin/appeals', { token });
+export const resolveAppeal = (id: string, body: { decision: 'accepted' | 'rejected'; resolution_note: string }, token: string) =>
+  call<unknown>(`/v1/admin/appeals/${encodeURIComponent(id)}/resolve`, { method: 'POST', token, body });
+export const getDeletions = (token: string) => call<DeletionRequest[]>('/v1/admin/deletion-requests', { token });
+export const executeDeletion = (id: string, token: string) =>
+  call<unknown>(`/v1/admin/deletion-requests/${encodeURIComponent(id)}/execute`, { method: 'POST', token });

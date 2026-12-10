@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { safeEmployerNext } from '../../../lib/safe-path';
 import { StaffLoginForm } from './login-form';
 
@@ -17,6 +18,9 @@ export default async function EmployerLogin({ searchParams }: { searchParams: Pr
       ) : null}
       <p>ادخل بالإيميل والباسورد بتوعك عشان تتابع وظايفك والمتقدمين.</p>
       <StaffLoginForm next={next} />
+      <p className="crumb">
+        لسه مالكش حساب؟ <Link href="/companies/join">سجّل شركتك</Link>
+      </p>
     </main>
   );
 }

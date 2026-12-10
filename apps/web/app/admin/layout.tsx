@@ -14,6 +14,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <nav className="subnav" aria-label="قايمة الإدارة">
           <Link href="/admin/jobs">مراجعة الوظايف</Link>
           <Link href="/admin/companies">الشركات</Link>
+          <Link href="/admin/reports">البلاغات</Link>
+          <Link href="/admin/appeals">الاعتراضات</Link>
+          <Link href="/admin/deletions">مسح البيانات</Link>
           <form action={adminLogout}>
             <button className="button secondary" type="submit">
               خروج

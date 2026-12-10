@@ -415,6 +415,11 @@ test.describe('E21-E25 interviews and decisions', () => {
 const ownerOf = (project: string) => (project === 'desktop' ? 'owner2@example.test' : 'owner@example.test');
 
 test.describe('E26-E32 the rest of the company screens', () => {
+  test('a refused sign-in keeps the email', async ({ page }) => {
+    await attempt(page, 'owner@example.test', 'wrong-password');
+    await expect(page.locator('#staff-error')).toBeVisible();
+    await expect(page.getByLabel('الإيميل')).toHaveValue('owner@example.test');
+  });
   test('E26 the dashboard shows the numbers, says so when there is not enough measurement, and links the action items', async ({
     page,
   }) => {
