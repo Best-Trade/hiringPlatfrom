@@ -43,6 +43,7 @@ const ACTIONS: Record<string, string> = {
   'internship_hold.lift': 'رفع الإيقاف عن التدريب',
   'internship_report.dismiss': 'رفض بلاغ تدريب',
   'internship_report.uphold': 'قبول بلاغ تدريب',
+  'hire_outcome.submit': 'تسجيل تقييم الـ 90 يوم',
   'interview.absence_response': 'الرد على تسجيل غياب',
   'interview.apology': 'اعتذار عن مقابلة',
   'interview.attended': 'تسجيل حضور مقابلة',

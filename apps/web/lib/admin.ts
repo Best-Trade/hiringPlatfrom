@@ -108,3 +108,38 @@ export const saveSetting = (key: string, value: unknown, token: string) =>
 export const getAdminAudit = (token: string, cursor?: string) =>
   call<AuditEntry[]>(`/v1/admin/audit-log${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { token });
 export const getJobRuns = (token: string) => call<JobRun[]>('/v1/admin/job-runs?limit=50', { token });
+
+export interface AdminCompany {
+  id: string;
+  name: string;
+  status: string;
+  verification: string;
+  owner_staff_id: string | null;
+  owner_name: string | null;
+  owner_email: string | null;
+  plan_code: string | null;
+  subscription_status: string | null;
+  current_period_end: string | null;
+}
+export interface Plan {
+  code: string;
+  name_ar: string;
+  price_egp: number;
+}
+
+const companyPath = (id: string, rest: string) => `/v1/admin/companies/${encodeURIComponent(id)}/${rest}`;
+export const getAdminCompanies = (token: string) => call<AdminCompany[]>('/v1/admin/companies', { token });
+export const getPlans = () => call<Plan[]>('/v1/plans');
+export const startTrial = (id: string, body: { plan: string; founding_partner: boolean }, token: string) =>
+  call<unknown>(companyPath(id, 'subscription/trial'), { method: 'POST', token, body });
+export const recordPayment = (id: string, body: { plan: string; amount_egp: number; provider_ref: string; days: number }, token: string) =>
+  call<unknown>(companyPath(id, 'subscription/payments'), { method: 'POST', token, body });
+export const recordVerificationCall = (id: string, body: { result: string; phone_called: string }, token: string) =>
+  call<unknown>(companyPath(id, 'verification-calls'), { method: 'POST', token, body });
+export const decideVerification = (id: string, body: { decision: string; reason_code?: string; note?: string }, token: string) =>
+  call<unknown>(companyPath(id, 'verification-decision'), { method: 'POST', token, body });
+export const newSetupLink = (staffId: string, token: string) =>
+  call<{ setup_link: string; setup_link_expires_at: string }>(`/v1/admin/staff/${encodeURIComponent(staffId)}/setup-link`, {
+    method: 'POST',
+    token,
+  });

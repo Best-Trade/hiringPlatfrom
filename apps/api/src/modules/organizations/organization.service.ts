@@ -32,6 +32,14 @@ export class OrganizationService {
     return (await this.repo.leads(status)).map(presentLead);
   }
 
+  async companies() {
+    return (await this.repo.companies()).map((r) => ({
+      ...r,
+      created_at: iso(r.created_at),
+      current_period_end: r.current_period_end === null ? null : iso(r.current_period_end),
+    }));
+  }
+
   /** The company, its owner, and a one-time link (72 hours) the admin passes to the owner to set a password. */
   async createCompany(input: CompanyInput, webBaseUrl: string) {
     const ids = await this.repo.createCompany(input);

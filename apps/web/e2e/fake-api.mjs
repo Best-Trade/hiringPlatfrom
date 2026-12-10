@@ -292,6 +292,7 @@ const alink = (token, scn) => {
 const myAppealList = {};
 const profiles = {};
 const settingsOf = {};
+const companiesOf = {};
 const adminLists = {};
 // The admin review queue, one copy per admin so the two browser projects never share it.
 const reviewQueues = {};
@@ -433,6 +434,7 @@ createServer(async (req, res) => {
     if (req.method === 'PATCH') Object.assign(p, await readBody(req));
     return res.end(JSON.stringify(p));
   }
+  if (path === '/v1/plans') return res.end(JSON.stringify([{ code: 'growth', name_ar: 'باقة النمو', price_egp: 0 }]));
   if (path === '/v1/auth/refresh') {
     const b = await readBody(req);
     const who = /^srt-(owner[23]?|viewer)-/.exec(b.refresh_token ?? '')?.[1];
@@ -545,6 +547,47 @@ createServer(async (req, res) => {
           },
         ]),
       );
+    const companies = (companiesOf[who] ??= [
+      {
+        id: '71000000-0000-4000-8000-000000000001',
+        name: 'شركة مستنية توثيق',
+        status: 'pending_verification',
+        verification: 'pending',
+        owner_staff_id: '71000000-0000-4000-8000-000000000002',
+        owner_name: 'صاحب تجريبي',
+        owner_email: 'boss@example.test',
+        plan_code: null,
+        subscription_status: null,
+        current_period_end: null,
+        called: false,
+      },
+    ]);
+    if (path === '/v1/admin/companies' && req.method === 'GET') return res.end(JSON.stringify(companies));
+    if (/^\/v1\/admin\/staff\/[^/]+\/setup-link$/.test(path)) {
+      res.statusCode = 201;
+      return res.end(
+        JSON.stringify({
+          setup_link: `https://web.example.test/staff/setup/${'b'.repeat(43)}`,
+          setup_link_expires_at: '2026-12-13T10:00:00.000Z',
+        }),
+      );
+    }
+    const act =
+      /^\/v1\/admin\/companies\/([^/]+)\/(subscription\/trial|subscription\/payments|verification-calls|verification-decision)$/.exec(path);
+    if (act) {
+      const b = await readBody(req);
+      const company = companies.find((x) => x.id === act[1]);
+      if (act[2] === 'verification-calls') company.called = b.result === 'passed';
+      else if (act[2] === 'verification-decision') {
+        if (b.decision === 'verified' && !company.called) return problem(res, 422, 'phone_call_required', 'مكالمة الأول.');
+        company.verification = b.decision;
+      } else {
+        company.plan_code = b.plan;
+        company.subscription_status = act[2] === 'subscription/trial' ? 'trial' : 'active';
+        company.current_period_end = '2027-01-08T10:00:00.000Z';
+      }
+      return res.end('{}');
+    }
     if (path === '/v1/admin/companies' && req.method === 'POST') {
       const b = await readBody(req);
       if (b.owner_email === 'taken@example.test') return problem(res, 409, 'email_taken', 'الإيميل ده مستخدم لحساب تاني.');

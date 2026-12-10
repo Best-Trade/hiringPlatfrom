@@ -311,3 +311,12 @@ test('C13 the company side of applications matches the spec: list, shortlist, de
   assert.equal(missing.status, 404);
   conforms(op('getApplicationForCompany'), missing);
 });
+
+test('C9 the admin company list matches the spec and is for admins only', async () => {
+  const ok = await call(op('listCompanies'), { headers: { authorization: `Bearer ${await token({ actor_kind: 'admin', sub: ADMIN })}` } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  conforms(op('listCompanies'), ok);
+  assert.ok((ok.body as { id: string; owner_email: string | null }[]).some((r) => r.id === A && r.owner_email));
+  const staff = await call(op('listCompanies'), { headers: { authorization: `Bearer ${await staffToken(OWNER_A, A)}` } });
+  assert.equal(staff.status, 403);
+});
