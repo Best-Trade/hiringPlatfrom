@@ -136,6 +136,21 @@ test.describe('apply', () => {
     await expect(page).toHaveURL(/\/apply$/);
   });
 
+  test('a refused application keeps everything that was answered', async ({ page }) => {
+    await signIn(page, phone(), '/jobs/synthetic-1/apply');
+    const requirement = page.getByRole('group', { name: 'خبرة سنتين في المبيعات' }).getByLabel('لأ');
+    const question = page.getByRole('group', { name: 'عندك رخصة قيادة؟' }).getByLabel('أيوه');
+    const text = page.getByLabel('ليه عايز الوظيفة دي؟');
+    await requirement.check();
+    await question.check();
+    await text.fill('عشان قريبة من البيت');
+    await page.getByRole('button', { name: 'ابعت الطلب' }).click(); // consent forgotten
+    await expect(page.locator('p.error')).toContainText('لازم توافق');
+    await expect(requirement).toBeChecked();
+    await expect(question).toBeChecked();
+    await expect(text).toHaveValue('عشان قريبة من البيت');
+  });
+
   test('missing answers are named and the questions are marked', async ({ page }) => {
     await signIn(page, phone(), '/jobs/synthetic-1/apply');
     await page.getByLabel('أنا موافق على معالجة بياناتي لتقديم الطلب ده').check();

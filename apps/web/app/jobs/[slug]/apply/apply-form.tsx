@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import type { ApplyForm } from '../../../../lib/candidate';
+import { keepFields } from '../../../../lib/keep-fields';
 import { numberLabel } from '../../../../lib/labels';
 import { submitApplication, type ApplyState } from './actions';
 
@@ -10,7 +11,7 @@ export function ApplyFormView({ slug, form, idempotencyKey }: { slug: string; fo
   const bad = new Set(state.fieldIds ?? []);
   const invalid = (id: string) => (bad.has(id) ? true : undefined);
   return (
-    <form action={action} className="form" noValidate>
+    <form action={action} onSubmit={keepFields(action)} className="form" noValidate>
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="job_id" value={form.job_id} />
       <input type="hidden" name="idempotency_key" value={idempotencyKey} />

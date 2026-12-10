@@ -1,7 +1,8 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useRef } from 'react';
 import { CATEGORY_LABELS, MUST_ROWS, NICE_ROWS, QUESTION_ROWS, type FormValues } from '../../../lib/job-form';
+import { keepFields } from '../../../lib/keep-fields';
 import { saveJob, type JobFormState } from './actions';
 
 const EMPLOYMENT = [
@@ -34,20 +35,31 @@ export function JobForm({ id, initial }: { id?: string; initial: FormValues }) {
   const err = (k: string) => state.errors[k];
   const Err = ({ k }: { k: string }) =>
     err(k) ? (
-      <p id={`${k}-error`} className="error" role="alert">
+      <p id={`${k}-error`} className="error" role="alert" tabIndex={-1}>
         {err(k)}
       </p>
     ) : null;
   const invalid = (k: string) => (err(k) ? { 'aria-invalid': true as const, 'aria-describedby': `${k}-error` } : {});
   const days = Array.isArray(v.work_days) ? v.work_days : [];
 
+  // After a refused save the person is still at the button, far below: take them to the first thing to fix.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || !state.formError) return;
+    const target =
+      form.querySelector<HTMLElement>('[aria-invalid="true"], p.error:not(#form-error)') ?? form.querySelector<HTMLElement>('#form-error');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center' });
+  }, [state]);
+
   return (
-    <form action={action} className="form" noValidate>
+    <form ref={formRef} action={action} onSubmit={keepFields(action)} className="form" noValidate>
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <input type="hidden" name="job_title_id" value={str('job_title_id')} />
       <input type="hidden" name="track" value={str('track') || 'standard'} />
       {state.formError ? (
-        <p className="error" role="alert" id="form-error">
+        <p className="error" role="alert" id="form-error" tabIndex={-1}>
           {state.formError}
         </p>
       ) : null}

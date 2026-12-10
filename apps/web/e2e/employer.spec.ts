@@ -215,6 +215,43 @@ test.describe('E11-E15 create and edit a job', () => {
     await expect(page.getByLabel('مسمى الوظيفة')).toHaveValue('وظيفة غلط');
     await expect(page.getByLabel('أقل مرتب (جنيه)')).toHaveValue('٨٠٠٠');
   });
+  test('E12 the drop-down choices survive a refused save', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/jobs/new');
+    await fillMinimalJob(page, 'قوايم محفوظة');
+    await page.getByLabel('الورديات').selectOption('rotating');
+    await page.getByLabel('صافي ولا إجمالي').selectOption('gross');
+    await page.getByLabel('شكل المرتب').selectOption('fixed_plus_commission');
+    await page.getByLabel('نوع السؤال 1').selectOption('choice');
+    await page.getByLabel('أعلى مرتب (جنيه)').fill('');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#salary_max-error')).toBeVisible();
+    for (const [label, value] of [
+      ['القطاع', 'sales'],
+      ['نوع التوظيف', 'full_time'],
+      ['مكان الشغل', 'onsite'],
+      ['الورديات', 'rotating'],
+      ['صافي ولا إجمالي', 'gross'],
+      ['شكل المرتب', 'fixed_plus_commission'],
+      ['نوع السؤال 1', 'choice'],
+    ] as const)
+      await expect(page.getByLabel(label), label).toHaveValue(value);
+  });
+  test('E12 after a refused save the first wrong field is brought into view', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/jobs/new');
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.getByLabel('القطاع')).toBeFocused();
+    await expect(page.locator('#category-error')).toBeInViewport();
+  });
+  test('E12 a wrong field with no box of its own (the days) is brought into view too', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/employer/jobs/new');
+    await fillMinimalJob(page, 'من غير أيام');
+    await page.getByLabel('الأحد').uncheck();
+    await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
+    await expect(page.locator('#work_days-error')).toBeInViewport();
+  });
   test('E12 six must-haves are not offered; a choice question needs two options', async ({ page }) => {
     await signIn(page);
     await page.goto('/employer/jobs/new');
@@ -233,6 +270,7 @@ test.describe('E11-E15 create and edit a job', () => {
     await fillMinimalJob(page, 'تجاوز الحد');
     await page.getByRole('button', { name: 'احفظ كمسودة' }).click();
     await expect(page.locator('#form-error')).toContainText('وصلت للحد الأقصى للوظايف المفتوحة');
+    await expect(page.locator('#form-error')).toBeInViewport();
   });
   test('E14 editing shows what was saved and saves the change', async ({ page }, info) => {
     await signIn(page);
@@ -455,6 +493,22 @@ test.describe('E26-E32 the rest of the company screens', () => {
     const nav = page.getByRole('navigation', { name: 'قايمة الشركة' });
     await nav.getByText('المزيد').click();
     await expect(nav.getByRole('link', { name: 'الاشتراك' })).toBeVisible();
+  });
+  test('E32 opening More leaves the main links in place, and picking a link closes it', async ({ page }) => {
+    await signIn(page);
+    const nav = page.getByRole('navigation', { name: 'قايمة الشركة' });
+    const main = nav.getByRole('link', { name: 'الوظايف', exact: true });
+    // The middle of the link, not its top: a stretched link keeps its top while its text slides down.
+    const middle = async () => {
+      const box = (await main.boundingBox())!;
+      return box.y + box.height / 2;
+    };
+    const before = await middle();
+    await nav.getByText('المزيد').click();
+    expect(Math.abs((await middle()) - before)).toBeLessThan(2);
+    await nav.getByRole('link', { name: 'الاشتراك' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('الاشتراك');
+    await expect(nav.getByRole('link', { name: 'الاشتراك' })).toBeHidden();
   });
   test('E32 the menu stays on one line and the links in it are full-size targets', async ({ page }) => {
     await signIn(page);
