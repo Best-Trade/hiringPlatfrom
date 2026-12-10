@@ -3,10 +3,16 @@ import { SignJWT } from 'jose';
 import { activeKey, audienceFor, type Claims, type JwtConfig } from './jwt.js';
 
 /** مزوّد الـ SMS لسه ما اتختارش (TEAM-SCHEDULE-COST.md). أي مزوّد بيتوصّل من هنا من غير ما نغيّر باقي الكود. */
+/** Which message sendText carries, for providers that only send pre-approved templates (WhatsApp). */
+export interface Notice {
+  kind: 'invitation' | 'absence' | 'cancelled';
+  url?: string;
+}
+
 export interface SmsSender {
   sendOtp(phone: string, code: string): Promise<void>;
   /** Any other message (interview links, absence replies). The body never goes to a log. */
-  sendText(phone: string, body: string): Promise<void>;
+  sendText(phone: string, body: string, notice?: Notice): Promise<void>;
 }
 
 /** للتطوير بس: بيطبع الكود في الـ console. main.ts بيرفض يشتغل بيه على الإنتاج. */

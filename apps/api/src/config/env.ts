@@ -23,7 +23,33 @@ const EnvSchema = z
     OTP_PEPPER: z.string().min(32, 'must be at least 32 characters'),
     // 'console' prints codes to the log (local only). 'disabled' sends nothing: used by Preview, which has no SMS contract.
     // More providers are added here when one is chosen.
-    SMS_PROVIDER: z.enum(['console', 'disabled', 'twilio']).default('console'),
+    SMS_PROVIDER: z.enum(['console', 'disabled', 'twilio', 'whatsapp']).default('console'),
+    // WhatsApp Business Platform (SMS_PROVIDER=whatsapp). The template names and language have defaults (auth/sms.ts).
+    WHATSAPP_TOKEN: z.string().min(16, 'must be at least 16 characters').optional(),
+    WHATSAPP_PHONE_NUMBER_ID: z
+      .string()
+      .regex(/^[0-9]{5,20}$/, 'must be the numeric phone number ID')
+      .optional(),
+    WHATSAPP_LANGUAGE: z
+      .string()
+      .regex(/^[a-z]{2}(_[A-Z]{2})?$/, 'must be a template language code such as ar or ar_EG')
+      .optional(),
+    WHATSAPP_OTP_TEMPLATE: z
+      .string()
+      .regex(/^[a-z0-9_]{1,512}$/, 'must be a template name')
+      .optional(),
+    WHATSAPP_INVITATION_TEMPLATE: z
+      .string()
+      .regex(/^[a-z0-9_]{1,512}$/, 'must be a template name')
+      .optional(),
+    WHATSAPP_ABSENCE_TEMPLATE: z
+      .string()
+      .regex(/^[a-z0-9_]{1,512}$/, 'must be a template name')
+      .optional(),
+    WHATSAPP_CANCELLED_TEMPLATE: z
+      .string()
+      .regex(/^[a-z0-9_]{1,512}$/, 'must be a template name')
+      .optional(),
     // Twilio (SMS_PROVIDER=twilio): account, token, and a sender number/id or a messaging service.
     TWILIO_ACCOUNT_SID: z
       .string()
@@ -59,6 +85,11 @@ const EnvSchema = z
     }
     if (env.SMS_PROVIDER === 'disabled' && env.APP_ENV === 'production') {
       ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'production needs a real SMS provider' });
+    }
+    if (env.SMS_PROVIDER === 'whatsapp') {
+      for (const name of ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'] as const) {
+        if (!env[name]) ctx.addIssue({ code: 'custom', path: [name], message: 'is required when SMS_PROVIDER=whatsapp' });
+      }
     }
     if (env.SMS_PROVIDER === 'twilio') {
       if (!env.TWILIO_ACCOUNT_SID)
