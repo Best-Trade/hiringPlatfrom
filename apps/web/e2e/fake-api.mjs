@@ -481,6 +481,15 @@ createServer(async (req, res) => {
     }
   }
   // ---- company side. Staff: owner@example.test / Passw0rd! (full rights), viewer@example.test (department manager: reads only).
+  if (path === '/v1/auth/staff/password-setup') {
+    const b = await readBody(req);
+    // One good link and any other one is used up, as the API answers it.
+    if (b.token !== 'a'.repeat(43))
+      return problem(res, 410, 'setup_link_invalid', 'اللينك ده مش شغال أو انتهى. اطلب لينك جديد من مسؤول المنصة.');
+    if (String(b.password ?? '').length < 10) return problem(res, 400, 'invalid_input', 'البيانات المبعوتة مش صح.');
+    res.statusCode = 204;
+    return res.end();
+  }
   if (path === '/v1/auth/staff/login') {
     const b = await readBody(req);
     const who = {
