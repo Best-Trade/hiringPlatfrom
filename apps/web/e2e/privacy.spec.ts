@@ -32,7 +32,7 @@ test('E53-E56 who saw my data, a copy of it, an appeal and a deletion request', 
 
   await page.getByRole('button', { name: 'اطلب مسح بياناتي' }).click();
   await expect(page.locator('p.error')).toContainText('التأكيد');
-  await page.getByRole('checkbox').check();
+  await page.getByLabel('فاهم إن بياناتي هتتمسح وطلباتي المفتوحة هتتسحب').check();
   await page.getByRole('button', { name: 'اطلب مسح بياناتي' }).click();
   await expect(page.getByText('طلب المسح اتسجّل')).toBeVisible();
 });
@@ -63,4 +63,21 @@ test('E58 a company with no account leaves its details', async ({ page }) => {
   await page.getByLabel('رقم الموبايل').fill('01012345678');
   await page.getByRole('button', { name: 'ابعت الطلب' }).click();
   await expect(page.getByRole('status')).toContainText('طلبكم وصل');
+});
+
+test('E62-E63 the profile is saved, a fact is confirmed, and a consent is withdrawn only when ticked', async ({ page }, info) => {
+  await page.goto('/login?next=%2Fme%2Fprofile');
+  await enterCode(page, phone(info.project.name, 3));
+  await page.getByLabel('المحافظة').fill('القاهرة');
+  await page.getByRole('button', { name: 'احفظ' }).click();
+  await expect(page.getByRole('status')).toContainText('اتحفظت');
+  await expect(page.getByLabel('المحافظة')).toHaveValue('القاهرة');
+  await page.getByRole('button', { name: 'صح' }).click();
+  await expect(page.getByText('أكدتها')).toBeVisible();
+
+  await page.goto('/me/privacy');
+  await page.getByLabel('فاهم إن سحب الموافقة نهائي').check();
+  await page.getByRole('button', { name: 'اسحب الموافقة' }).click();
+  await expect(page.getByText('سحبنا الموافقة.')).toBeVisible();
+  await expect(page.getByText('مفيش موافقات سارية')).toBeVisible();
 });

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { ApiError } from '../../../lib/api';
 import { CANDIDATE_APPEAL_KINDS, dateLabel } from '../../../lib/labels';
 import { createAppeal, requestDeletion } from '../../../lib/privacy';
+import { withdrawConsent } from '../../../lib/profile';
 import { requireAccessToken } from '../../../lib/session';
 
 export interface PrivacyState {
@@ -52,4 +53,22 @@ export async function deletionAction(_prev: PrivacyState, form: FormData): Promi
     if (e instanceof ApiError) return { error: NETWORK };
     throw e;
   }
+}
+
+/** Withdrawal is final, so it needs the tick. */
+export async function withdrawConsentAction(form: FormData): Promise<void> {
+  const token = await requireAccessToken(HERE);
+  if (form.get('confirm') !== 'on') redirect(`${HERE}?consent=confirm`);
+  let outcome = 'withdrawn';
+  try {
+    const r = await withdrawConsent(String(form.get('id') ?? ''), token);
+    if (!r.ok) {
+      if (r.problem.status === 401) redirect(RENEW);
+      outcome = 'failed';
+    }
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    outcome = 'failed';
+  }
+  redirect(`${HERE}?consent=${outcome}`);
 }

@@ -1,5 +1,8 @@
 const PROBLEMS: Record<string, string> = {
   note_required: 'اكتب 10 حروف على الأقل.',
+  number_required: 'اكتب رقم صحيح.',
+  setting_out_of_range: 'الرقم برة الحدود المسموحة.',
+  senior_admin_required: 'محتاجة مشرف أول.',
   confirm_required: 'علّم على التأكيد الأول.',
   forbidden: 'مالكش صلاحية للخطوة دي (محتاجة مشرف أول).',
   failed: 'حصل خطأ ومقدرناش نكمّل. جرّب تاني.',

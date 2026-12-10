@@ -12,6 +12,8 @@
     "JWT_ISSUER": "https://hiring-api-preview.invalid",
     "JWT_AUDIENCE": "hiring-api-preview",
     "SMS_PROVIDER": "disabled",
+    // The web app, for the links in SMS messages and staff setup links.
+    "WEB_BASE_URL": "https://hiring-web-preview.bstalent7.workers.dev",
   },
   // Secrets (JWT_SECRET, OTP_PEPPER) are never written here: `wrangler secret put` for Preview, `.dev.vars` for local runs.
   // Hyperdrive config hiring-preview-db: created with caching DISABLED (row-level security context must not be cached), origin = dev session pooler as app_api.
