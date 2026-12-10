@@ -22,6 +22,8 @@ const TIMEOUT_MS = 8000;
 export interface ApiRequest {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
+  /** A file upload; sent as multipart instead of `body`. */
+  form?: FormData;
   /** The candidate's access token. It is read from an httpOnly cookie on the web server and never reaches the page. */
   token?: string;
 }
@@ -33,8 +35,9 @@ export async function apiFetch(path: string, req: ApiRequest = {}): Promise<Resp
   const init = {
     method: req.method ?? 'GET',
     headers,
-    body: req.body === undefined ? undefined : JSON.stringify(req.body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    body: req.form ?? (req.body === undefined ? undefined : JSON.stringify(req.body)),
+    // A file takes longer than a JSON call.
+    signal: AbortSignal.timeout(req.form ? TIMEOUT_MS * 4 : TIMEOUT_MS),
   };
   let binding: Fetcher | undefined;
   try {

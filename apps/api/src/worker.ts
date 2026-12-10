@@ -6,6 +6,7 @@ import { runTasks, SCHEDULES } from './jobs/schedule.js';
 import { createLogger } from './logging.js';
 import { workersClientIp } from './runtime/workers.js';
 import type { Hono } from 'hono';
+import { r2FileStore, type R2Like } from './shared/file-store.js';
 import type { AppEnv } from './types.js';
 
 /** What Cloudflare passes in: plain variables, secrets, and the Hyperdrive binding that carries the database address. */
@@ -13,6 +14,8 @@ export interface WorkerBindings {
   HYPERDRIVE?: { connectionString: string };
   /** A second Hyperdrive config whose origin is the cron login (app_cron, member of app_jobs only). Without it, cron does nothing. */
   HYPERDRIVE_CRON?: { connectionString: string };
+  /** The private R2 bucket of uploaded documents. Without it uploads answer files_unavailable. */
+  DOCUMENTS?: R2Like;
   [name: string]: unknown;
 }
 
@@ -23,7 +26,8 @@ export function buildWorkerApp(bindings: WorkerBindings): Hono<AppEnv> {
   for (const [k, v] of Object.entries(bindings)) if (typeof v === 'string') source[k] = v;
   if (bindings.HYPERDRIVE) source.DATABASE_URL = bindings.HYPERDRIVE.connectionString;
   const env: Env = loadEnv(source);
-  return buildApp(appOptionsFromEnv(env, { db: createClientDb(env.DATABASE_URL), clientIp: workersClientIp, log: logger }));
+  const files = bindings.DOCUMENTS ? r2FileStore(bindings.DOCUMENTS) : undefined;
+  return buildApp(appOptionsFromEnv(env, { db: createClientDb(env.DATABASE_URL), clientIp: workersClientIp, log: logger, files }));
 }
 
 let cached: Hono<AppEnv> | undefined;

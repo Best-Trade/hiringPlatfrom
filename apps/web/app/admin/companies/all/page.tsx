@@ -1,7 +1,15 @@
 import Link from 'next/link';
-import { getAdminCompanies, getPlans, type AdminCompany, type Plan } from '../../../../lib/admin';
+import {
+  getAdminCompanies,
+  getPlans,
+  listCompanyDocuments,
+  type AdminCompany,
+  type CompanyDocument,
+  type Plan,
+} from '../../../../lib/admin';
 import { loadForAdmin } from '../../../../lib/admin-page';
 import { ApiError } from '../../../../lib/api';
+import { DOCUMENT_STATUS, DOCUMENT_TYPES } from '../../../../lib/documents';
 import { dateLabel, SUBSCRIPTION_LABELS, VERIFICATION_LABELS, VERIFICATION_REASONS } from '../../../../lib/labels';
 import { Outcome } from '../../outcome';
 import { callAction, paymentAction, trialAction, verificationAction } from './actions';
@@ -20,6 +28,13 @@ async function plansOrNone(): Promise<Plan[]> {
   }
 }
 
+/** The documents of each company waiting for a decision. */
+async function documentsOf(companies: AdminCompany[]): Promise<Map<string, CompanyDocument[]>> {
+  const waiting = companies.filter((c) => c.verification === 'pending');
+  const lists = await Promise.all(waiting.map((c) => loadForAdmin('/admin/companies/all', (t) => listCompanyDocuments(c.id, t))));
+  return new Map(waiting.map((c, i) => [c.id, lists[i] ?? []]));
+}
+
 function PlanSelect({ id, plans }: { id: string; plans: Plan[] }) {
   return (
     <>
@@ -35,10 +50,18 @@ function PlanSelect({ id, plans }: { id: string; plans: Plan[] }) {
   );
 }
 
-function Verification({ c }: { c: AdminCompany }) {
+function Verification({ c, documents }: { c: AdminCompany; documents: CompanyDocument[] }) {
   return (
     <details className="withdraw">
       <summary>مراجعة التوثيق</summary>
+      {documents.length === 0 ? <p className="hint">مفيش مستندات.</p> : null}
+      {documents.map((d) => (
+        <form key={d.id} action={`/admin/companies/documents/${d.id}`} method="post" className="form">
+          <button className="button secondary" type="submit">
+            نزّل {DOCUMENT_TYPES[d.doc_type] ?? d.doc_type} — {DOCUMENT_STATUS[d.status] ?? d.status} — {dateLabel(d.created_at)}
+          </button>
+        </form>
+      ))}
       <form action={callAction} className="form">
         <input type="hidden" name="id" value={c.id} />
         <label htmlFor={`ph-${c.id}`}>الرقم اللي اتصلت بيه</label>
@@ -115,6 +138,7 @@ export default async function AllCompanies({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const companies = await loadForAdmin('/admin/companies/all', getAdminCompanies);
   const plans = companies ? await plansOrNone() : [];
+  const documents = companies ? await documentsOf(companies) : new Map<string, CompanyDocument[]>();
   return (
     <main>
       <h1>كل الشركات</h1>
@@ -144,7 +168,7 @@ export default async function AllCompanies({ searchParams }: { searchParams: Pro
                   ? `الاشتراك: ${SUBSCRIPTION_LABELS[c.subscription_status] ?? c.subscription_status}${c.current_period_end ? ` لحد ${dateLabel(c.current_period_end)}` : ''}`
                   : 'مفيش اشتراك'}
               </p>
-              {c.verification === 'pending' ? <Verification c={c} /> : null}
+              {c.verification === 'pending' ? <Verification c={c} documents={documents.get(c.id) ?? []} /> : null}
               <Subscription c={c} plans={plans} />
               {c.owner_staff_id && c.owner_email ? <SetupLinkForm staffId={c.owner_staff_id} email={c.owner_email} /> : null}
             </li>

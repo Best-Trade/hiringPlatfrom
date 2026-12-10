@@ -117,6 +117,10 @@ test.describe('E44-E52 admin screens', () => {
     await page.goto('/admin/companies/all');
     const company = page.getByRole('listitem', { name: 'شركة مستنية توثيق' });
     await company.getByText('مراجعة التوثيق', { exact: true }).click();
+    const download = page.waitForEvent('download');
+    await company.getByRole('button', { name: /^نزّل البطاقة الضريبية/ }).click();
+    expect((await download).suggestedFilename()).toBe('tax_card.pdf');
+
     await company.getByRole('button', { name: 'وثّق الشركة' }).click();
     await expect(page.locator('p.error')).toContainText('مكالمة ناجحة');
 

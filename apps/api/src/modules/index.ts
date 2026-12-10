@@ -5,11 +5,12 @@ import { registerConsentRoutes, registerPrivacyRoutes, registerProfileRoutes } f
 import { registerCompanyInterviewRoutes, registerInterviewLinkRoutes } from './interviews/index.js';
 import { registerJobRoutes } from './jobs/index.js';
 import { registerSubscriptionRoutes } from './subscriptions/index.js';
-import { registerTrustRoutes } from './trust-safety/index.js';
+import { registerDocumentRoutes, registerTrustRoutes } from './trust-safety/index.js';
 import { registerAdminRoutes, registerJobRunRoutes } from './platform/index.js';
 import { registerOrganizationRoutes } from './organizations/index.js';
 
 export { registerAuthRoutes, type AuthDeps } from './identity/index.js';
+export { MAX_DOCUMENT_BYTES } from './trust-safety/index.js';
 export { registerHealthRoutes } from './platform/index.js';
 
 /** Every /v1 business route. Each module mounts its own; nothing is defined here. */
@@ -24,6 +25,7 @@ export function registerModuleRoutes(app: Router, deps: ModuleDeps): void {
   registerCompanyInterviewRoutes(app, deps);
   registerInterviewLinkRoutes(app, deps);
   registerTrustRoutes(app, deps);
+  registerDocumentRoutes(app, deps);
   registerJobRunRoutes(app, deps);
   registerOrganizationRoutes(app, deps);
   registerAdminRoutes(app, deps);

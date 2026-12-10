@@ -572,6 +572,17 @@ createServer(async (req, res) => {
         }),
       );
     }
+    if (/^\/v1\/admin\/companies\/[^/]+\/documents$/.test(path))
+      return res.end(
+        JSON.stringify([
+          { id: '72000000-0000-4000-8000-000000000001', doc_type: 'tax_card', status: 'pending', created_at: '2026-12-08T10:00:00.000Z' },
+        ]),
+      );
+    if (/^\/v1\/admin\/company-documents\/[^/]+\/open$/.test(path)) {
+      res.setHeader('content-type', 'application/pdf');
+      res.setHeader('content-disposition', 'attachment; filename="tax_card.pdf"');
+      return res.end('%PDF-1.4 synthetic');
+    }
     const act =
       /^\/v1\/admin\/companies\/([^/]+)\/(subscription\/trial|subscription\/payments|verification-calls|verification-decision)$/.exec(path);
     if (act) {
@@ -780,6 +791,15 @@ createServer(async (req, res) => {
       return res.end();
     }
     if (path === '/v1/employer/verification' && req.method === 'GET') return res.end(JSON.stringify(st.ver));
+    if (path === '/v1/employer/verification/documents') {
+      let raw = '';
+      for await (const chunk of req) raw += chunk.toString('latin1');
+      if (!raw.includes('%PDF-')) return problem(res, 422, 'file_type_not_allowed', 'الملف لازم يكون PDF أو صورة JPG أو PNG.');
+      const doc_type = /name="doc_type"\r\n\r\n([a-z_]+)/.exec(raw)?.[1];
+      st.ver.documents.push({ doc_type, status: 'pending', reason_code: null, note: null, uploaded_at: '2026-12-09T10:00:00.000Z' });
+      res.statusCode = 201;
+      return res.end('{"id":"f2"}');
+    }
     if (path === '/v1/employer/verification') {
       if (st.ver.documents.length === 0) return problem(res, 409, 'documents_incomplete', 'ارفع المستندات.');
       st.ver.verification = 'pending';

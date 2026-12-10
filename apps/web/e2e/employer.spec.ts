@@ -461,6 +461,21 @@ test.describe('E26-E32 the rest of the company screens', () => {
       await expect(page.getByText('في انتظار المراجعة').first()).toBeVisible();
     }
   });
+  test('E70 a verification document is uploaded; anything but a PDF or a picture is refused', async ({ page }, info) => {
+    // The other accounts' verification state is changed by E28, so this runs once, on an account of its own.
+    test.skip(info.project.name !== 'desktop', 'one account, one project');
+    await signIn(page, 'owner3@example.test');
+    await page.goto('/employer/verification');
+    const form = page.getByRole('form', { name: 'رفع السجل التجاري' });
+    const input = form.getByLabel(/السجل التجاري/);
+    await input.setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') });
+    await form.getByRole('button', { name: 'ارفع السجل التجاري' }).click();
+    await expect(form.locator('p.error')).toContainText('PDF');
+    await input.setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 synthetic') });
+    await form.getByRole('button', { name: 'ارفع السجل التجاري' }).click();
+    await expect(form.getByRole('status')).toContainText('اترفع');
+    await expect(page.getByText(/السجل التجاري: مستني المراجعة/).first()).toBeVisible();
+  });
   test('E29 a hidden job: the count of reports is shown, a short reply is refused, a reply is sent', async ({ page }, info) => {
     await signIn(page, ownerOf(info.project.name));
     await page.goto('/employer/hidden-jobs');

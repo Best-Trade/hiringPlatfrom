@@ -36,6 +36,7 @@ const ACTIONS: Record<string, string> = {
   'candidate.view': 'فتح ملف مرشح',
   'catalog.approval': 'مراجعة إضافة في القوايم',
   'company.create': 'تسجيل الشركة',
+  'company_document.upload': 'رفع مستند توثيق',
   'company_document.open': 'فتح مستند من مستندات الشركة',
   'contact.unlock': 'فتح بيانات التواصل مع مرشح',
   'deletion.request': 'طلب حذف بيانات',
