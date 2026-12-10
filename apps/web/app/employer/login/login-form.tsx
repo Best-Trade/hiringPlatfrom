@@ -13,6 +13,7 @@ export function StaffLoginForm({ next }: { next: string }) {
         id="email"
         name="email"
         type="email"
+        defaultValue={state.email}
         autoComplete="username"
         dir="ltr"
         required

@@ -95,6 +95,9 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
           <p className="prose">{job.description}</p>
         </section>
       ) : null}
+      <p className="crumb">
+        <Link href={`/jobs/${encodeURIComponent(job.slug)}/report`}>بلّغ عن الوظيفة</Link>
+      </p>
       <Link className="button sticky" href={`/jobs/${encodeURIComponent(job.slug)}/apply`}>
         قدّم على الوظيفة
       </Link>

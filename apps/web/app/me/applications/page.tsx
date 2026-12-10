@@ -35,6 +35,9 @@ export default async function MyApplications({ searchParams }: { searchParams: P
   return (
     <main>
       <h1>طلباتي</h1>
+      <p className="crumb">
+        <Link href="/me/privacy">بياناتي وخصوصيتي</Link>
+      </p>
       {sp.applied ? (
         <p className="notice" role="status">
           الطلب اتبعت. هتلاقيه هنا وتتابع حالته.
