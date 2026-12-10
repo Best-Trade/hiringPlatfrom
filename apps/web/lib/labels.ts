@@ -200,3 +200,44 @@ export const CANDIDATE_APPEAL_KINDS: Record<string, string> = {
 };
 const OTHER_APPEAL_KINDS: Record<string, string> = { data_correction: 'تصحيح بيانات', transcription_error: 'خطأ في التفريغ' };
 export const appealKindLabel = (c: string): string => CANDIDATE_APPEAL_KINDS[c] ?? OTHER_APPEAL_KINDS[c] ?? c;
+
+export const JOB_SEARCH: Record<string, string> = {
+  immediate: 'متاح فورًا',
+  open_to_offers: 'مفتوح للعروض',
+  not_looking: 'مش بدوّر دلوقتي',
+};
+export const FACT_TYPES: Record<string, string> = {
+  experience: 'خبرة',
+  education: 'تعليم',
+  skill: 'مهارة',
+  language: 'لغة',
+  certificate: 'شهادة',
+  location: 'مكان',
+  expected_salary: 'المرتب المتوقع',
+  availability: 'متاح من',
+  other: 'معلومة تانية',
+};
+export const FACT_STATUS: Record<string, string> = {
+  extracted: 'مستنية تأكيدك',
+  candidate_confirmed: 'أكدتها',
+  candidate_corrected: 'صححتها',
+  verified: 'متحقق منها',
+  disputed: 'عليها اعتراض',
+};
+export const SETTING_LABELS: Record<string, string> = {
+  weekly_application_limit: 'أقصى تقديمات للمرشح في الأسبوع',
+  default_shortlist_size: 'عدد القايمة المختصرة',
+  coverage_threshold_pct: 'أقل نسبة تغطية (%)',
+  data_refresh_months: 'تحديث بيانات المرشح كل (شهور)',
+  inactive_delete_months: 'مسح الحساب الخامل بعد (شهور)',
+  recording_retention_days: 'حفظ التسجيلات (أيام)',
+  appeal_sla_working_days: 'مهلة الرد على الاعتراض (أيام عمل)',
+  deletion_sla_days: 'مهلة مسح البيانات (أيام)',
+  default_trial_days: 'الفترة التجريبية (أيام)',
+  founding_trial_days: 'الفترة التجريبية للمؤسسين (أيام)',
+  otp_ttl_seconds: 'صلاحية كود الدخول (ثواني)',
+  otp_max_attempts: 'محاولات كود الدخول',
+  otp_lock_minutes: 'قفل الكود (دقايق)',
+  login_max_failures: 'محاولات دخول الموظف',
+  login_lock_minutes: 'قفل الدخول (دقايق)',
+};

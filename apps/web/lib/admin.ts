@@ -1,3 +1,4 @@
+import type { AuditEntry } from './company';
 import { call } from './candidate';
 import type { Tokens } from './session';
 
@@ -93,3 +94,17 @@ export const resolveAppeal = (id: string, body: { decision: 'accepted' | 'reject
 export const getDeletions = (token: string) => call<DeletionRequest[]>('/v1/admin/deletion-requests', { token });
 export const executeDeletion = (id: string, token: string) =>
   call<unknown>(`/v1/admin/deletion-requests/${encodeURIComponent(id)}/execute`, { method: 'POST', token });
+
+export interface JobRun {
+  id: string;
+  task: string;
+  started_at: string;
+  ok: boolean | null;
+  error: string | null;
+}
+export const getSettings = (token: string) => call<Record<string, unknown>>('/v1/admin/settings', { token });
+export const saveSetting = (key: string, value: unknown, token: string) =>
+  call<unknown>('/v1/admin/settings', { method: 'PATCH', token, body: { [key]: value } });
+export const getAdminAudit = (token: string, cursor?: string) =>
+  call<AuditEntry[]>(`/v1/admin/audit-log${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { token });
+export const getJobRuns = (token: string) => call<JobRun[]>('/v1/admin/job-runs?limit=50', { token });

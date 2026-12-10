@@ -4,8 +4,16 @@ import { auditActionLabel } from '../../../lib/audit-labels';
 import { listMyApplications, unwrapForPage } from '../../../lib/candidate';
 import { appealKindLabel, appealStatusLabel, dateLabel, dateTimeLabel } from '../../../lib/labels';
 import { getDataAccess, getMyAppeals } from '../../../lib/privacy';
+import { getConsents } from '../../../lib/profile';
 import { requireAccessToken } from '../../../lib/session';
+import { withdrawConsentAction } from './actions';
 import { AppealForm, DeletionForm } from './forms';
+
+const CONSENT_OUTCOME: Record<string, string> = {
+  withdrawn: 'سحبنا الموافقة.',
+  confirm: 'علّم على التأكيد الأول.',
+  failed: 'مقدرناش نسحب الموافقة. جرّب تاني.',
+};
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'بياناتي وخصوصيتي — منصة التوظيف بالدليل' };
@@ -14,11 +22,17 @@ const HERE = '/me/privacy';
 
 async function load(token: string) {
   try {
-    const [access, appeals, applications] = await Promise.all([getDataAccess(token), getMyAppeals(token), listMyApplications(token)]);
+    const [access, appeals, applications, consents] = await Promise.all([
+      getDataAccess(token),
+      getMyAppeals(token),
+      listMyApplications(token),
+      getConsents(token),
+    ]);
     return {
       access: unwrapForPage(access, HERE),
       appeals: unwrapForPage(appeals, HERE),
       applications: unwrapForPage(applications, HERE),
+      consents: unwrapForPage(consents, HERE),
     };
   } catch (e) {
     if (!(e instanceof ApiError)) throw e;
@@ -26,7 +40,8 @@ async function load(token: string) {
   }
 }
 
-export default async function Privacy() {
+export default async function Privacy({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const outcome = CONSENT_OUTCOME[String((await searchParams).consent ?? '')];
   const data = await load(await requireAccessToken(HERE));
   return (
     <main>
@@ -76,6 +91,30 @@ export default async function Privacy() {
           ) : (
             <p className="hint">الاعتراض بيكون على طلب قدّمته.</p>
           )}
+
+          <h2>موافقاتي</h2>
+          {outcome ? (
+            <p className="notice" role="status">
+              {outcome}
+            </p>
+          ) : null}
+          {data.consents.every((c) => c.withdrawn_at) ? <p className="hint">مفيش موافقات سارية.</p> : null}
+          {data.consents
+            .filter((c) => !c.withdrawn_at)
+            .map((c) => (
+              <form key={c.id} action={withdrawConsentAction} className="form job">
+                <input type="hidden" name="id" value={c.id} />
+                <p>
+                  {c.purpose_label_ar} — من {dateLabel(c.granted_at)}
+                </p>
+                <label className="choice">
+                  <input type="checkbox" name="confirm" required /> فاهم إن سحب الموافقة نهائي
+                </label>
+                <button className="button secondary" type="submit">
+                  اسحب الموافقة
+                </button>
+              </form>
+            ))}
 
           <h2>مسح بياناتي</h2>
           <DeletionForm />

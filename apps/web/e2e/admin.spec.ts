@@ -87,15 +87,29 @@ test.describe('E44-E52 admin screens', () => {
     await expect(page.getByRole('status')).toContainText('القرار اتسجّل');
     await expect(page.getByText('مفيش بلاغات مفتوحة')).toBeVisible();
 
+    await menu.getByText('المزيد').click();
     await menu.getByRole('link', { name: 'الاعتراضات' }).click();
     await page.getByLabel('الرد اللي هيتسجل').fill('راجعنا الطلب والنتيجة زي ما هي');
     await page.getByRole('button', { name: 'ارفضه' }).click();
     await expect(page.getByText('مفيش اعتراضات مفتوحة')).toBeVisible();
 
+    await menu.getByText('المزيد').click();
     await menu.getByRole('link', { name: 'مسح البيانات' }).click();
     await page.getByLabel('متأكد إني عايز أمسح البيانات نهائيًا').check();
     await page.getByRole('button', { name: 'امسح البيانات' }).click();
     await expect(page.getByRole('status')).toContainText('البيانات اتمسحت');
     await expect(page.getByText('مفيش طلبات مستنية')).toBeVisible();
+  });
+  test('E64-E66 settings are changed; the log and the scheduled jobs are read', async ({ page }, info) => {
+    await signIn(page, adminOf(info.project.name));
+    await page.goto('/admin/settings');
+    await page.getByLabel('أقصى تقديمات للمرشح في الأسبوع').fill('7');
+    await page.getByRole('button', { name: 'احفظ' }).click();
+    await expect(page.getByRole('status')).toContainText('اتحفظ');
+    await expect(page.getByLabel('أقصى تقديمات للمرشح في الأسبوع')).toHaveValue('7');
+    await page.goto('/admin/audit');
+    await expect(page.getByText('تعديل إعدادات المنصة')).toBeVisible();
+    await page.goto('/admin/runs');
+    await expect(page.getByText('expire_jobs')).toBeVisible();
   });
 });
