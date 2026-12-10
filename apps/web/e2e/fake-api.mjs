@@ -289,6 +289,25 @@ const alink = (token, scn) => {
   }
   return alinks.get(token);
 };
+// The admin review queue, one copy per admin so the two browser projects never share it.
+const reviewQueues = {};
+const reviewItem = (id, title, company_verification, flags) => ({
+  id,
+  title,
+  description: 'وصف تجريبي للوظيفة.',
+  city: 'القاهرة',
+  employment_type: 'full_time',
+  workplace: 'onsite',
+  company_name: 'شركة تجريبية',
+  company_verification,
+  submitted_at: '2026-12-08T10:00:00.000Z',
+  times_returned: 0,
+  schedule: { work_days: [0, 1], start_time: '09:00', end_time: '17:00', weekly_hours: 40 },
+  salary: { min: 8000, max: 10000, basis: 'net', show_in_ad: true },
+  requirements: [{ kind: 'must', text: 'خبرة سنة' }],
+  flags,
+});
+
 const problem = (res, status, code, message_ar, extra = {}) => {
   res.statusCode = status;
   res.setHeader('content-type', 'application/problem+json');
@@ -350,6 +369,30 @@ createServer(async (req, res) => {
     const phone = /^rt-(\+\d+)-/.exec(b.refresh_token ?? '')?.[1];
     if (!phone) return problem(res, 401, 'invalid_refresh_token', 'سجّل دخول تاني.');
     return res.end(JSON.stringify({ access_token: `at-${phone}`, refresh_token: `rt-${phone}-${Date.now()}000`, expires_in: 900 }));
+  }
+  if (path.startsWith('/v1/admin/')) {
+    const who = /^Bearer aat-(admin2?)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!who) return problem(res, 403, 'forbidden', 'مالكش صلاحية.');
+    const queue = (reviewQueues[who] ??= [
+      reviewItem('50000000-0000-4000-8000-000000000001', 'محاسب تجريبي', 'verified', []),
+      reviewItem('50000000-0000-4000-8000-000000000002', 'سواق تجريبي', 'not_submitted', [
+        'company_not_verified',
+        'no_working_hours_times',
+      ]),
+    ]);
+    if (path === '/v1/admin/jobs/review-queue') return res.end(JSON.stringify(queue));
+    const m = /^\/v1\/admin\/jobs\/([^/]+)\/review$/.exec(path);
+    if (m) {
+      const b = await readBody(req);
+      const j = queue.find((x) => x.id === m[1]);
+      if (!j) return problem(res, 409, 'job_not_pending_review', 'مش في المراجعة.');
+      if (b.decision === 'return_to_company' && !b.reason_code) return problem(res, 400, 'reason_required', 'السبب مطلوب.');
+      if (b.decision === 'publish' && j.company_verification !== 'verified')
+        return problem(res, 403, 'company_not_verified', 'الشركة لسه مش موثّقة.');
+      queue.splice(queue.indexOf(j), 1);
+      return res.end(JSON.stringify({ id: j.id, status: b.decision === 'publish' ? 'published' : 'draft' }));
+    }
+    return problem(res, 404, 'not_found', 'مش موجود.');
   }
   if (path === '/v1/auth/logout') {
     res.statusCode = 204;
@@ -492,6 +535,11 @@ createServer(async (req, res) => {
   }
   if (path === '/v1/auth/staff/login') {
     const b = await readBody(req);
+    const admin = { 'admin@example.test': 'admin', 'admin2@example.test': 'admin2' }[b.email];
+    if (admin) {
+      if (b.password !== 'Passw0rd!' || b.totp !== '123456') return problem(res, 401, 'invalid_credentials', 'غلط.');
+      return res.end(JSON.stringify({ access_token: `aat-${admin}`, refresh_token: `art-${admin}-0000000000000000`, expires_in: 900 }));
+    }
     const who = {
       'owner@example.test': 'owner',
       'owner2@example.test': 'owner2',

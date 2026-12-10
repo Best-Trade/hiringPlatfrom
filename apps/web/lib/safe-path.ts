@@ -15,3 +15,9 @@ export function safeEmployerNext(value: string | string[] | null | undefined): s
   const v = safeNext(value, '/employer');
   return v === '/employer' || v.startsWith('/employer/') || v.startsWith('/employer?') ? v : '/employer';
 }
+
+/** The same, for the admin screens: only a path under /admin. */
+export function safeAdminNext(value: string | string[] | null | undefined): string {
+  const v = safeNext(value, '/admin/jobs');
+  return v.startsWith('/admin/') ? v : '/admin/jobs';
+}
