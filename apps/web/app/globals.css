@@ -411,6 +411,8 @@ main dd {
 .subnav {
   display: flex;
   flex-wrap: wrap;
+  /* Without this the links stretch to the height of the opened "More" list and slide down to its middle. */
+  align-items: flex-start;
   gap: 0.25rem 1rem;
   padding: 0 1rem;
   border-block-end: 1px solid var(--line);
@@ -424,6 +426,17 @@ main dd {
 /* The less-used links sit behind "المزيد" so the menu stays on one line at 360 px. */
 .subnav .more summary {
   cursor: pointer;
+  color: var(--brand);
+}
+/* The arrow that says it opens (the browser's own is lost with inline-flex). Drawn, so it is not read out as text. */
+.subnav .more summary::after {
+  content: '';
+  margin-inline-start: 0.4rem;
+  border-inline: 0.3rem solid transparent;
+  border-block-start: 0.35rem solid currentColor;
+}
+.subnav .more[open] summary::after {
+  transform: rotate(180deg);
 }
 .subnav .more div {
   display: flex;

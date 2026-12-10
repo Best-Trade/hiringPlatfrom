@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { STAFF_ACCESS_COOKIE, STAFF_REFRESH_COOKIE } from '../../lib/staff-session';
+import { MoreMenu } from './more-menu';
 
 // The company menu, shown only to a signed-in staff member (the sign-in page has none).
 export default async function EmployerLayout({ children }: { children: ReactNode }) {
@@ -14,17 +15,14 @@ export default async function EmployerLayout({ children }: { children: ReactNode
           <Link href="/employer">الوظايف</Link>
           <Link href="/employer/dashboard">المؤشرات</Link>
           <Link href="/employer/hire-results">نتايج التعيين</Link>
-          <details className="more">
-            <summary>المزيد</summary>
-            <div>
-              <Link href="/employer/team">الفريق</Link>
-              <Link href="/employer/hidden-jobs">وظايف مخفية</Link>
-              <Link href="/employer/appeals">الاعتراضات</Link>
-              <Link href="/employer/subscription">الاشتراك</Link>
-              <Link href="/employer/verification">التوثيق</Link>
-              <Link href="/employer/audit-log">سجل المراجعة</Link>
-            </div>
-          </details>
+          <MoreMenu>
+            <Link href="/employer/team">الفريق</Link>
+            <Link href="/employer/hidden-jobs">وظايف مخفية</Link>
+            <Link href="/employer/appeals">الاعتراضات</Link>
+            <Link href="/employer/subscription">الاشتراك</Link>
+            <Link href="/employer/verification">التوثيق</Link>
+            <Link href="/employer/audit-log">سجل المراجعة</Link>
+          </MoreMenu>
         </nav>
       ) : null}
       {children}
