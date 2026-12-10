@@ -392,6 +392,35 @@ createServer(async (req, res) => {
       queue.splice(queue.indexOf(j), 1);
       return res.end(JSON.stringify({ id: j.id, status: b.decision === 'publish' ? 'published' : 'draft' }));
     }
+    if (path === '/v1/admin/company-leads')
+      return res.end(
+        JSON.stringify([
+          {
+            id: '60000000-0000-4000-8000-000000000001',
+            company_name: 'مصنع تجريبي',
+            contact_name: 'هالة التجريبية',
+            phone: '+201000000001',
+            email: 'lead@example.test',
+            need: 'محتاجين مندوبين',
+            status: 'new',
+            created_at: '2026-12-08T10:00:00.000Z',
+          },
+        ]),
+      );
+    if (path === '/v1/admin/companies' && req.method === 'POST') {
+      const b = await readBody(req);
+      if (b.owner_email === 'taken@example.test') return problem(res, 409, 'email_taken', 'الإيميل ده مستخدم لحساب تاني.');
+      res.statusCode = 201;
+      return res.end(
+        JSON.stringify({
+          company_id: '70000000-0000-4000-8000-000000000001',
+          owner_staff_id: '70000000-0000-4000-8000-000000000002',
+          // The lead id comes back in the link only so a test can see it was sent.
+          setup_link: `https://web.example.test/staff/setup/${'a'.repeat(43)}${b.lead_id ? `#lead=${b.lead_id}` : ''}`,
+          setup_link_expires_at: '2026-12-13T10:00:00.000Z',
+        }),
+      );
+    }
     return problem(res, 404, 'not_found', 'مش موجود.');
   }
   if (path === '/v1/auth/logout') {

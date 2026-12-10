@@ -2,9 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { reviewJob } from '../../../lib/admin';
-import { clearAdminSession, readAdminRefreshToken, requireAdminToken } from '../../../lib/admin-session';
+import { requireAdminToken } from '../../../lib/admin-session';
 import { ApiError } from '../../../lib/api';
-import { staffLogout } from '../../../lib/company';
 import { JOB_RETURN_REASONS } from '../../../lib/labels';
 
 const HERE = '/admin/jobs';
@@ -31,11 +30,4 @@ export async function reviewAction(form: FormData): Promise<void> {
     outcome = 'problem=failed';
   }
   redirect(`${HERE}?${outcome}`);
-}
-
-export async function adminLogout(): Promise<void> {
-  const rt = await readAdminRefreshToken();
-  if (rt) await staffLogout(rt).catch(() => undefined);
-  await clearAdminSession();
-  redirect('/admin/login');
 }

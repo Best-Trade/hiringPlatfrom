@@ -13,7 +13,7 @@ import {
   workplaceLabel,
 } from '../../../lib/labels';
 import { redirect } from 'next/navigation';
-import { adminLogout, reviewAction } from './actions';
+import { reviewAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'مراجعة الوظايف — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
@@ -46,11 +46,6 @@ export default async function ReviewQueue({ searchParams }: { searchParams: Prom
   return (
     <main>
       <h1>مراجعة الوظايف</h1>
-      <form action={adminLogout}>
-        <button className="button secondary" type="submit">
-          خروج
-        </button>
-      </form>
       {done ? (
         <p className="notice" role="status">
           {done}

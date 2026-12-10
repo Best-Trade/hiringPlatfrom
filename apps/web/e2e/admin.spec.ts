@@ -9,9 +9,10 @@ async function signIn(page: Page, email: string, totp = '123456') {
   await page.getByLabel('الباسورد').fill('Passw0rd!');
   await page.getByLabel('كود تطبيق التحقق').fill(totp);
   await page.getByRole('button', { name: 'دخول' }).click();
+  if (totp === '123456' && email.startsWith('admin')) await page.waitForURL(/\/admin\/jobs/);
 }
 
-test.describe('E44-E49 admin job review', () => {
+test.describe('E44-E52 admin screens', () => {
   test('E44 sign-in needs the app code; a company account is not let in', async ({ page, context }) => {
     await signIn(page, 'admin@example.test', '000000');
     await expect(page.locator('#admin-error')).toContainText('غلط');
@@ -47,5 +48,32 @@ test.describe('E44-E49 admin job review', () => {
 
     await page.getByRole('button', { name: 'خروج' }).click();
     await expect(page).toHaveURL(/\/admin\/login$/);
+  });
+  test('E50-E51 a company is made from a lead and the owner link is shown once', async ({ page }) => {
+    await signIn(page, 'admin@example.test');
+    await page.getByRole('link', { name: 'الشركات' }).click();
+    await page.getByRole('link', { name: 'املا النموذج من الطلب ده' }).click();
+    await expect(page.getByLabel('اسم الشركة')).toHaveValue('مصنع تجريبي');
+    await expect(page.getByLabel('إيميله')).toHaveValue('lead@example.test');
+    await page.getByRole('button', { name: 'اعمل الشركة' }).click();
+    await expect(page.getByRole('status')).toContainText('اتعملت «مصنع تجريبي»');
+    await expect(page.getByLabel(/لينك عمل الباسورد/)).toHaveValue(/\/staff\/setup\/a{43}#lead=60000000-/);
+    expect(page.url()).not.toContain('a'.repeat(43)); // the link is never put in an address
+    await page.getByRole('link', { name: 'شركة تانية' }).click();
+    await expect(page.getByLabel('اسم الشركة')).toHaveValue('');
+    await expect(page.getByLabel(/لينك عمل الباسورد/)).toHaveCount(0);
+  });
+  test('E52 a refused company says why and keeps what was typed', async ({ page }) => {
+    await signIn(page, 'admin@example.test');
+    await page.goto('/admin/companies');
+    await page.getByRole('button', { name: 'اعمل الشركة' }).click();
+    await expect(page.locator('#company-error')).toContainText('اسم الشركة');
+    await page.getByLabel('اسم الشركة').fill('شركة جديدة');
+    await page.getByLabel('اسم صاحب الحساب').fill('سامي');
+    await page.getByLabel('إيميله').fill('taken@example.test');
+    await page.getByRole('button', { name: 'اعمل الشركة' }).click();
+    await expect(page.locator('#company-error')).toContainText('مستخدم');
+    await expect(page.getByLabel('اسم الشركة')).toHaveValue('شركة جديدة');
+    await expect(page.getByLabel('إيميله')).toHaveValue('taken@example.test');
   });
 });
