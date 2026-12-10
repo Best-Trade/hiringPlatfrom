@@ -61,6 +61,17 @@ p {
   text-decoration: none;
 }
 
+.link-box {
+  inline-size: 100%;
+  min-block-size: var(--tap);
+  font: inherit;
+}
+
+ul.plain {
+  list-style: none;
+  padding: 0;
+}
+
 .button.secondary {
   background: transparent;
   color: var(--brand);

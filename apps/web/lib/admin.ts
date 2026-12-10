@@ -27,3 +27,31 @@ export const reviewJob = (
   body: { decision: 'publish' | 'return_to_company'; reason_code?: string; note?: string },
   token: string,
 ) => call<unknown>(`/v1/admin/jobs/${encodeURIComponent(id)}/review`, { method: 'POST', token, body });
+
+export interface CompanyLead {
+  id: string;
+  company_name: string;
+  contact_name: string;
+  phone: string;
+  email: string | null;
+  need: string;
+  status: 'new' | 'contacted' | 'converted' | 'rejected';
+  created_at: string;
+}
+
+export const getCompanyLeads = (token: string) => call<CompanyLead[]>('/v1/admin/company-leads', { token });
+
+export interface CompanyInput {
+  name: string;
+  industry?: string;
+  owner_name: string;
+  owner_email: string;
+  lead_id?: string;
+}
+
+export const createCompany = (body: CompanyInput, token: string) =>
+  call<{ company_id: string; owner_staff_id: string; setup_link: string; setup_link_expires_at: string }>('/v1/admin/companies', {
+    method: 'POST',
+    token,
+    body,
+  });
