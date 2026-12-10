@@ -16,6 +16,7 @@ export function LoginForm({ next }: { next: string }) {
             id="phone"
             name="phone"
             type="tel"
+            defaultValue={state.typed}
             inputMode="numeric"
             autoComplete="tel-national"
             dir="ltr"
