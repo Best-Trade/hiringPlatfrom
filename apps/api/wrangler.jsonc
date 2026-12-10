@@ -20,8 +20,11 @@
   // Origin connection limit is 8 (set with `wrangler hyperdrive update --origin-connection-limit 8`, not in this file): at the default 20 the
   // Supabase session pooler on the Nano plan refused connections and ~20% of requests failed with 500 under 10 concurrent callers.
   // Local runs read the database address from CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "03ff2122a19141af8912c9f99e2a847d" }],
-  // Scheduled jobs (src/jobs/schedule.ts; times in UTC). They need a second Hyperdrive config, bound as HYPERDRIVE_CRON, whose origin is
-  // the app_cron login (supabase/roles/app_cron.sql). Until it is added here, every tick only logs cron_not_configured.
+  // HYPERDRIVE_CRON is hiring-preview-cron: the app_cron login, which can only run the scheduled jobs.
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "03ff2122a19141af8912c9f99e2a847d" },
+    { "binding": "HYPERDRIVE_CRON", "id": "3c729f18b3a64489863ef5e5c6a46f6b" },
+  ],
+  // Scheduled jobs (src/jobs/schedule.ts; times in UTC). They connect through HYPERDRIVE_CRON.
   "triggers": { "crons": ["*/15 * * * *", "0 * * * *", "0 5 * * *"] },
 }
