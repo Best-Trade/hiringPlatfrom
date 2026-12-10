@@ -14,15 +14,17 @@ export type SmsOutcome = 'sent' | 'failed';
  * never undoes the interview: the company sees `sms: failed` and can cancel and propose again. Neither the phone nor the text is logged.
  */
 async function deliver({ db, log, sms, webBaseUrl }: ModuleDeps, claims: Claims, p: PendingSms): Promise<SmsOutcome> {
-  const body =
+  const url =
     p.kind === 'invitation'
-      ? interviewInvitationSms(interviewLink(webBaseUrl, p.token!.token))
+      ? interviewLink(webBaseUrl, p.token!.token)
       : p.kind === 'absence'
-        ? absenceReplySms(absenceLink(webBaseUrl, p.token!.token))
-        : interviewCancelledSms();
+        ? absenceLink(webBaseUrl, p.token!.token)
+        : undefined;
+  const body =
+    p.kind === 'invitation' ? interviewInvitationSms(url!) : p.kind === 'absence' ? absenceReplySms(url!) : interviewCancelledSms();
   let sent = true;
   try {
-    await sms.sendText(p.phone_e164, body);
+    await sms.sendText(p.phone_e164, body, { kind: p.kind, url });
   } catch (e) {
     sent = false;
     log.warn('sms_failed', { kind: p.kind, error: e instanceof Error ? e.message.slice(0, 60) : 'unknown' });

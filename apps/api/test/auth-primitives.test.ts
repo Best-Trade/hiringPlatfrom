@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { constantTimeEqual, hashPassword, needsRehash, PBKDF2_ITERATIONS, verifyPassword } from '../src/auth/password.js';
 import { base32Decode, base32Encode, currentStep, decryptTotpSecret, encryptTotpSecret, otpauthUri, parseTotpKey, totpCode, verifyTotp } from '../src/auth/totp.js';
-import { createSmsSender, SmsProviderError, TwilioSmsSender } from '../src/auth/sms.js';
+import { createSmsSender, SmsProviderError, TwilioSmsSender, WhatsAppSender } from '../src/auth/sms.js';
 
 test('P1 a password verifies against its own hash only; two hashes of one password differ (salt)', async () => {
   const h = await hashPassword('correct horse battery', 1000);
@@ -91,4 +91,41 @@ test('M3 the factory picks the provider from the environment; twilio uses the me
   await s.sendOtp('+201100000001', '111222');
   const f = new URLSearchParams(body); assert.equal(f.get('MessagingServiceSid'), `MG${'2'.repeat(32)}`); assert.equal(f.get('From'), null);
   assert.notEqual(createSmsSender({ SMS_PROVIDER: 'disabled' }).constructor, TwilioSmsSender);
+});
+
+const whatsapp = (calls: { url: string; init: RequestInit }[], answer = () => Response.json({ messages: [{ id: 'wamid.x' }] })) =>
+  createSmsSender({ SMS_PROVIDER: 'whatsapp', WHATSAPP_TOKEN: 'tok-tok-tok-tok-tok', WHATSAPP_PHONE_NUMBER_ID: '123456789' }, (async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    return answer();
+  }) as unknown as typeof fetch);
+const sentBody = (c: { init: RequestInit }) => JSON.parse(String(c.init.body));
+test('M4 WhatsApp: the code goes in an authentication template, in the body and the copy button', async () => {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const s = whatsapp(calls);
+  assert.ok(s instanceof WhatsAppSender);
+  await s.sendOtp('+201100000001', '482913');
+  assert.equal(calls[0]!.url, 'https://graph.facebook.com/v27.0/123456789/messages');
+  assert.equal((calls[0]!.init.headers as Record<string, string>).authorization, 'Bearer tok-tok-tok-tok-tok');
+  const b = sentBody(calls[0]!);
+  assert.equal(b.to, '+201100000001');
+  assert.equal(b.template.name, 'login_code');
+  assert.deepEqual(b.template.language, { code: 'ar' });
+  assert.deepEqual(b.template.components.map((c: { parameters: { text: string }[] }) => c.parameters[0]!.text), ['482913', '482913']);
+});
+test('M5 WhatsApp: a notice uses its template with the link as the variable; the free text is not sent', async () => {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const s = whatsapp(calls);
+  await s.sendText('+201100000001', 'free text', { kind: 'invitation', url: 'https://web.example.test/i/abc' });
+  await s.sendText('+201100000001', 'free text', { kind: 'cancelled' });
+  assert.equal(sentBody(calls[0]!).template.name, 'interview_invitation');
+  assert.equal(sentBody(calls[0]!).template.components[0].parameters[0].text, 'https://web.example.test/i/abc');
+  assert.equal(sentBody(calls[1]!).template.name, 'interview_cancelled');
+  assert.deepEqual(sentBody(calls[1]!).template.components, []);
+  assert.ok(!String(calls[0]!.init.body).includes('free text'));
+});
+test('M6 WhatsApp: a refusal carries the status and Meta\u2019s code only', async () => {
+  const s = whatsapp([], () => Response.json({ error: { code: 132001, message: 'template +201100000001' } }, { status: 404 }));
+  const e = await s.sendOtp('+201100000001', '482913').catch((x) => x);
+  assert.ok(e instanceof SmsProviderError);
+  assert.equal(e.message, 'sms_provider_status_404_code_132001');
 });

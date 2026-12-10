@@ -1,5 +1,6 @@
 import type { Claims } from '../../auth/jwt.js';
 import { hashCode, hashIp, hashRefresh, newCode, newRefreshToken, signClaims, type AuthConfig, type SmsSender } from '../../auth/otp.js';
+import { SmsProviderError } from '../../auth/sms.js';
 import { dummyHash, hashPassword, verifyPassword } from '../../auth/password.js';
 import { hashToken } from '../../shared/random-token.js';
 import { decryptTotpSecret, verifyTotp } from '../../auth/totp.js';
@@ -54,7 +55,9 @@ export class AuthService {
     try {
       await this.sms.sendOtp(phone, code);
     } catch (e) {
-      this.log.error('sms_send_failed', { error: e instanceof Error ? e.name : 'unknown' });
+      // A provider error is only a code (never the phone or the OTP), so it is safe to log.
+      const reason = e instanceof SmsProviderError ? e.code : undefined;
+      this.log.error('sms_send_failed', { error: e instanceof Error ? e.name : 'unknown', reason });
     }
   }
 
