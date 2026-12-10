@@ -6,6 +6,8 @@ import { call, type Result, type TokenPair } from './candidate';
 
 export const staffLogin = (email: string, password: string) =>
   call<TokenPair>('/v1/auth/staff/login', { method: 'POST', body: { email, password } });
+export const staffSetPassword = (token: string, password: string) =>
+  call<unknown>('/v1/auth/staff/password-setup', { method: 'POST', body: { token, password } });
 export const staffRefresh = (refresh_token: string) => call<TokenPair>('/v1/auth/refresh', { method: 'POST', body: { refresh_token } });
 export const staffLogout = (refresh_token: string) => call<unknown>('/v1/auth/logout', { method: 'POST', body: { refresh_token } });
 
