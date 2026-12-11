@@ -9,7 +9,7 @@ export default async function EmployerLogin({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const next = safeEmployerNext(sp.next);
   return (
-    <main>
+    <main className="auth">
       <h1>دخول الشركات</h1>
       {sp.setup === '1' ? (
         <p className="notice" role="status">

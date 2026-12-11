@@ -40,7 +40,7 @@ export default async function EmployerJob({
   const problem = typeof sp.problem === 'string' ? EMPLOYER_PROBLEMS[sp.problem] : undefined;
 
   return (
-    <main>
+    <main className="wide">
       <p className="crumb">
         <Link href="/employer">← كل الوظايف</Link>
       </p>
@@ -156,11 +156,14 @@ export default async function EmployerJob({
       ) : (
         <>
           <p className="hint">الدرجات لسه مش محسوبة، فالترتيب بالأحدث.</p>
-          <form action={bulkMoveAction} className="form">
+          <form action={bulkMoveAction} className="form split-form">
             <input type="hidden" name="job_id" value={job.id} />
             <ul className="jobs" aria-label="المتقدمين">
               {rows.items.map((a) => (
-                <li key={a.application_id} className="job">
+                <li key={a.application_id} className="job applicant">
+                  <span className="avatar" aria-hidden="true">
+                    {a.candidate_display_name.trim().charAt(0)}
+                  </span>
                   <label className="check">
                     <input type="checkbox" name="ids" value={a.application_id} />
                     <span>علّم {a.candidate_display_name}</span>

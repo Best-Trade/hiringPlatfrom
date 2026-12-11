@@ -72,7 +72,7 @@ export default async function InterviewPage({
   const problem = typeof sp.problem === 'string' ? (PROBLEMS[sp.problem] ?? PROBLEMS.failed) : undefined;
 
   return (
-    <main>
+    <main className="card-page">
       <h1>مقابلة: {view.job_title}</h1>
       <p className="company">{view.company_name}</p>
       <p className="status">{candidateInterviewStatusLabel(view.status)}</p>

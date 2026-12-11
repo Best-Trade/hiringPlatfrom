@@ -1,7 +1,17 @@
 import Link from 'next/link';
-import { getAdminCompanies, getAppeals, getCompanyLeads, getDeletions, getJobRuns, getReports, getReviewQueue } from '../../lib/admin';
+import {
+  getAdminAudit,
+  getAdminCompanies,
+  getAppeals,
+  getCompanyLeads,
+  getDeletions,
+  getJobRuns,
+  getReports,
+  getReviewQueue,
+} from '../../lib/admin';
 import { loadForAdmin } from '../../lib/admin-page';
-import { numberLabel } from '../../lib/labels';
+import { auditActionLabel } from '../../lib/audit-labels';
+import { dateTimeLabel, numberLabel } from '../../lib/labels';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'نظرة عامة — وظفني', robots: { index: false, follow: false } };
@@ -21,7 +31,7 @@ function Card({ href, label, count, urgent }: { href: string; label: string; cou
 }
 
 export default async function AdminHome() {
-  const [jobs, reports, appeals, deletions, leads, companies, runs] = await Promise.all([
+  const [jobs, reports, appeals, deletions, leads, companies, runs, audit] = await Promise.all([
     loadForAdmin(HERE, getReviewQueue),
     loadForAdmin(HERE, getReports),
     loadForAdmin(HERE, getAppeals),
@@ -29,7 +39,9 @@ export default async function AdminHome() {
     loadForAdmin(HERE, getCompanyLeads),
     loadForAdmin(HERE, getAdminCompanies),
     loadForAdmin(HERE, getJobRuns),
+    loadForAdmin(HERE, (t) => getAdminAudit(t)),
   ]);
+  const waiting = companies?.filter((c) => c.verification === 'pending').slice(0, 5) ?? [];
   const count = <T,>(list: T[] | null, keep: (x: T) => boolean = () => true) => (list ? list.filter(keep).length : null);
 
   return (
@@ -61,6 +73,40 @@ export default async function AdminHome() {
           count={count(deletions, (d) => d.status === 'open' || d.status === 'in_progress')}
         />
       </ul>
+
+      {waiting.length > 0 ? (
+        <section className="panel" aria-labelledby="to-verify">
+          <h2 id="to-verify">محتاجة تحقق قبل التفعيل</h2>
+          <ul className="rows">
+            {waiting.map((c) => (
+              <li key={c.id} className="row-head">
+                <div>
+                  <h3>{c.name}</h3>
+                  <p className="hint">{c.owner_name}</p>
+                </div>
+                <Link className="button secondary" href="/admin/companies/all?show=pending">
+                  راجع
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {audit?.length ? (
+        <section className="panel" aria-labelledby="last">
+          <h2 id="last">آخر العمليات</h2>
+          <ul className="rows table">
+            {audit.slice(0, 5).map((r) => (
+              <li key={r.id}>
+                <strong>{r.actor_kind === 'admin' ? r.actor_name : 'النظام'}</strong>
+                <span>{auditActionLabel(r.action)}</span>
+                <span className="hint">{dateTimeLabel(r.at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <h2>المنصة</h2>
       <ul className="stats" aria-label="المنصة">

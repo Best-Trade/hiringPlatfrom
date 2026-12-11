@@ -64,6 +64,7 @@ export function JobForm({ id, initial }: { id?: string; initial: FormValues }) {
         </p>
       ) : null}
 
+      <h2 className="step-title">١. الوظيفة</h2>
       <label htmlFor="category">القطاع</label>
       <select id="category" name="category" defaultValue={str('category')} {...invalid('category')}>
         <option value="" disabled>
@@ -123,7 +124,8 @@ export function JobForm({ id, initial }: { id?: string; initial: FormValues }) {
       </select>
       <Err k="workplace" />
 
-      <fieldset>
+      <h2 className="step-title">٢. المواعيد والمرتب</h2>
+      <fieldset className="days">
         <legend>أيام الشغل</legend>
         {DAYS.map((d, i) => (
           <label key={d} className="check">
@@ -232,6 +234,7 @@ export function JobForm({ id, initial }: { id?: string; initial: FormValues }) {
       />
       <Err k="shortlist_size" />
 
+      <h2 className="step-title">٣. الشروط والأسئلة</h2>
       <fieldset>
         <legend>الشروط الأساسية (لحد {MUST_ROWS})</legend>
         <p className="hint">لو مش هتقدر تتأكد من الشرط من السيرة، علّم عليه «مش متأكد منه»، وهيتحول لسؤال أيوه/لأ إجباري وقت التقديم.</p>

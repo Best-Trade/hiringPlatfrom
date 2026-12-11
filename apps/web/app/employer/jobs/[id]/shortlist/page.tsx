@@ -22,7 +22,7 @@ export default async function Shortlist({ params }: { params: Promise<{ id: stri
     if (!(e instanceof ApiError)) throw e;
   }
   return (
-    <main>
+    <main className="wide">
       <p className="crumb">
         <Link href={`/employer/jobs/${id}`}>← الوظيفة</Link>
       </p>
@@ -41,9 +41,12 @@ export default async function Shortlist({ params }: { params: Promise<{ id: stri
       ) : (
         <>
           <p className="hint">الدرجات لسه مش محسوبة. تحت كل اسم الشروط زي ما المتقدم قالها.</p>
-          <ul className="jobs" aria-label="القايمة المختصرة">
+          <ul className="shortlist" aria-label="القايمة المختصرة">
             {list.map((a) => (
               <li key={a.application_id} className="job">
+                <span className="avatar round" aria-hidden="true">
+                  {a.candidate_display_name.trim().charAt(0)}
+                </span>
                 <h2>
                   <Link href={`/employer/applications/${a.application_id}`}>{a.candidate_display_name}</Link>
                 </h2>
@@ -51,7 +54,7 @@ export default async function Shortlist({ params }: { params: Promise<{ id: stri
                 <p className="facts">
                   {a.city ?? 'مدينة غير محددة'} · قدّم {dateLabel(a.applied_at)}
                 </p>
-                <ul>
+                <ul className="check-chips">
                   {(a.checks ?? []).map((c) => (
                     <li key={c.requirement}>
                       {c.requirement}: {checkLabel(c.result)}

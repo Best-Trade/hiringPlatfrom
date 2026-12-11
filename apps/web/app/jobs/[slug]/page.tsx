@@ -54,53 +54,68 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
   const shift = shiftLabel(job.schedule.shift);
   const hours = job.schedule.start_time && job.schedule.end_time ? `من ${job.schedule.start_time} إلى ${job.schedule.end_time}` : null;
   return (
-    <main>
+    <main className="job-page">
       <p className="crumb">
         <Link href="/jobs">← كل الوظايف</Link>
       </p>
-      <h1>{job.title}</h1>
-      <p className="company">{job.company_name ?? 'شركة غير معلنة'}</p>
-      <dl className="facts-list">
-        <dt>المكان</dt>
-        <dd>{[job.city, job.area].filter(Boolean).join('، ')}</dd>
-        <dt>نوع الشغل</dt>
-        <dd>{[employmentLabel(job.employment_type), workplaceLabel(job.workplace)].join(' · ')}</dd>
-        <dt>أيام العمل</dt>
-        <dd>
-          {[
-            workDaysLabel(job.schedule.work_days),
-            hours,
-            shift,
-            job.schedule.weekly_hours ? `${numberLabel(job.schedule.weekly_hours)} ساعة في الأسبوع` : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </dd>
-        {salary ? (
-          <>
-            <dt>المرتب</dt>
-            <dd>{salary}</dd>
-          </>
-        ) : null}
-        {job.typical_response_days != null ? (
-          <>
-            <dt>الرد</dt>
-            <dd>الشركة بترد غالبًا خلال {numberLabel(Math.max(1, Math.round(job.typical_response_days)))} يوم</dd>
-          </>
-        ) : null}
-      </dl>
-      {job.description ? (
-        <section aria-labelledby="desc">
-          <h2 id="desc">عن الوظيفة</h2>
-          <p className="prose">{job.description}</p>
-        </section>
-      ) : null}
-      <p className="crumb">
-        <Link href={`/jobs/${encodeURIComponent(job.slug)}/report`}>بلّغ عن الوظيفة</Link>
-      </p>
-      <Link className="button sticky" href={`/jobs/${encodeURIComponent(job.slug)}/apply`}>
-        قدّم على الوظيفة
-      </Link>
+      <div className="job-layout">
+        <div>
+          <section className="panel">
+            <div className="job-head">
+              <span className="avatar" aria-hidden="true">
+                {(job.company_name ?? 'ش').trim().charAt(0)}
+              </span>
+              <div>
+                <h1>{job.title}</h1>
+                <p className="company">{job.company_name ?? 'شركة غير معلنة'}</p>
+              </div>
+            </div>
+            <dl className="facts-list">
+              <dt>المكان</dt>
+              <dd>{[job.city, job.area].filter(Boolean).join('، ')}</dd>
+              <dt>نوع الشغل</dt>
+              <dd>{[employmentLabel(job.employment_type), workplaceLabel(job.workplace)].join(' · ')}</dd>
+              <dt>أيام العمل</dt>
+              <dd>
+                {[
+                  workDaysLabel(job.schedule.work_days),
+                  hours,
+                  shift,
+                  job.schedule.weekly_hours ? `${numberLabel(job.schedule.weekly_hours)} ساعة في الأسبوع` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </dd>
+              {salary ? (
+                <>
+                  <dt>المرتب</dt>
+                  <dd>{salary}</dd>
+                </>
+              ) : null}
+              {job.typical_response_days != null ? (
+                <>
+                  <dt>الرد</dt>
+                  <dd>الشركة بترد غالبًا خلال {numberLabel(Math.max(1, Math.round(job.typical_response_days)))} يوم</dd>
+                </>
+              ) : null}
+            </dl>
+          </section>
+          {job.description ? (
+            <section className="panel" aria-labelledby="desc">
+              <h2 id="desc">عن الوظيفة</h2>
+              <p className="prose">{job.description}</p>
+            </section>
+          ) : null}
+        </div>
+        <aside className="apply-box">
+          <Link className="button" href={`/jobs/${encodeURIComponent(job.slug)}/apply`}>
+            قدّم على الوظيفة
+          </Link>
+          <Link className="report" href={`/jobs/${encodeURIComponent(job.slug)}/report`}>
+            بلّغ عن الوظيفة
+          </Link>
+        </aside>
+      </div>
     </main>
   );
 }

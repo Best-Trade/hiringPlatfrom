@@ -225,6 +225,7 @@ export interface Dashboard {
   interview_attendance_pct: number | null;
   retention_90d: { retained: number; total: number } | null;
   action_items: { kind: string; count: number; link: string }[];
+  jobs?: { id: string; title: string; status: string; applications: number; new_applications: number; shortlisted: number }[];
 }
 export const getDashboard = (token: string) => call<Dashboard>('/v1/company/dashboard', { token });
 

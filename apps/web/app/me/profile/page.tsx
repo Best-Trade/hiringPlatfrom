@@ -30,11 +30,8 @@ export default async function MyProfile({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const profile = await load(await requireAccessToken(HERE));
   return (
-    <main>
+    <main className="wide">
       <h1>ملفي</h1>
-      <p className="crumb">
-        <Link href="/me/applications">طلباتي</Link>
-      </p>
       {sp.problem ? (
         <p className="error" role="alert">
           مقدرناش ننفّذ الخطوة. جرّب تاني.
@@ -45,40 +42,62 @@ export default async function MyProfile({ searchParams }: { searchParams: Promis
           مقدرناش نحمّل ملفك دلوقتي. جرّب تاني.
         </p>
       ) : (
-        <>
-          <p>ملفك مكتمل بنسبة {profile.completeness_pct}%.</p>
-          {profile.needs_refresh ? <p className="notice">بياناتك بقالها أكتر من 6 شهور. راجعها واحفظها.</p> : null}
-          <p>
-            رقمك: <span dir="ltr">{profile.phone_e164}</span>
-          </p>
-          <ProfileForm profile={profile} />
-
-          <h2>معلومات عنك</h2>
-          {profile.facts.length === 0 ? (
-            <p className="hint">لسه مفيش معلومات متسجلة.</p>
-          ) : (
-            <ul className="plain">
-              {profile.facts.map((f) => (
-                <li key={f.id} className="job">
-                  <h3>{FACT_TYPES[f.fact_type] ?? f.fact_type}</h3>
-                  <p>{text(f)}</p>
-                  <p className="hint">{FACT_STATUS[f.status] ?? f.status}</p>
-                  <form action={factAction} className="form">
-                    <input type="hidden" name="id" value={f.id} />
-                    {f.status === 'extracted' ? (
-                      <button className="button" type="submit" name="action" value="confirm">
-                        صح
-                      </button>
-                    ) : null}
-                    <button className="button secondary" type="submit" name="action" value="delete">
-                      امسحها
-                    </button>
-                  </form>
+        <div className="split">
+          <div className="split-side">
+            <section className="panel">
+              <h2>قوة البروفايل</h2>
+              <p>ملفك مكتمل بنسبة {profile.completeness_pct}%.</p>
+              <progress value={profile.completeness_pct} max={100} aria-label="اكتمال الملف" />
+              <p className="hint">
+                رقمك: <span dir="ltr">{profile.phone_e164}</span>
+              </p>
+            </section>
+            <section className="panel">
+              <ul className="rows">
+                <li>
+                  <Link href="/me/applications">طلباتي</Link>
                 </li>
-              ))}
-            </ul>
-          )}
-        </>
+                <li>
+                  <Link href="/me/privacy">موافقاتي وبياناتي</Link>
+                </li>
+              </ul>
+            </section>
+          </div>
+          <div className="split-main">
+            {profile.needs_refresh ? <p className="notice">بياناتك بقالها أكتر من 6 شهور. راجعها واحفظها.</p> : null}
+            <section className="panel">
+              <h2>البيانات الأساسية</h2>
+              <ProfileForm profile={profile} />
+            </section>
+            <section className="panel">
+              <h2>معلومات عنك</h2>
+              {profile.facts.length === 0 ? (
+                <p className="hint">لسه مفيش معلومات متسجلة.</p>
+              ) : (
+                <ul className="rows">
+                  {profile.facts.map((f) => (
+                    <li key={f.id}>
+                      <h3>{FACT_TYPES[f.fact_type] ?? f.fact_type}</h3>
+                      <p>{text(f)}</p>
+                      <p className="hint">{FACT_STATUS[f.status] ?? f.status}</p>
+                      <form action={factAction} className="inline-form">
+                        <input type="hidden" name="id" value={f.id} />
+                        {f.status === 'extracted' ? (
+                          <button className="button" type="submit" name="action" value="confirm">
+                            صح
+                          </button>
+                        ) : null}
+                        <button className="button secondary" type="submit" name="action" value="delete">
+                          امسحها
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
       )}
     </main>
   );

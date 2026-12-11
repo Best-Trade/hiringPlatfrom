@@ -7,7 +7,7 @@ export const metadata = { title: 'دخول الإدارة — وظفني', robot
 export default async function AdminLogin({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const next = safeAdminNext((await searchParams).next);
   return (
-    <main>
+    <main className="auth">
       <h1>دخول الإدارة</h1>
       <p>لمشرفي المنصة بس.</p>
       <AdminLoginForm next={next} />

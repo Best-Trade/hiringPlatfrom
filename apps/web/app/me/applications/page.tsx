@@ -33,6 +33,14 @@ export default async function MyApplications({ searchParams }: { searchParams: P
   }
 
   const problem = typeof sp.problem === 'string' ? PROBLEMS[sp.problem] : undefined;
+  const show = sp.show === 'open' || sp.show === 'ended' ? sp.show : 'all';
+  const ended = (a: MyApplication) => ['hired', 'rejected', 'offer_declined', 'withdrawn', 'job_closed'].includes(a.status);
+  const shown = items?.filter((a) => show === 'all' || ended(a) === (show === 'ended')) ?? [];
+  const tabs = [
+    { key: 'all', label: 'الكل', count: items?.length ?? 0 },
+    { key: 'open', label: 'شغّالة', count: items?.filter((a) => !ended(a)).length ?? 0 },
+    { key: 'ended', label: 'منتهية', count: items?.filter(ended).length ?? 0 },
+  ];
   return (
     <main>
       <h1>طلباتي</h1>
@@ -76,31 +84,41 @@ export default async function MyApplications({ searchParams }: { searchParams: P
           </Link>
         </section>
       ) : (
-        <ul className="jobs" aria-label="طلباتك">
-          {items.map((a) => (
-            <li key={a.id} className="job">
-              <h2>
-                <Link href={`/jobs/${encodeURIComponent(a.job.slug)}`}>{a.job.title}</Link>
-              </h2>
-              <p className="company">{a.job.company_name ?? 'شركة غير معلنة'}</p>
-              <p className="status">{a.status_label_ar}</p>
-              <Progress status={a.status} />
-              {a.submitted_at ? <p className="facts">اتبعت {dateLabel(a.submitted_at)}</p> : null}
-              {a.can_withdraw ? (
-                <details className="withdraw">
-                  <summary>سحب الطلب</summary>
-                  <p>لو سحبت الطلب، الحصة مش هترجع. متأكد؟</p>
-                  <form action={withdraw}>
-                    <input type="hidden" name="id" value={a.id} />
-                    <button className="button secondary" type="submit">
-                      أيوه، اسحب الطلب
-                    </button>
-                  </form>
-                </details>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <>
+          <nav className="filters" aria-label="حالة الطلبات">
+            {tabs.map((t) => (
+              <Link key={t.key} href={t.key === 'all' ? here : `${here}?show=${t.key}`} aria-current={show === t.key ? 'page' : undefined}>
+                {t.label} ({numberLabel(t.count)})
+              </Link>
+            ))}
+          </nav>
+          {shown.length === 0 ? <p className="hint">مفيش طلبات هنا.</p> : null}
+          <ul className="plain" aria-label="طلباتك">
+            {shown.map((a) => (
+              <li key={a.id} className="job">
+                <h2>
+                  <Link href={`/jobs/${encodeURIComponent(a.job.slug)}`}>{a.job.title}</Link>
+                </h2>
+                <p className="company">{a.job.company_name ?? 'شركة غير معلنة'}</p>
+                <p className="status">{a.status_label_ar}</p>
+                <Progress status={a.status} />
+                {a.submitted_at ? <p className="facts">اتبعت {dateLabel(a.submitted_at)}</p> : null}
+                {a.can_withdraw ? (
+                  <details className="withdraw">
+                    <summary>سحب الطلب</summary>
+                    <p>لو سحبت الطلب، الحصة مش هترجع. متأكد؟</p>
+                    <form action={withdraw}>
+                      <input type="hidden" name="id" value={a.id} />
+                      <button className="button secondary" type="submit">
+                        أيوه، اسحب الطلب
+                      </button>
+                    </form>
+                  </details>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <form action={logout}>
         <button className="button secondary" type="submit">
