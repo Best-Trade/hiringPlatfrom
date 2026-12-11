@@ -5,7 +5,7 @@ import { activeKey, audienceFor, type Claims, type JwtConfig } from './jwt.js';
 /** مزوّد الـ SMS لسه ما اتختارش (TEAM-SCHEDULE-COST.md). أي مزوّد بيتوصّل من هنا من غير ما نغيّر باقي الكود. */
 /** Which message sendText carries, for providers that only send pre-approved templates (WhatsApp). */
 export interface Notice {
-  kind: 'invitation' | 'absence' | 'cancelled';
+  kind: 'invitation' | 'absence' | 'cancelled' | 'offer';
   url?: string;
 }
 

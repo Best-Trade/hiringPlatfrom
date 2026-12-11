@@ -93,6 +93,13 @@ export default async function EmployerApplication({
 
       <div className="split">
         <div className="split-side">
+          {['under_review', 'shortlisted', 'interview_scheduled', 'offer', 'hired'].includes(a.status) ? (
+            <p>
+              <Link className="button secondary" href={`/employer/applications/${a.application_id}/offer`}>
+                خطاب العرض
+              </Link>
+            </p>
+          ) : null}
           {moves.length ? (
             <section aria-label="نقل الطلب">
               <h2>نقل الطلب</h2>

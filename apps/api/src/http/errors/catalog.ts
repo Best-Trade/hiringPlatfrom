@@ -83,6 +83,15 @@ export const ERRORS = {
   undo_expired: { status: 409, message_ar: 'وقت التراجع (30 ثانية) خلص.' },
   already_undone: { status: 409, message_ar: 'اتعمل تراجع عن النقل ده قبل كده.' },
   contact_locked: { status: 409, message_ar: 'بيانات التواصل بتتفتح بعد ما المرشح يدخل القايمة المختصرة.' },
+  // Offers and new employees (migration 002)
+  offer_not_found: { status: 404, message_ar: NOT_FOUND },
+  offer_link_invalid: { status: 404, message_ar: 'اللينك ده انتهى أو مش صحيح.' },
+  offer_not_draft: { status: 409, message_ar: 'العرض ده اتبعت قبل كده.' },
+  offer_locked_after_send: { status: 409, message_ar: 'العرض اتبعت ومينفعش يتعدل.' },
+  offer_already_closed: { status: 409, message_ar: 'العرض ده اتقفل قبل كده.' },
+  offer_not_withdrawable: { status: 409, message_ar: 'العرض ده مينفعش يتسحب.' },
+  application_not_ready_for_offer: { status: 422, message_ar: 'الطلب لسه مش في مرحلة تسمح بعرض.' },
+  external_employee_limit_reached: { status: 402, message_ar: 'وصلتوا للحد المجاني للموظفين من بره المنصة.' },
   // Interviews by SMS link (migrations 012, 021)
   link_invalid: { status: 410, message_ar: 'اللينك ده انتهى أو مش صحيح.' },
   interview_not_found: { status: 404, message_ar: NOT_FOUND },

@@ -1858,3 +1858,109 @@ main.card-page .choices.stacked .choice {
   border: 1px solid var(--field);
   border-radius: 10px;
 }
+
+/* ==== First 90 days (docs/product/source/3-First-90-Days/screens). ==== */
+.kicker {
+  margin: 0;
+  color: var(--brand);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+
+.fields > div {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.form input[type='date'] {
+  inline-size: 100%;
+  min-block-size: var(--tap);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: 10px;
+  background: var(--surface);
+  font: inherit;
+}
+
+@media (min-width: 60rem) {
+  .offer-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+}
+
+.offer-layout > .panel.form {
+  margin-block-end: 1rem;
+}
+
+.caution {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: 10px;
+  background: #fff6e8;
+  color: #7a4a06;
+  font-size: 0.875rem;
+}
+
+.terms {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: var(--page);
+  list-style: none;
+}
+
+.people > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+
+.people h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.people p {
+  margin: 0;
+}
+
+.people > li > p {
+  grid-column: 2 / -1;
+}
+
+.people .avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+@media (min-width: 60rem) {
+  .people > li {
+    grid-template-columns: auto minmax(0, 1.4fr) 7rem minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+  .people > li > p {
+    grid-column: auto;
+  }
+}
+
+.add-summary {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap);
+  color: var(--brand);
+  font-weight: 600;
+  cursor: pointer;
+}
