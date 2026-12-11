@@ -7,7 +7,7 @@ import { requireStaffToken } from '../../lib/staff-session';
 import { staffLogoutAction } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'وظايف الشركة — منصة التوظيف بالدليل' };
+export const metadata = { title: 'وظايف الشركة — وظفني' };
 
 const STATUSES = ['draft', 'pending_review', 'published', 'paused', 'closed'];
 

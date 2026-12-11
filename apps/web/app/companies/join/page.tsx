@@ -1,6 +1,6 @@
 import { JoinForm } from './join-form';
 
-export const metadata = { title: 'سجّل شركتك — منصة التوظيف بالدليل' };
+export const metadata = { title: 'سجّل شركتك — وظفني' };
 
 export default function Join() {
   return (

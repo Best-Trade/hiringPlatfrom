@@ -7,7 +7,7 @@ import { dateLabel } from '../../../lib/labels';
 import { CompanyForm } from './company-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'الشركات — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'الشركات — وظفني', robots: { index: false, follow: false } };
 
 const HERE = '/admin/companies';
 

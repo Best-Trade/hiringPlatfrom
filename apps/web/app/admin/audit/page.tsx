@@ -5,7 +5,7 @@ import { auditActionLabel, auditActorLabel } from '../../../lib/audit-labels';
 import { dateTimeLabel } from '../../../lib/labels';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'سجل العمليات — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'سجل العمليات — وظفني', robots: { index: false, follow: false } };
 
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

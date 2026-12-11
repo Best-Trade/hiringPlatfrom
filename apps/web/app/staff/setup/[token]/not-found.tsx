@@ -1,4 +1,4 @@
-export const metadata = { title: 'اللينك مش شغال — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'اللينك مش شغال — وظفني', robots: { index: false, follow: false } };
 
 export default function SetupLinkNotFound() {
   return (

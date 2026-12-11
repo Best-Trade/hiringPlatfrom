@@ -52,7 +52,7 @@ test('E57 reporting a job needs a sign-in and a reason', async ({ page }, info) 
 
 test('E58 a company with no account leaves its details', async ({ page }) => {
   await page.goto('/employer/login');
-  await page.getByRole('link', { name: 'سجّل شركتك' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'سجّل شركتك' }).click();
   await page.getByLabel('اسم الشركة').fill('مصنع تجريبي');
   await page.getByLabel('اسمك').fill('هالة التجريبية');
   await page.getByLabel('رقم الموبايل').fill('123');

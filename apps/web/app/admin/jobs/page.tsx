@@ -16,7 +16,7 @@ import { redirect } from 'next/navigation';
 import { reviewAction } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'مراجعة الوظايف — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'مراجعة الوظايف — وظفني', robots: { index: false, follow: false } };
 
 const HERE = '/admin/jobs';
 const DONE: Record<string, string> = { publish: 'الوظيفة اتنشرت.', return_to_company: 'الوظيفة رجعت للشركة ومعاها السبب.' };

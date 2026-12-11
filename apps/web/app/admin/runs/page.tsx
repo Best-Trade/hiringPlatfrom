@@ -3,7 +3,7 @@ import { loadForAdmin } from '../../../lib/admin-page';
 import { dateTimeLabel } from '../../../lib/labels';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'المهام المجدولة — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'المهام المجدولة — وظفني', robots: { index: false, follow: false } };
 
 export default async function Runs() {
   const runs = await loadForAdmin('/admin/runs', getJobRuns);

@@ -8,7 +8,7 @@ import { factAction } from './actions';
 import { ProfileForm } from './profile-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'ملفي — منصة التوظيف بالدليل' };
+export const metadata = { title: 'ملفي — وظفني' };
 
 const HERE = '/me/profile';
 

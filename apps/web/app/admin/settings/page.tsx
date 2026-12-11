@@ -5,7 +5,7 @@ import { Outcome } from '../outcome';
 import { saveSettingAction } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'إعدادات المنصة — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'إعدادات المنصة — وظفني', robots: { index: false, follow: false } };
 
 export default async function Settings({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

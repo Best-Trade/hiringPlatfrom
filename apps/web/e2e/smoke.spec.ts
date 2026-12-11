@@ -125,6 +125,16 @@ test.describe('jobs list', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a filter is added to the address, marked as on, and taken off by a second press', async ({ page }) => {
+    await open(page, '/jobs?q=x');
+    const filters = page.getByRole('navigation', { name: 'نوع الشغل' });
+    await filters.getByRole('link', { name: 'دوام كامل' }).click();
+    await expect(page).toHaveURL(/q=x&employment_type=full_time/);
+    await expect(filters.getByRole('link', { name: 'دوام كامل' })).toHaveAttribute('aria-current', 'true');
+    await filters.getByRole('link', { name: 'دوام كامل' }).click();
+    await expect(page).toHaveURL(/\/jobs\?q=x$/);
+  });
+
   test('the search form keeps its text and fits 360 px', async ({ page }) => {
     await open(page, '/jobs');
     await page.fill('#q', 'مبيعات');

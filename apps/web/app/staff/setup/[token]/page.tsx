@@ -5,7 +5,7 @@ import { SetupForm } from './setup-form';
 export const dynamic = 'force-dynamic';
 // The address holds the credential: keep it out of search engines and out of any Referer header (rule K2).
 export const metadata = {
-  title: 'اعمل الباسورد — منصة التوظيف بالدليل',
+  title: 'اعمل الباسورد — وظفني',
   robots: { index: false, follow: false },
   referrer: 'no-referrer' as const,
 };

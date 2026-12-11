@@ -3,7 +3,7 @@ import { requireAccessToken } from '../../../../lib/session';
 import { ReportForm } from './report-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'بلاغ عن وظيفة — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'بلاغ عن وظيفة — وظفني', robots: { index: false, follow: false } };
 
 export default async function Report({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

@@ -14,7 +14,7 @@ import { ContactBox } from '../../contact-box';
 import { decisionAction, interviewAction, moveAction, proposeInterviewAction } from '../../actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'طلب تقديم — منصة التوظيف بالدليل' };
+export const metadata = { title: 'طلب تقديم — وظفني' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WHO = { staff: 'الشركة', candidate: 'المتقدم', system: 'النظام' } as const;

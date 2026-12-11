@@ -6,7 +6,7 @@ import { requireStaffToken } from '../../../lib/staff-session';
 import { respondToHideAction } from '../account-actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'وظايف مخفية — منصة التوظيف بالدليل' };
+export const metadata = { title: 'وظايف مخفية — وظفني' };
 
 export default async function HiddenJobs({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const here = '/employer/hidden-jobs';

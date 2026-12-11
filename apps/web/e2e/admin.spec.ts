@@ -9,7 +9,10 @@ async function signIn(page: Page, email: string, totp = '123456') {
   await page.getByLabel('الباسورد').fill('Passw0rd!');
   await page.getByLabel('كود تطبيق التحقق').fill(totp);
   await page.getByRole('button', { name: 'دخول' }).click();
-  if (totp === '123456' && email.startsWith('admin')) await page.waitForURL(/\/admin\/jobs/);
+  if (totp === '123456' && email.startsWith('admin')) {
+    await page.waitForURL(/\/admin$/);
+    await page.goto('/admin/jobs');
+  }
 }
 
 test.describe('E44-E52 admin screens', () => {
@@ -51,7 +54,7 @@ test.describe('E44-E52 admin screens', () => {
   });
   test('E50-E51 a company is made from a lead and the owner link is shown once', async ({ page }) => {
     await signIn(page, 'admin@example.test');
-    await page.getByRole('link', { name: 'الشركات' }).click();
+    await page.getByRole('navigation', { name: 'قايمة الإدارة' }).getByRole('link', { name: 'شركة جديدة' }).click();
     await page.getByRole('link', { name: 'املا النموذج من الطلب ده' }).click();
     await expect(page.getByLabel('اسم الشركة')).toHaveValue('مصنع تجريبي');
     await expect(page.getByLabel('إيميله')).toHaveValue('lead@example.test');
@@ -87,13 +90,11 @@ test.describe('E44-E52 admin screens', () => {
     await expect(page.getByRole('status')).toContainText('القرار اتسجّل');
     await expect(page.getByText('مفيش بلاغات مفتوحة')).toBeVisible();
 
-    await menu.getByText('المزيد').click();
     await menu.getByRole('link', { name: 'الاعتراضات' }).click();
     await page.getByLabel('الرد اللي هيتسجل').fill('راجعنا الطلب والنتيجة زي ما هي');
     await page.getByRole('button', { name: 'ارفضه' }).click();
     await expect(page.getByText('مفيش اعتراضات مفتوحة')).toBeVisible();
 
-    await menu.getByText('المزيد').click();
     await menu.getByRole('link', { name: 'مسح البيانات' }).click();
     await page.getByLabel('متأكد إني عايز أمسح البيانات نهائيًا').check();
     await page.getByRole('button', { name: 'امسح البيانات' }).click();
@@ -139,5 +140,27 @@ test.describe('E44-E52 admin screens', () => {
     await company.getByRole('button', { name: 'لينك باسورد جديد لصاحب الحساب' }).click();
     await expect(company.getByRole('textbox', { name: /اللينك الجديد/ })).toHaveValue(/staff\/setup\//);
     expect(page.url()).not.toContain('staff/setup');
+  });
+  test('E72 sign-in lands on the overview: what is waiting, each number a link to it', async ({ page }) => {
+    await page.goto('/admin/login');
+    await page.getByLabel('الإيميل').fill('admin@example.test');
+    await page.getByLabel('الباسورد').fill('Passw0rd!');
+    await page.getByLabel('كود تطبيق التحقق').fill('123456');
+    await page.getByRole('button', { name: 'دخول' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('نظرة عامة');
+    const waiting = page.getByRole('list', { name: 'مستني قرارك' });
+    await expect(waiting.getByRole('link')).toHaveCount(6);
+    const menu = page.getByRole('navigation', { name: 'قايمة الإدارة' });
+    await expect(menu.getByRole('link', { name: 'نظرة عامة' })).toHaveAttribute('aria-current', 'page');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await waiting.getByRole('link', { name: /وظايف للمراجعة/ }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('مراجعة الوظايف');
+  });
+  test('E73 the company list is searched by name and filtered by verification', async ({ page }, info) => {
+    await signIn(page, adminOf(info.project.name));
+    await page.goto('/admin/companies/all');
+    await page.getByLabel('دوّر باسم الشركة أو صاحبها').fill('مفيش شركة بالاسم ده');
+    await page.getByRole('button', { name: 'بحث' }).click();
+    await expect(page.getByText('مفيش شركات بالبحث ده.')).toBeVisible();
   });
 });

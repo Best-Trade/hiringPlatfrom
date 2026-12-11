@@ -8,7 +8,7 @@ import { absenceAnswer } from './actions';
 export const dynamic = 'force-dynamic';
 // The address holds the credential: keep it out of search engines and out of any Referer header (rule K2).
 export const metadata = {
-  title: 'ردّك على الغياب — منصة التوظيف بالدليل',
+  title: 'ردّك على الغياب — وظفني',
   robots: { index: false, follow: false },
   referrer: 'no-referrer' as const,
 };

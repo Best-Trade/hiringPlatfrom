@@ -5,7 +5,7 @@ import { requireStaffToken } from '../../../lib/staff-session';
 import { hireOutcomeAction } from '../account-actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'نتايج التعيين — منصة التوظيف بالدليل' };
+export const metadata = { title: 'نتايج التعيين — وظفني' };
 
 const COUNT_ORDER = ['pending', 'retained_successful', 'retained_not_successful', 'not_retained', 'not_measurable'];
 

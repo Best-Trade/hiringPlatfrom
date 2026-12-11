@@ -5,7 +5,7 @@ import { Outcome } from '../outcome';
 import { resolveAppealAction } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'الاعتراضات — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'الاعتراضات — وظفني', robots: { index: false, follow: false } };
 
 export default async function Appeals({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

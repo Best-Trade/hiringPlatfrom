@@ -6,7 +6,7 @@ import { appStatusLabel, checkLabel, dateLabel } from '../../../../../lib/labels
 import { requireStaffToken } from '../../../../../lib/staff-session';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'القايمة المختصرة — منصة التوظيف بالدليل' };
+export const metadata = { title: 'القايمة المختصرة — وظفني' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
