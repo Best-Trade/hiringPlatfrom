@@ -44,6 +44,8 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   'POST /v1/auth/staff/password-setup',
   // Batch 9: the public job page, the sectors, and the company contact form
   'GET /v1/public/categories',
+  'GET /v1/public/internship-programs',
+  'GET /v1/public/internships',
   'GET /v1/public/jobs/:slug',
   'POST /v1/public/company-leads',
   'POST /v1/auth/refresh',

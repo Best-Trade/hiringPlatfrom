@@ -22,6 +22,7 @@ const GROUPS = [
     links: [
       { href: '/admin/companies', label: 'شركة جديدة', exact: true },
       { href: '/admin/companies/all', label: 'التوثيق والاشتراكات' },
+      { href: '/admin/internships', label: 'دفعات التدريب' },
     ],
   },
   {

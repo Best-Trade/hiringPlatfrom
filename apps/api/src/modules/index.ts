@@ -9,6 +9,7 @@ import { registerDocumentRoutes, registerTrustRoutes } from './trust-safety/inde
 import { registerAdminRoutes, registerJobRunRoutes } from './platform/index.js';
 import { registerOrganizationRoutes } from './organizations/index.js';
 import { registerPostHireRoutes, registerProbationRoutes } from './post-hire/index.js';
+import { registerInternshipRoutes } from './internships/index.js';
 
 export { registerAuthRoutes, type AuthDeps } from './identity/index.js';
 export { MAX_DOCUMENT_BYTES } from './trust-safety/index.js';
@@ -31,5 +32,6 @@ export function registerModuleRoutes(app: Router, deps: ModuleDeps): void {
   registerOrganizationRoutes(app, deps);
   registerPostHireRoutes(app, deps);
   registerProbationRoutes(app, deps);
+  registerInternshipRoutes(app, deps);
   registerAdminRoutes(app, deps);
 }

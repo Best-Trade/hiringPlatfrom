@@ -293,6 +293,18 @@ const myAppealList = {};
 const profiles = {};
 const settingsOf = {};
 const offersOf = {};
+const internshipsOf = {};
+const PROGRAM = {
+  id: 'p1',
+  slug: 'ai-content-1',
+  title: 'دفعة صناع المحتوى التجريبية',
+  category: 'content',
+  starts_on: '2027-03-01',
+  weeks: 8,
+  max_companies: 5,
+  max_interns: 12,
+  shared_session: null,
+};
 const hireOf = {};
 const employeesOf = {};
 const linkOffers = {};
@@ -583,6 +595,45 @@ createServer(async (req, res) => {
     }
     Object.assign(offer, await readBody(req));
     return res.end(JSON.stringify(offer));
+  }
+  if (path === '/v1/public/internship-programs') return res.end(JSON.stringify([PROGRAM]));
+  if (path === '/v1/public/internships')
+    return res.end(
+      JSON.stringify([
+        {
+          id: 'n1',
+          program_slug: PROGRAM.slug,
+          program_title: PROGRAM.title,
+          title: 'متدرب محتوى',
+          company_name: 'شركة تجريبية',
+          workplace: 'hybrid',
+          city: null,
+          hours_per_week: 25,
+          starts_on: PROGRAM.starts_on,
+          weeks: 8,
+          stipend_monthly: 4000,
+          stipend_total: 7466,
+          seats_left: 2,
+        },
+      ]),
+    );
+  if (/^\/v1\/employer\/(internships(\/.+)?|mentors|internship-programs)$/.test(path)) {
+    const who = /^Bearer sat-(owner[23]?|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    const mine = (internshipsOf[who] ??= []);
+    if (path === '/v1/employer/mentors') return res.end(JSON.stringify([{ id: 'm1', full_name: 'مدرب تجريبي' }]));
+    if (path === '/v1/employer/internship-programs') return res.end(JSON.stringify([PROGRAM]));
+    if (path === '/v1/employer/internships') {
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        mine.push({ ...b, id: `n${mine.length + 1}`, status: 'draft' });
+        res.statusCode = 201;
+        return res.end(JSON.stringify(mine.at(-1)));
+      }
+      return res.end(JSON.stringify(mine));
+    }
+    if (path.endsWith('/publish')) mine.at(-1).status = 'published';
+    return res.end('{}');
   }
   if (path === '/v1/auth/refresh') {
     const b = await readBody(req);

@@ -4,6 +4,7 @@ const PROBLEMS: Record<string, string> = {
   reason_required: 'اختار السبب.',
   phone_call_required: 'لازم تسجّل مكالمة ناجحة الأول.',
   verification_not_pending: 'الشركة مش مستنية توثيق.',
+  program_incomplete: 'اكتب الاسم والرابط وتاريخ البداية.',
   note_required: 'اكتب 10 حروف على الأقل.',
   number_required: 'اكتب رقم صحيح.',
   setting_out_of_range: 'الرقم برة الحدود المسموحة.',

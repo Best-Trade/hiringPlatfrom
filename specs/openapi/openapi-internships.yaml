@@ -179,6 +179,22 @@ paths:
         '409': { description: اتبعت قبل كده }
 
   # ------------------------------------------------------------------ employer
+  /employer/mentors:
+    get:
+      tags: [employer-internships]
+      operationId: listMentors
+      summary: موظفين الشركة اللي ينفع يبقوا مدربين
+      x-roles: [company_owner, recruiter]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { type: object, required: [id, full_name], properties: { id: { type: string, format: uuid }, full_name: { type: string } } } } } } }
+  /employer/internship-programs:
+    get:
+      tags: [employer-internships]
+      operationId: listProgramsForCompany
+      summary: الدفعات اللي بتستقبل تدريبات
+      x-roles: [company_owner, recruiter]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Program' } } } } }
   /employer/internships:
     get:
       tags: [employer-internships]
