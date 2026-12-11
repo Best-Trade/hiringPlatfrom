@@ -1863,6 +1863,12 @@ main.card-page .choices.stacked .choice {
   color: var(--amber);
 }
 
+a.tap {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap);
+}
+
 /* ==== First 90 days (docs/product/source/3-First-90-Days/screens). ==== */
 .kicker {
   margin: 0;
@@ -1993,4 +1999,102 @@ main.card-page .choices.stacked .choice {
 
 .rows .row-head h3 {
   overflow-wrap: anywhere;
+}
+
+/* ==== The internship tracker (docs/product/source/4-Internships/screens/INTracker). ==== */
+.intern-picker {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-block: 2px;
+  margin-block-end: 1rem;
+}
+
+main .intern-picker a {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-block-size: var(--tap);
+  min-inline-size: 9rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+main .intern-picker a[aria-current='page'] {
+  border: 2px solid var(--brand);
+  background: var(--brand-soft);
+}
+
+.intern-picker span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.intern-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.intern-head h2,
+.intern-head p {
+  margin: 0;
+}
+
+.intern-head .avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+.intern-head .weeks {
+  flex: 1 1 12rem;
+  max-inline-size: 20rem;
+  margin-inline-start: auto;
+}
+
+.intern-head .weeks progress {
+  margin: 0;
+}
+
+main .filters a[aria-current='page'] {
+  border-color: var(--night);
+  background: var(--night);
+}
+
+.rows.plan > li {
+  display: grid;
+  gap: 0.25rem 1rem;
+  align-items: center;
+}
+
+.plan-weeks {
+  color: var(--brand);
+  font-weight: 700;
+}
+
+@media (min-width: 52rem) {
+  .rows.plan > li {
+    grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.4fr) 7rem;
+  }
+}
+
+.rows.plan .pill {
+  justify-self: start;
+}
+
+.panel .form.review-box {
+  margin-block-start: 0.5rem;
+  padding: 0.875rem;
+  border-radius: 12px;
+  background: var(--page);
 }

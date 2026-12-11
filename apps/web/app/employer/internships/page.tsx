@@ -21,6 +21,9 @@ export default async function Internships({ searchParams }: { searchParams: Prom
           + تدريب جديد
         </Link>
       </div>
+      <p className="crumb">
+        <Link href={`${HERE}/tracker`}>متابعة المتدربين</Link>
+      </p>
       {sp.published ? (
         <p className="notice" role="status">
           نشرنا التدريب.
@@ -42,7 +45,11 @@ export default async function Internships({ searchParams }: { searchParams: Prom
           {data.map((i) => (
             <li key={i.id} className="row-head">
               <div>
-                <h2>{i.title}</h2>
+                <h2>
+                  <Link className="tap" href={`${HERE}/${i.id}`}>
+                    {i.title}
+                  </Link>
+                </h2>
                 <p className="hint">
                   يبدأ {dateLabel(i.starts_on)} · {numberLabel(i.weeks)} أسابيع · {numberLabel(i.seats)} أماكن ·{' '}
                   {numberLabel(i.stipend_monthly)} جنيه في الشهر

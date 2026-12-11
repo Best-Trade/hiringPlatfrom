@@ -71,6 +71,9 @@ export default async function PublicInternships() {
                 <span>{workplaceLabel(i.workplace)}</span>
               </p>
               <p className="hint">الإجمالي طول التدريب: {numberLabel(i.stipend_total)} جنيه</p>
+              <Link className="button" href={`/internships/${i.id}/apply`}>
+                قدّم
+              </Link>
             </li>
           ))}
         </ul>
@@ -82,7 +85,9 @@ export default async function PublicInternships() {
           <li>الشركة بتدفعلك مباشرة، ولو ما وصلتش بنراجع البلاغ.</li>
           <li>التدريب بيقوّي فرصتك، بس مش وعد بشغل.</li>
         </ul>
-        <p className="hint">التقديم من الموقع هيفتح قريب.</p>
+        <p className="crumb">
+          <Link href="/me/internships">تدريبي</Link>
+        </p>
       </section>
     </main>
   );

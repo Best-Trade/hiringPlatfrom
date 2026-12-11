@@ -294,6 +294,8 @@ const profiles = {};
 const settingsOf = {};
 const offersOf = {};
 const internshipsOf = {};
+const internOf = {};
+const trackOf = {};
 const PROGRAM = {
   id: 'p1',
   slug: 'ai-content-1',
@@ -617,6 +619,75 @@ createServer(async (req, res) => {
         },
       ]),
     );
+  if (/^\/v1\/me\/(internship-applications|placements|stipends\/.+|placements\/.+)(\/.*)?$/.test(path)) {
+    const phone = /^Bearer at-(\+\d+)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!phone) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    const st = (internOf[phone] ??= {
+      applications: [],
+      placement: {
+        id: 'pl1',
+        status: 'pending_terms',
+        starts_on: '2027-03-01',
+        ends_on: '2027-04-25',
+        stipend_monthly: 4000,
+        stipends: [{ id: 's1', period_no: 1, amount: 4000, due_on: '2027-03-30', status: 'marked_paid' }],
+        mentor_reviews: [],
+        deliverables: [],
+      },
+    });
+    if (path === '/v1/me/internship-applications') {
+      if (req.method === 'POST') {
+        await readBody(req);
+        st.applications.push({ id: 'a1', internship_id: 'n1', status: 'submitted', created_at: '2026-12-09T10:00:00.000Z' });
+        res.statusCode = 201;
+        return res.end(JSON.stringify(st.applications.at(-1)));
+      }
+      return res.end(JSON.stringify(st.applications));
+    }
+    if (path.endsWith('/accept-terms')) st.placement.status = 'active';
+    else if (path.endsWith('/confirm')) st.placement.stipends[0].status = 'confirmed';
+    else if (path.endsWith('/deliverables')) {
+      const b = await readBody(req);
+      st.placement.deliverables.push({ id: 'd1', title: b.title, link: b.link, accepted: null, mentor_feedback: null });
+      res.statusCode = 201;
+    }
+    return res.end(JSON.stringify(path === '/v1/me/placements' ? [st.placement] : st.placement));
+  }
+  if (
+    /^\/v1\/employer\/(placements(\/.+)?|stipends\/.+|deliverables\/.+|mentor-reviews\/.+|internships\/[^/]+\/applications|internship-applications\/.+)$/.test(
+      path,
+    )
+  ) {
+    const who = /^Bearer sat-(owner[23]?|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    const st = (trackOf[who] ??= {
+      applicant: {
+        id: 'ap1',
+        internship_id: 'n1',
+        status: 'submitted',
+        motivation: 'بحب المحتوى',
+        entry_task_answer: 'تلات أفكار',
+        created_at: '2026-12-09T10:00:00.000Z',
+      },
+      placement: {
+        id: 'pl1',
+        internship_id: 'n1',
+        title: 'متدرب محتوى',
+        status: 'active',
+        starts_on: '2027-03-01',
+        ends_on: '2027-04-25',
+        stipend_monthly: 4000,
+        stipends: [{ id: 's1', period_no: 1, amount: 4000, due_on: '2027-03-30', status: 'due' }],
+        mentor_reviews: [],
+        deliverables: [{ id: 'd1', title: 'خطة المحتوى', link: 'https://example.test/plan', accepted: null, mentor_feedback: null }],
+      },
+    });
+    if (path.endsWith('/applications')) return res.end(JSON.stringify([st.applicant]));
+    if (path.endsWith('/decision')) st.applicant.status = (await readBody(req)).decision === 'accept' ? 'accepted' : 'rejected';
+    if (path.endsWith('/mark-paid')) st.placement.stipends[0].status = 'marked_paid';
+    if (path.endsWith('/review')) Object.assign(st.placement.deliverables[0], { accepted: (await readBody(req)).accepted });
+    return res.end(JSON.stringify(path === '/v1/employer/placements' ? [st.placement] : {}));
+  }
   if (/^\/v1\/employer\/(internships(\/.+)?|mentors|internship-programs)$/.test(path)) {
     const who = /^Bearer sat-(owner[23]?|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
     if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
