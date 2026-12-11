@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { ApiError, listPublicJobs, type PublicJob } from '../lib/api';
+import { CATEGORY_LABELS } from '../lib/job-form';
 import { employmentLabel, workplaceLabel } from '../lib/labels';
 
 export const dynamic = 'force-dynamic';
+
+const POPULAR = ['social_media', 'content', 'design', 'sales', 'accounting', 'customer_service'];
 
 /** The newest jobs. The home page still works when they cannot be loaded. */
 async function latestJobs(): Promise<PublicJob[]> {
@@ -31,6 +34,14 @@ export default async function Home() {
             </button>
           </div>
         </form>
+        <nav className="popular" aria-label="الأكثر بحثًا">
+          <span>الأكثر بحثًا:</span>
+          {POPULAR.map((c) => (
+            <Link key={c} href={`/jobs?category=${c}`}>
+              {CATEGORY_LABELS[c]}
+            </Link>
+          ))}
+        </nav>
         <Link className="button secondary" href="/jobs">
           شوف الوظايف
         </Link>

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getDashboard, loadForPage } from '../../../lib/company';
-import { numberLabel } from '../../../lib/labels';
+import { jobStatusLabel, numberLabel } from '../../../lib/labels';
 import { Unavailable } from '../../../lib/page-state';
 import { requireStaffToken } from '../../../lib/staff-session';
 
@@ -24,50 +24,35 @@ export default async function DashboardPage() {
   const token = await requireStaffToken(here);
   const { data: d, forbidden } = await loadForPage(getDashboard(token), here);
   return (
-    <main>
-      <h1>المؤشرات</h1>
+    <main className="wide">
+      <div className="page-head">
+        <h1>المؤشرات</h1>
+        <Link className="button" href="/employer/jobs/new">
+          + وظيفة جديدة
+        </Link>
+      </div>
       {!d ? (
         <Unavailable here={here} forbidden={forbidden} what="المؤشرات" />
       ) : (
         <>
-          <section aria-label="محتاج تتصرف فيه">
-            <h2>محتاج تتصرف فيه</h2>
-            {d.action_items.length === 0 ? (
-              <p>مفيش حاجة مستنياك دلوقتي.</p>
-            ) : (
-              <ul className="jobs">
-                {d.action_items.map((a) => (
-                  <li key={a.kind} className="job">
-                    <h3>
-                      <Link href={ACTIONS[a.kind]?.href ?? '/employer'}>
-                        {ACTIONS[a.kind]?.label ?? 'شغل محتاج متابعة'}: {numberLabel(a.count)}
-                      </Link>
-                    </h3>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
           <section aria-label="الأرقام">
-            <h2>الأرقام</h2>
-            <p className="hint">كل رقم من القياس الفعلي، ولو مفيش بيانات كفاية بنقولك بدل ما نخمّن.</p>
-            <dl>
-              <div>
+            <dl className="metrics">
+              <div className="metric main-metric">
                 <dt>الوقت لحد قايمة مختصرة مؤهلة</dt>
-                <dd>
-                  {n(d.time_to_qualified_shortlist_days, 'يوم')}
-                  {d.baseline_time_to_shortlist_days !== null ? ` (قبل المنصة: ${dec.format(d.baseline_time_to_shortlist_days)} يوم)` : ''}
-                </dd>
+                <dd>{n(d.time_to_qualified_shortlist_days, 'يوم')}</dd>
+                {d.baseline_time_to_shortlist_days !== null ? (
+                  <dd className="metric-note">قبل المنصة: {dec.format(d.baseline_time_to_shortlist_days)} يوم</dd>
+                ) : null}
               </div>
-              <div>
+              <div className="metric">
                 <dt>ساعات موارد بشرية اتوفرت</dt>
                 <dd>{n(d.hr_hours_saved, 'ساعة')}</dd>
               </div>
-              <div>
+              <div className="metric">
                 <dt>حضور المقابلات</dt>
                 <dd>{n(d.interview_attendance_pct, 'في المية')}</dd>
               </div>
-              <div>
+              <div className="metric">
                 <dt>استمرار المعيّنين بعد 90 يوم</dt>
                 <dd>
                   {d.retention_90d
@@ -76,7 +61,54 @@ export default async function DashboardPage() {
                 </dd>
               </div>
             </dl>
+            <p className="hint">كل رقم من القياس الفعلي، ولو مفيش بيانات كفاية بنقولك بدل ما نخمّن.</p>
           </section>
+
+          <section className="panel" aria-label="محتاج تتصرف فيه">
+            <h2>محتاج قرارك</h2>
+            {d.action_items.length === 0 ? (
+              <p>مفيش حاجة مستنياك دلوقتي.</p>
+            ) : (
+              <ul className="actions-list">
+                {d.action_items.map((a, i) => (
+                  <li key={a.kind} className={`tone-${i % 3}`}>
+                    <Link href={ACTIONS[a.kind]?.href ?? '/employer'}>
+                      {ACTIONS[a.kind]?.label ?? 'شغل محتاج متابعة'}: {numberLabel(a.count)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {d.jobs?.length ? (
+            <section className="panel" aria-label="وظايفك">
+              <h2>وظايفك</h2>
+              <ul className="rows">
+                {d.jobs.map((j) => (
+                  <li key={j.id}>
+                    <div className="row-head">
+                      <h3>
+                        <Link href={`/employer/jobs/${j.id}`}>{j.title}</Link>
+                      </h3>
+                      <span className="pill off">{jobStatusLabel(j.status)}</span>
+                    </div>
+                    <ul className="counts">
+                      <li>
+                        <strong>{numberLabel(j.applications)}</strong> قدّموا
+                      </li>
+                      <li>
+                        <strong>{numberLabel(j.new_applications)}</strong> جداد
+                      </li>
+                      <li>
+                        <strong>{numberLabel(j.shortlisted)}</strong> في القايمة المختصرة
+                      </li>
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </>
       )}
     </main>
