@@ -548,10 +548,10 @@ test.describe('E33-E40 team and hire results', () => {
     await signIn(page, ownerOf(info.project.name));
     await page.goto('/employer/team');
     await page.getByLabel('الإيميل').fill('not-an-email@');
-    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
+    await page.getByRole('button', { name: 'ادعو العضو' }).click();
     await expect(page.locator('p.error')).toContainText('اكتب إيميل صحيح');
     await page.getByLabel('الإيميل').fill('new1@example.test');
-    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
+    await page.getByRole('button', { name: 'ادعو العضو' }).click();
     await expect(page.locator('p.error')).toContainText('اختار الدور');
     await expect(page.getByLabel('الإيميل')).toHaveValue('new1@example.test');
   });
@@ -560,16 +560,18 @@ test.describe('E33-E40 team and hire results', () => {
     await page.goto('/employer/team');
     await page.getByLabel('الإيميل').fill('taken@example.test');
     await page.getByLabel('الدور').selectOption('recruiter');
-    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
+    await page.getByRole('button', { name: 'ادعو العضو' }).click();
     await expect(page.locator('p.error')).toContainText('الإيميل ده مستخدم');
     await page.getByLabel('الإيميل').fill('new2@example.test');
     await page.getByLabel('الدور').selectOption('dept_manager');
-    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
-    await expect(page.getByRole('status')).toContainText('بعتنا الدعوة');
+    await page.getByRole('button', { name: 'ادعو العضو' }).click();
+    await expect(page.getByRole('status')).toContainText('عملنا الدعوة');
+    await expect(page.getByRole('textbox', { name: /لينك عمل الباسورد/ })).toHaveValue(/staff\/setup\//);
+    expect(page.url()).not.toContain('staff/setup');
     await expect(page.getByText('مدير قسم — الدعوة اتبعتت')).toBeVisible();
     await page.getByLabel('الإيميل').fill('new3@example.test');
     await page.getByLabel('الدور').selectOption('recruiter');
-    await page.getByRole('button', { name: 'ابعت الدعوة' }).click();
+    await page.getByRole('button', { name: 'ادعو العضو' }).click();
     await expect(page.locator('p.error')).toContainText('وصلت للحد الأقصى');
   });
   test('E36 hire results show counts and the API result only', async ({ page }, info) => {

@@ -4,7 +4,6 @@ import { redirect } from 'next/navigation';
 import { ApiError } from '../../lib/api';
 import {
   cancelSubscription,
-  inviteTeamMember,
   requestVerification,
   resolveAppeal,
   respondToHide,
@@ -60,29 +59,6 @@ export async function resolveAppealAction(form: FormData): Promise<void> {
   if (!note) redirect('/employer/appeals?problem=note_required');
   await run('/employer/appeals', 'resolved', (t) =>
     resolveAppeal(id, { decision: decision as 'accepted' | 'rejected', resolution_note: note }, t),
-  );
-}
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export async function inviteTeamAction(form: FormData): Promise<void> {
-  const email = String(form.get('email') ?? '').trim();
-  const role = String(form.get('role') ?? '');
-  const jobIds = form
-    .getAll('job_ids')
-    .map(String)
-    .filter((j) => UUID.test(j));
-  const keep = `&email=${encodeURIComponent(email)}&role=${encodeURIComponent(role)}`;
-  if (!EMAIL.test(email) || email.length > 254) redirect(`/employer/team?problem=email_bad${keep}`);
-  if (role !== 'recruiter' && role !== 'dept_manager') redirect(`/employer/team?problem=role_bad${keep}`);
-  await run(
-    '/employer/team',
-    'invited',
-    (t) =>
-      inviteTeamMember(
-        { email, role: role as 'recruiter' | 'dept_manager', ...(role === 'dept_manager' && jobIds.length ? { job_ids: jobIds } : {}) },
-        t,
-      ),
-    keep,
   );
 }
 

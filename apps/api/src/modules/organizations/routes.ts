@@ -2,6 +2,7 @@ import { withSession } from '../../db/session.js';
 import { idParam, readBody, readQuery, requireActor, type ModuleDeps } from '../../http/route-kit.js';
 import type { Router } from '../../types.js';
 import { registerHireRoutes } from './hire.routes.js';
+import { registerTeamRoutes } from './team.routes.js';
 import { OrganizationService } from './organization.service.js';
 import { CompanyInput, LeadInput, LeadsQuery } from './schemas.js';
 
@@ -9,6 +10,7 @@ import { CompanyInput, LeadInput, LeadsQuery } from './schemas.js';
 export function registerOrganizationRoutes(app: Router, deps: ModuleDeps): void {
   const { db, webBaseUrl } = deps;
   registerHireRoutes(app, deps);
+  registerTeamRoutes(app, deps);
 
   // Public: anyone. The same phone within a day is one lead (the database decides), so a retry is harmless.
   app.post('/public/company-leads', async (c) => {

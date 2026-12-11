@@ -300,7 +300,7 @@ export interface AuditEntry {
 export const getAuditLog = (token: string, cursor?: string) =>
   call<AuditEntry[]>(`/v1/company/audit-log${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { token });
 
-// ---- team and hire results (not in the real API yet: see docs/phase-4/BATCH-4-COMPANY.md)
+// ---- team and hire results
 export interface TeamMember {
   id: string;
   name: string;
@@ -310,7 +310,7 @@ export interface TeamMember {
 }
 export const listTeam = (token: string) => call<TeamMember[]>('/v1/company/team', { token });
 export const inviteTeamMember = (body: { email: string; role: 'recruiter' | 'dept_manager'; job_ids?: string[] }, token: string) =>
-  call<unknown>('/v1/company/team', { method: 'POST', token, body });
+  call<{ id: string; setup_link: string }>('/v1/company/team', { method: 'POST', token, body });
 
 export type HireResultCode = 'pending' | 'not_retained' | 'retained_successful' | 'retained_not_successful' | 'not_measurable';
 export interface HireResults {

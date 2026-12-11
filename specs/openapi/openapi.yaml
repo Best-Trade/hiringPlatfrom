@@ -1119,7 +1119,21 @@ paths:
       operationId: listTeam
       x-roles: [company_owner]
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, email, role, status]
+                  properties:
+                    id: { type: string, format: uuid }
+                    name: { type: string }
+                    email: { type: string }
+                    role: { type: string, enum: [company_owner, recruiter, dept_manager] }
+                    status: { type: string, enum: [invited, active, disabled] }
     post:
       tags: [employer]
       operationId: inviteTeamMember
@@ -1136,7 +1150,17 @@ paths:
                 role: { type: string, enum: [recruiter, dept_manager] }
                 job_ids: { type: array, items: { type: string, format: uuid } }
       responses:
-        '201': { description: OK }
+        '201':
+          description: اتعملت الدعوة. اللينك بيظهر مرة واحدة (72 ساعة) وصاحب الشركة بيبعته للعضو
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, setup_link]
+                properties:
+                  id: { type: string, format: uuid }
+                  setup_link: { type: string, format: uri }
+        '409': { description: email_taken أو plan_team_limit }
   /company/audit-log:
     get:
       tags: [employer]
