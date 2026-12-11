@@ -1110,7 +1110,7 @@ createServer(async (req, res) => {
         status: 'invited',
       });
       res.statusCode = 201;
-      return res.end(JSON.stringify({ ok: true }));
+      return res.end(JSON.stringify({ id: st.team.at(-1).id, setup_link: `https://web.example.test/staff/setup/${'c'.repeat(43)}` }));
     }
     if (path === '/v1/company/hire-results') {
       if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');

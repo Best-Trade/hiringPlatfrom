@@ -1,75 +1,86 @@
 import { listCompanyJobs, listTeam, loadForPage } from '../../../lib/company';
-import { teamRoleLabel, teamStatusLabel } from '../../../lib/labels';
-import { Flash, NotReady, Unavailable } from '../../../lib/page-state';
+import { numberLabel, teamRoleLabel, teamStatusLabel } from '../../../lib/labels';
+import { Unavailable } from '../../../lib/page-state';
 import { requireStaffToken } from '../../../lib/staff-session';
-import { inviteTeamAction } from '../account-actions';
+import { InviteForm } from './invite-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'الفريق — وظفني' };
+export const metadata = { title: 'الفريق والصلاحيات — وظفني' };
 
-type Sp = Record<string, string | string[] | undefined>;
-const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '');
+// What each role may do, as the API enforces it.
+const PERMISSIONS: [string, boolean, boolean, boolean][] = [
+  ['إنشاء وظايف وإرسالها للمراجعة', true, true, false],
+  ['فتح بيانات التواصل مع المرشحين', true, true, false],
+  ['نقل المرشحين بين المراحل', true, true, false],
+  ['مشاهدة المتقدمين على وظايفه', true, true, true],
+  ['دعوة أعضاء وإدارة الاشتراك', true, false, false],
+];
+const mark = (yes: boolean) => (yes ? '✓' : '—');
 
-export default async function Team({ searchParams }: { searchParams: Promise<Sp> }) {
+export default async function Team() {
   const here = '/employer/team';
   const token = await requireStaffToken(here);
-  const sp = await searchParams;
-  const { data: team, forbidden, notReady } = await loadForPage(listTeam(token), here, { missingIsNotReady: true });
+  const { data: team, forbidden } = await loadForPage(listTeam(token), here);
   const jobs = team ? await loadForPage(listCompanyJobs(token), here) : { data: null };
-  const role = one(sp.role) === 'recruiter' ? 'recruiter' : one(sp.role) === 'dept_manager' ? 'dept_manager' : '';
   return (
-    <main>
-      <h1>الفريق</h1>
-      <Flash sp={sp} done={{ invited: 'بعتنا الدعوة على الإيميل.' }} />
-      {notReady ? (
-        <NotReady what="إدارة الفريق" />
-      ) : !team ? (
+    <main className="wide">
+      <h1>الفريق والصلاحيات</h1>
+      {!team ? (
         <Unavailable here={here} forbidden={forbidden} what="الفريق" />
       ) : (
         <>
-          {team.length === 0 ? (
-            <section className="state" aria-live="polite">
-              <p>لسه مفيش حد في الفريق غيرك.</p>
-            </section>
-          ) : (
-            <ul className="jobs" aria-label="أعضاء الفريق">
+          <section className="panel" aria-labelledby="members">
+            <h2 id="members">أعضاء الفريق ({numberLabel(team.length)})</h2>
+            <ul className="rows people team" aria-label="أعضاء الفريق">
               {team.map((m) => (
-                <li key={m.id} className="job">
-                  <h2>{m.name}</h2>
-                  <p className="facts">{m.email}</p>
-                  <p className="status">
+                <li key={m.id}>
+                  <span className="avatar round" aria-hidden="true">
+                    {m.name.trim().charAt(0)}
+                  </span>
+                  <div>
+                    <h3>{m.name}</h3>
+                    <p className="hint" dir="ltr">
+                      {m.email}
+                    </p>
+                  </div>
+                  <p>
                     {teamRoleLabel(m.role)} — {teamStatusLabel(m.status)}
                   </p>
                 </li>
               ))}
             </ul>
-          )}
-          <h2>ادعو عضو جديد</h2>
-          <form action={inviteTeamAction} className="form" noValidate>
-            <label htmlFor="team-email">الإيميل</label>
-            <input id="team-email" name="email" type="email" dir="ltr" autoComplete="off" defaultValue={one(sp.email)} />
-            <label htmlFor="team-role">الدور</label>
-            <select id="team-role" name="role" defaultValue={role}>
-              <option value="" disabled>
-                اختار الدور
-              </option>
-              <option value="recruiter">مسؤول توظيف</option>
-              <option value="dept_manager">مدير قسم</option>
-            </select>
-            {jobs.data && jobs.data.length > 0 ? (
-              <fieldset>
-                <legend>الوظايف اللي يشوفها مدير القسم</legend>
-                {jobs.data.map((j) => (
-                  <label key={j.id} className="check">
-                    <input type="checkbox" name="job_ids" value={j.id} /> {j.title}
-                  </label>
-                ))}
-              </fieldset>
-            ) : null}
-            <button className="button" type="submit">
-              ابعت الدعوة
-            </button>
-          </form>
+          </section>
+          <div className="pair">
+            <section className="panel" aria-labelledby="invite">
+              <h2 id="invite">ادعو عضو جديد</h2>
+              <InviteForm jobs={jobs.data ?? []} />
+            </section>
+            <section className="panel" aria-labelledby="perms">
+              <h2 id="perms">الصلاحيات</h2>
+              <table className="perms">
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span className="sr-only">الصلاحية</span>
+                    </th>
+                    <th scope="col">صاحب الشركة</th>
+                    <th scope="col">توظيف</th>
+                    <th scope="col">قسم</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {PERMISSIONS.map(([what, owner, recruiter, manager]) => (
+                    <tr key={what}>
+                      <th scope="row">{what}</th>
+                      <td>{mark(owner)}</td>
+                      <td>{mark(recruiter)}</td>
+                      <td>{mark(manager)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
         </>
       )}
     </main>

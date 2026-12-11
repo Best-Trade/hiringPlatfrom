@@ -2098,3 +2098,45 @@ main .filters a[aria-current='page'] {
   border-radius: 12px;
   background: var(--page);
 }
+
+/* ==== Team and permissions (docs/product/source/1-Core/screens/Settings). ==== */
+.people.team h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+@media (min-width: 60rem) {
+  .people.team > li {
+    grid-template-columns: auto minmax(0, 1fr) 16rem;
+  }
+}
+
+table.perms {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.perms th,
+.perms td {
+  padding: 0.5rem 0.25rem;
+  border-block-end: 1px solid var(--line);
+  text-align: center;
+}
+
+.perms th[scope='row'] {
+  font-weight: 400;
+  text-align: start;
+}
+
+.perms td {
+  color: var(--brand);
+}
+
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
