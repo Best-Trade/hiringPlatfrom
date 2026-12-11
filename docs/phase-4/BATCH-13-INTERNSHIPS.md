@@ -13,5 +13,15 @@ An admin opens programs at `/admin/internships`.
 **Database:** migration 027 lets the API insert programs (only an admin passes the existing policy). It must be applied to
 Preview before the admin form works there.
 
-Not yet (part 2): applying, the company's decision, the intern accepting the terms (`INMy`), and the tracker with
-deliverables, mentor reviews and stipends (`INTracker`).
+## Part 2: applying and following
+
+Screens `INMy` and `INTracker`. No database changes.
+
+| #   | Criterion                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------- |
+| E82 | A candidate applies with a few lines and the entry task, accepts the terms, confirms a payment arrived, and hands in work. |
+| E83 | The company reads applicants and accepts, shortlists or rejects them.                                                      |
+| E84 | The company reviews work, marks payments paid, writes the mentor's reviews and ends the internship with an outcome.        |
+
+Not yet: the intern's feedback form, attaching a proof of payment, and the admin's internship reports. The candidate's screen
+does not name the internship: the database does not let a candidate read it (it would need a migration).

@@ -5,7 +5,22 @@ import type { PGlite } from '@electric-sql/pglite';
 import { checkResponse, loadSpec } from '@hiring/contracts';
 import { buildApp } from '../src/app.js';
 import type { Router } from '../src/types.js';
-import { inject, makeTestDb, staffToken, token, testClientIp, JWT_CFG, PEPPER, A, B, OWNER_A, RECRUITER_A, OWNER_B } from './helpers.js';
+import {
+  candidateToken,
+  inject,
+  makeTestDb,
+  staffToken,
+  token,
+  testClientIp,
+  JWT_CFG,
+  PEPPER,
+  A,
+  B,
+  OWNER_A,
+  RECRUITER_A,
+  OWNER_B,
+  CAND,
+} from './helpers.js';
 
 const ADMIN = 'ad000000-0000-0000-0000-0000000000f2';
 const spec = loadSpec();
@@ -111,4 +126,75 @@ test('IN4 the public pages do not exist before launch, and show published places
   assert.equal(list.statusCode, 200, list.body);
   assert.equal(list.json()[0].seats_left, 3);
   await call('GET', '/public/internship-programs', null, undefined, 'listInternshipPrograms');
+});
+
+let applicationId = '';
+let placementId = '';
+
+test('IN5 a candidate applies once; the company accepts, and the payment schedule is made', async () => {
+  await raw.exec(`
+    INSERT INTO app.consent_texts(purpose,version,body_ar,published_at) VALUES ('application_processing','v1','نص', now() - interval '1 day');
+    INSERT INTO app.consents(candidate_id, purpose, text_version) VALUES ('${CAND}','application_processing','v1');`);
+  tokens.cand = await candidateToken();
+  const body = { internship_id: id, motivation: 'I love writing', entry_task_answer: 'Idea one, two, three' };
+  const made = await call('POST', '/me/internship-applications', 'cand', body, 'applyToInternship');
+  assert.equal(made.statusCode, 201, made.body);
+  applicationId = made.json().id;
+  assert.equal((await call('POST', '/me/internship-applications', 'cand', body)).statusCode, 409);
+  await call('GET', '/me/internship-applications', 'cand', undefined, 'listMyInternshipApplications');
+
+  assert.equal((await call('GET', `/employer/internships/${id}/applications`, 'ownerB')).statusCode, 404);
+  await call('GET', `/employer/internships/${id}/applications`, 'ownerA', undefined, 'listInternshipApplications');
+  const decide = `/employer/internship-applications/${applicationId}/decision`;
+  assert.equal((await call('POST', decide, 'ownerA', { decision: 'reject' })).statusCode, 400);
+  const accepted = await call('POST', decide, 'ownerA', { decision: 'accept' });
+  assert.equal(accepted.statusCode, 200, accepted.body);
+  assert.equal(accepted.json().status, 'accepted');
+});
+
+test('IN6 the intern accepts the terms, delivers, and the mentor answers', async () => {
+  const mine = await call('GET', '/me/placements', 'cand', undefined, 'listMyPlacements');
+  assert.equal(mine.statusCode, 200, mine.body);
+  placementId = mine.json()[0].id;
+  assert.equal(mine.json()[0].status, 'pending_terms');
+  assert.equal(mine.json()[0].stipends.length, 2);
+  const ok = await call('POST', `/me/placements/${placementId}/accept-terms`, 'cand', undefined, 'acceptPlacementTerms');
+  assert.equal(ok.statusCode, 200, ok.body);
+  assert.equal(ok.json().status, 'active');
+  assert.equal((await call('POST', `/me/placements/${placementId}/accept-terms`, 'cand')).statusCode, 409);
+
+  const work = await call(
+    'POST',
+    `/me/placements/${placementId}/deliverables`,
+    'cand',
+    { title: 'Calendar', link: 'https://example.test/c' },
+    'submitDeliverable',
+  );
+  assert.equal(work.statusCode, 201, work.body);
+  const review = `/employer/deliverables/${work.json().id}/review`;
+  assert.equal((await call('POST', review, 'ownerB', { accepted: true, feedback: 'Good work' })).statusCode, 404);
+  assert.equal((await call('POST', review, 'ownerA', { accepted: true, feedback: 'Good work' }, 'reviewDeliverable')).statusCode, 200);
+
+  const tracked = await call('GET', '/employer/placements', 'ownerA', undefined, 'listCompanyPlacements');
+  assert.equal(tracked.statusCode, 200, tracked.body);
+  assert.equal(tracked.json()[0].title, 'Content intern');
+  assert.deepEqual((await call('GET', '/employer/placements', 'ownerB')).json(), []);
+  const mentor = tracked.json()[0].mentor_reviews[0].id;
+  assert.equal(
+    (await call('PUT', `/employer/mentor-reviews/${mentor}`, 'ownerA', { rating: 'on_track', note: 'Settling in very well' })).statusCode,
+    200,
+  );
+});
+
+test('IN7 a payment is marked and confirmed; the internship ends with an outcome', async () => {
+  const stipend = (await call('GET', '/me/placements', 'cand')).json()[0].stipends[0].id;
+  assert.equal((await call('POST', `/employer/stipends/${stipend}/mark-paid`, 'ownerB')).statusCode, 404);
+  assert.equal((await call('POST', `/employer/stipends/${stipend}/mark-paid`, 'ownerA', undefined, 'markStipendPaid')).statusCode, 200);
+  const got = await call('POST', `/me/stipends/${stipend}/confirm`, 'cand', { received: true }, 'confirmStipend');
+  assert.equal(got.statusCode, 200, got.body);
+  assert.equal(got.json().status, 'confirmed');
+  const end = `/employer/placements/${placementId}/complete`;
+  assert.equal((await call('POST', end, 'ownerA', { outcome: 'recommendation' })).statusCode, 422);
+  assert.equal((await call('POST', end, 'ownerA', { outcome: 'completed_no_offer' })).statusCode, 200);
+  assert.equal((await call('POST', end, 'ownerA', { outcome: 'completed_no_offer' })).statusCode, 422);
 });

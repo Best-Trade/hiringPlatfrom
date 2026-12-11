@@ -5,6 +5,10 @@ const PROBLEMS: Record<string, string> = {
   outcome_required: 'اختار القرار.',
   end_reason_required: 'اختار سبب الإنهاء.',
   probation_already_decided: 'القرار اتاخد قبل كده.',
+  mentor_note: 'اختار التقييم واكتب ملاحظة 10 حروف على الأقل.',
+  feedback_required: 'اكتب ملاحظتك على التسليم.',
+  recommendation_short: 'اكتب التوصية (30 حرف على الأقل).',
+  no_seats_left: 'مفيش أماكن فاضية.',
   forbidden: 'مالكش صلاحية للخطوة دي.',
   failed: 'حصل خطأ ومقدرناش نكمّل. جرّب تاني.',
 };

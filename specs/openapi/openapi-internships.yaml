@@ -564,6 +564,7 @@ components:
         internship_id: { type: string, format: uuid }
         status: { type: string, enum: [submitted, shortlisted, accepted, rejected, withdrawn] }
         motivation: { type: [string, 'null'] }
+        entry_task_answer: { type: [string, 'null'] }
         entry_task_submitted_at: { type: [string, 'null'], format: date-time }
         created_at: { type: string, format: date-time }
     StipendPayment:
@@ -595,6 +596,7 @@ components:
       type: object
       required: [id, internship_id, status, starts_on, ends_on, stipend_monthly]
       properties:
+        title: { type: [string, 'null'], description: 'اسم التدريب (للشركة بس)' }
         id: { type: string, format: uuid }
         internship_id: { type: string, format: uuid }
         status: { type: string, enum: [pending_terms, active, completed, ended_early] }
@@ -607,6 +609,7 @@ components:
           items:
             type: object
             properties:
+              id: { type: string, format: uuid }
               week_no: { type: integer }
               due_on: { type: string, format: date }
               rating: { type: [string, 'null'] }

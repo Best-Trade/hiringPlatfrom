@@ -19,5 +19,5 @@ export async function staffAct(here: string, act: (token: string) => Promise<Res
     if (!(e instanceof ApiError)) throw e;
     outcome = 'problem=failed';
   }
-  redirect(`${here}?${outcome}`);
+  redirect(`${here}${here.includes('?') ? '&' : '?'}${outcome}`);
 }

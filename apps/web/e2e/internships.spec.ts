@@ -40,3 +40,45 @@ test('E81 the public page lists the places with their pay', async ({ page }) => 
   await expect(page.getByRole('list', { name: 'أماكن التدريب' })).toContainText('شركة تجريبية');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
+
+const INTERNSHIP = '95000000-0000-4000-8000-000000000001';
+
+test('E82 a candidate applies, accepts the terms, says the pay arrived and hands in work', async ({ page }, info) => {
+  const phone = `0101${info.project.name === 'desktop' ? 2 : 1}640000`;
+  await page.goto('/login?next=%2Finternships%2Fn1%2Fapply');
+  await page.getByLabel('رقم الموبايل').fill(phone);
+  await page.getByRole('button', { name: 'ابعتلي الكود' }).click();
+  await page.getByLabel('كود التحقق').fill('123456');
+  await page.getByRole('button', { name: 'دخول' }).click();
+  await page.getByRole('button', { name: 'ابعت طلب التدريب' }).click();
+  await expect(page.locator('p.error')).toContainText('ليه عايز');
+  await page.getByLabel('ليه المجال ده؟ (سطرين)').fill('بحب كتابة المحتوى');
+  await page.getByLabel('إجابة مهمة الدخول').fill('تلات أفكار لمنتج');
+  await page.getByRole('button', { name: 'ابعت طلب التدريب' }).click();
+  await expect(page.getByRole('status')).toContainText('طلبك اتبعت');
+  await page.getByRole('button', { name: 'موافق، أبدأ' }).click();
+  await expect(page.getByRole('status')).toContainText('التدريب بدأ');
+  await page.getByRole('button', { name: 'وصلتني' }).click();
+  await expect(page.getByRole('status')).toContainText('وصلت');
+  await page.getByLabel('اسم التسليم').fill('خطة الشهر');
+  await page.getByLabel('اللينك (https)').fill('https://example.test/plan');
+  await page.getByRole('button', { name: 'ابعت للمدرب' }).click();
+  await expect(page.getByRole('status')).toContainText('بعتنا تسليمك');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test('E83-E84 the company accepts an applicant, reviews work and marks the pay', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one account, one project');
+  await signIn(page, `/employer/internships/${INTERNSHIP}`);
+  await page.getByRole('button', { name: 'اقبله' }).click();
+  await expect(page.getByRole('status')).toContainText('اتسجّل');
+  await page.goto('/employer/internships/tracker');
+  await page.getByRole('button', { name: 'اقبل', exact: true }).click();
+  await expect(page.locator('p.error')).toContainText('ملاحظتك');
+  await page.getByLabel('ملاحظتك على التسليم').fill('شغل ممتاز');
+  await page.getByRole('button', { name: 'اقبل', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('اتسجّل');
+  await page.getByRole('navigation', { name: 'أقسام المتابعة' }).getByRole('link', { name: 'المكافآت' }).click();
+  await page.getByRole('button', { name: 'دفعتها' }).click();
+  await expect(page.getByText('الشركة دفعتها')).toBeVisible();
+});
