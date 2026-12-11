@@ -9,6 +9,8 @@ const PROBLEMS: Record<string, string> = {
   feedback_required: 'اكتب ملاحظتك على التسليم.',
   recommendation_short: 'اكتب التوصية (30 حرف على الأقل).',
   no_seats_left: 'مفيش أماكن فاضية.',
+  talent_pool_consent_missing: 'المرشح لسه ما وافقش إنكم تحتفظوا ببياناته. هو اللي يوافق من «طلباتي».',
+  talent_pool_not_in_plan: 'بنك المواهب مش في باقتكم.',
   forbidden: 'مالكش صلاحية للخطوة دي.',
   failed: 'حصل خطأ ومقدرناش نكمّل. جرّب تاني.',
 };

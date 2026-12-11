@@ -295,6 +295,8 @@ const settingsOf = {};
 const offersOf = {};
 const internshipsOf = {};
 const internOf = {};
+const poolOf = {};
+const poolConsent = new Set();
 const trackOf = {};
 const PROGRAM = {
   id: 'p1',
@@ -705,6 +707,48 @@ createServer(async (req, res) => {
     }
     if (path.endsWith('/publish')) mine.at(-1).status = 'published';
     return res.end('{}');
+  }
+  const mineOffer = /^\/v1\/me\/applications\/([^/]+)\/talent-pool$/.exec(path);
+  if (mineOffer) {
+    const phone = /^Bearer at-(\+\d+)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!phone) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    const key = `${phone}:${mineOffer[1]}`;
+    if (req.method === 'POST') {
+      poolConsent.add(key);
+      res.statusCode = 204;
+      return res.end();
+    }
+    return res.end(JSON.stringify({ granted: poolConsent.has(key), text_version: 'draft-1', body_ar: 'نص موافقة بنك المواهب التجريبي.' }));
+  }
+  if (/^\/v1\/company\/(talent-pool(\/[^/]+)?|applications\/[^/]+\/talent-pool)$/.test(path)) {
+    const who = /^Bearer sat-(owner[23]?|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    const pool = (poolOf[who] ??= [
+      {
+        id: 'tp1',
+        candidate_name: 'منى التجريبية',
+        city: 'القاهرة',
+        folder: null,
+        rating: null,
+        last_job: 'مسؤول مبيعات',
+        last_status: 'shortlisted',
+        last_applied_at: '2026-12-01T10:00:00.000Z',
+        added_at: '2026-12-02T10:00:00.000Z',
+        needs_update: false,
+      },
+    ]);
+    if (path.includes('/applications/')) return problem(res, 409, 'talent_pool_consent_missing', 'لسه ما وافقش.');
+    if (req.method === 'PATCH') Object.assign(pool[0], await readBody(req));
+    if (req.method === 'DELETE') {
+      pool.length = 0;
+      res.statusCode = 204;
+      return res.end();
+    }
+    if (path !== '/v1/company/talent-pool') return res.end(JSON.stringify({ id: 'tp1' }));
+    const q = url.searchParams.get('q');
+    const items = pool.filter((e) => !q || e.candidate_name.includes(q));
+    const folders = pool.filter((e) => e.folder).map((e) => ({ name: e.folder, count: 1 }));
+    return res.end(JSON.stringify({ items, folders }));
   }
   if (path === '/v1/auth/refresh') {
     const b = await readBody(req);

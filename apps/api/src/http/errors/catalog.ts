@@ -99,6 +99,9 @@ export const ERRORS = {
   no_probation_for_employee: { status: 422, message_ar: 'الموظف ده مالوش فترة تجربة.' },
   employee_not_in_probation: { status: 409, message_ar: 'الموظف ده مش في فترة تجربة.' },
   probation_already_decided: { status: 409, message_ar: 'القرار اتاخد قبل كده.' },
+  // Talent pool (migration 001)
+  talent_pool_not_in_plan: { status: 403, message_ar: 'بنك المواهب مش في باقتكم.' },
+  talent_pool_consent_missing: { status: 409, message_ar: 'المرشح لسه ما وافقش إنكم تحتفظوا ببياناته.' },
   // Internships (migration 003)
   internship_not_open: { status: 410, message_ar: 'التدريب ده مش مفتوح للتقديم.' },
   application_not_acceptable: { status: 409, message_ar: 'حالة الطلب مش بتسمح بكده.' },

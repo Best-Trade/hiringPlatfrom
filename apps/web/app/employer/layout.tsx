@@ -9,6 +9,7 @@ const GROUPS: MenuGroup[] = [
     links: [
       { href: '/employer', label: 'الوظايف', exact: true },
       { href: '/employer/dashboard', label: 'المؤشرات' },
+      { href: '/employer/talent-pool', label: 'بنك المواهب' },
       { href: '/employer/employees', label: 'الموظفين الجداد' },
       { href: '/employer/internships', label: 'التدريب المدفوع' },
       { href: '/employer/hire-results', label: 'نتايج التعيين' },

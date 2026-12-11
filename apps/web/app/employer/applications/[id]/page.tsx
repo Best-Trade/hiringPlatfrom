@@ -11,6 +11,7 @@ import { EMPLOYER_PROBLEMS } from '../../../../lib/employer-problems';
 import { appStatusLabel, checkLabel, dateLabel, dateTimeLabel, interviewStatusLabel, moveLabel } from '../../../../lib/labels';
 import { requireStaffToken } from '../../../../lib/staff-session';
 import { ContactBox } from '../../contact-box';
+import { addToPoolAction } from '../../talent-pool/actions';
 import { decisionAction, interviewAction, moveAction, proposeInterviewAction } from '../../actions';
 
 export const dynamic = 'force-dynamic';
@@ -93,6 +94,12 @@ export default async function EmployerApplication({
 
       <div className="split">
         <div className="split-side">
+          <form action={addToPoolAction}>
+            <input type="hidden" name="application" value={a.application_id} />
+            <button className="button secondary" type="submit">
+              احفظ في بنك المواهب
+            </button>
+          </form>
           {['under_review', 'shortlisted', 'interview_scheduled', 'offer', 'hired'].includes(a.status) ? (
             <p>
               <Link className="button secondary" href={`/employer/applications/${a.application_id}/offer`}>

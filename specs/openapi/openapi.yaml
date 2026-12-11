@@ -1108,11 +1108,95 @@ paths:
       summary: بنك الشركة بس (موافقة سارية)، مع علامة «محتاج تحديث»
       x-roles: [company_owner, recruiter]
       parameters:
-        - { name: q, in: query, schema: { type: string }, description: 'بحث بالكلام العادي' }
+        - { name: q, in: query, schema: { type: string }, description: 'بحث في الاسم والوظيفة والمدينة' }
         - { name: folder, in: query, schema: { type: string } }
-        - $ref: '#/components/parameters/Cursor'
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, folders]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, candidate_name, added_at, needs_update]
+                      properties:
+                        id: { type: string, format: uuid }
+                        candidate_name: { type: string }
+                        city: { type: [string, 'null'] }
+                        folder: { type: [string, 'null'] }
+                        rating: { type: [integer, 'null'] }
+                        last_job: { type: [string, 'null'] }
+                        last_status: { type: [string, 'null'] }
+                        last_applied_at: { type: [string, 'null'], format: date-time }
+                        added_at: { type: string, format: date-time }
+                        needs_update: { type: boolean }
+                  folders:
+                    type: array
+                    items: { type: object, required: [name, count], properties: { name: { type: string }, count: { type: integer } } }
+        '403': { description: talent_pool_not_in_plan أو مش من صلاحياتك }
+  /company/talent-pool/{id}:
+    patch:
+      tags: [employer]
+      operationId: updateTalentPoolEntry
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { folder: { type: [string, 'null'] }, rating: { type: [integer, 'null'], minimum: 1, maximum: 5 } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } } } } }
+    delete:
+      tags: [employer]
+      operationId: removeFromTalentPool
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '204': { description: اتشال }
+  /company/applications/{id}/talent-pool:
+    post:
+      tags: [employer]
+      operationId: addToTalentPool
+      summary: حفظ متقدم في بنك المواهب، بس لو وافق
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } } } } }
+        '409': { description: talent_pool_consent_missing }
+  /me/applications/{id}/talent-pool:
+    get:
+      tags: [candidate]
+      operationId: getTalentPoolOffer
+      summary: نص الموافقة، وهل المرشح وافق للشركة دي
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [granted]
+                properties:
+                  granted: { type: boolean }
+                  text_version: { type: [string, 'null'] }
+                  body_ar: { type: [string, 'null'] }
+    post:
+      tags: [candidate]
+      operationId: joinTalentPool
+      summary: موافقة المرشح إن الشركة دي تحتفظ ببياناته
+      x-roles: [candidate]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text_version], properties: { text_version: { type: string } } } } }
+      responses:
+        '204': { description: تم }
   /company/team:
     get:
       tags: [employer]

@@ -2140,3 +2140,56 @@ table.perms {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* ==== Talent pool (docs/product/source/1-Core/screens/TalentPool). ==== */
+.pool > li {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pool-who {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pool-who h2,
+.pool-who p,
+.pool > li > p {
+  margin: 0;
+}
+
+.pool-who h2 {
+  font-size: 1rem;
+}
+
+.pool-who .avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+.pool-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pool-edit select,
+.pool-edit input {
+  min-block-size: var(--tap);
+  padding-inline: 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: 10px;
+  background: var(--surface);
+  font: inherit;
+}
+
+.pool-edit select {
+  color: #b45309;
+}
