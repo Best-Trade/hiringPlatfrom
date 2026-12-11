@@ -3,7 +3,7 @@ import { safeEmployerNext } from '../../../lib/safe-path';
 import { StaffLoginForm } from './login-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'دخول الشركات — منصة التوظيف بالدليل' };
+export const metadata = { title: 'دخول الشركات — وظفني' };
 
 export default async function EmployerLogin({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

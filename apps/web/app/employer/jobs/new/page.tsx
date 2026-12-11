@@ -3,7 +3,7 @@ import { requireStaffToken } from '../../../../lib/staff-session';
 import { JobForm } from '../job-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'وظيفة جديدة — منصة التوظيف بالدليل' };
+export const metadata = { title: 'وظيفة جديدة — وظفني' };
 
 export default async function NewJob() {
   await requireStaffToken('/employer/jobs/new');

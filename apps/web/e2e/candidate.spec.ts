@@ -193,7 +193,7 @@ test.describe('my applications', () => {
 
   test('withdrawing asks first, warns that the quota does not come back, then updates the status', async ({ page }) => {
     await signIn(page, phone('8888'));
-    await expect(page.getByText('اتبعت', { exact: true })).toBeVisible();
+    await expect(page.locator('p.status')).toHaveText('اتبعت');
     await page.getByText('سحب الطلب', { exact: true }).click();
     await expect(page.getByText('الحصة مش هترجع')).toBeVisible();
     await page.getByRole('button', { name: 'أيوه، اسحب الطلب' }).click();

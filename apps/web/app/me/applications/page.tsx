@@ -4,9 +4,10 @@ import { getMyQuota, listMyApplications, unwrapForPage, type MyApplication } fro
 import { dateLabel, numberLabel } from '../../../lib/labels';
 import { requireAccessToken } from '../../../lib/session';
 import { logout, withdraw } from './actions';
+import { Progress } from './progress';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'طلباتي — منصة التوظيف بالدليل' };
+export const metadata = { title: 'طلباتي — وظفني' };
 
 type Params = Record<string, string | string[] | undefined>;
 const PROBLEMS: Record<string, string> = {
@@ -83,6 +84,7 @@ export default async function MyApplications({ searchParams }: { searchParams: P
               </h2>
               <p className="company">{a.job.company_name ?? 'شركة غير معلنة'}</p>
               <p className="status">{a.status_label_ar}</p>
+              <Progress status={a.status} />
               {a.submitted_at ? <p className="facts">اتبعت {dateLabel(a.submitted_at)}</p> : null}
               {a.can_withdraw ? (
                 <details className="withdraw">

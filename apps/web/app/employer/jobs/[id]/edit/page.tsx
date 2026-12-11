@@ -6,7 +6,7 @@ import { requireStaffToken } from '../../../../../lib/staff-session';
 import { JobForm } from '../../job-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'تعديل وظيفة — منصة التوظيف بالدليل' };
+export const metadata = { title: 'تعديل وظيفة — وظفني' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EDITABLE = ['draft', 'pending_review', 'published', 'paused'];

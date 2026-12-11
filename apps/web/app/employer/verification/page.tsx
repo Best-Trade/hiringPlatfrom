@@ -7,7 +7,7 @@ import { requestVerificationAction } from '../account-actions';
 import { UploadForm } from './upload-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'التوثيق — منصة التوظيف بالدليل' };
+export const metadata = { title: 'التوثيق — وظفني' };
 
 const REQUIRED = ['commercial_register', 'tax_card'];
 

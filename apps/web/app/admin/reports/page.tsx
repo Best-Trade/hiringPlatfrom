@@ -5,7 +5,7 @@ import { Outcome } from '../outcome';
 import { decideReportAction } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'البلاغات — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'البلاغات — وظفني', robots: { index: false, follow: false } };
 
 const TARGETS: Record<string, string> = { job: 'وظيفة', company: 'شركة', candidate: 'مرشح' };
 

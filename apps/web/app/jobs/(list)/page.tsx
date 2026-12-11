@@ -2,6 +2,9 @@ import Link from 'next/link';
 import { ApiError, listPublicJobs, type JobsPage, type JobsQuery } from '../../../lib/api';
 import { employmentLabel, salaryLabel, workplaceLabel } from '../../../lib/labels';
 
+const TYPES = ['full_time', 'part_time', 'freelance', 'internship'];
+const PLACES = ['onsite', 'remote', 'hybrid'];
+
 // Read on every request: a job can close at any minute, so nothing here is cached.
 export const dynamic = 'force-dynamic';
 
@@ -30,13 +33,27 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Par
   }
 
   const q = query.q;
-  const here = `/jobs${q ? `?q=${encodeURIComponent(q)}` : ''}`;
+  // What the visitor chose, kept when they change one thing.
+  const chosen: Record<string, string> = {};
+  for (const key of ['q', 'category', 'city', 'employment_type', 'workplace'] as const) if (query[key]) chosen[key] = query[key];
+  const href = (change: Record<string, string | undefined>) => {
+    const next = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...chosen, ...change })) if (v) next.set(k, v);
+    return next.size ? `/jobs?${next}` : '/jobs';
+  };
+  const here = href({});
+  const filtered = Object.keys(chosen).length > 0;
 
   return (
     <main>
       <h1>الوظايف</h1>
       <form action="/jobs" method="get" className="search" role="search">
         <label htmlFor="q">دوّر على وظيفة</label>
+        {Object.entries(chosen)
+          .filter(([k]) => k !== 'q')
+          .map(([k, v]) => (
+            <input key={k} type="hidden" name={k} value={v} />
+          ))}
         <div className="search-row">
           <input id="q" name="q" type="search" defaultValue={q ?? ''} maxLength={100} autoComplete="off" />
           <button type="submit" className="button">
@@ -44,6 +61,25 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Par
           </button>
         </div>
       </form>
+
+      <nav className="filters" aria-label="نوع الشغل">
+        {TYPES.map((t) => {
+          const on = query.employment_type === t;
+          return (
+            <Link key={t} href={href({ employment_type: on ? undefined : t })} aria-current={on ? 'true' : undefined}>
+              {employmentLabel(t)}
+            </Link>
+          );
+        })}
+        {PLACES.map((w) => {
+          const on = query.workplace === w;
+          return (
+            <Link key={w} href={href({ workplace: on ? undefined : w })} aria-current={on ? 'true' : undefined}>
+              {workplaceLabel(w)}
+            </Link>
+          );
+        })}
+      </nav>
 
       {failed ? (
         <section className="state" role="alert">
@@ -77,16 +113,16 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Par
             })}
           </ul>
           {page.next_cursor ? (
-            <Link className="button secondary" href={`/jobs?${new URLSearchParams({ ...(q ? { q } : {}), cursor: page.next_cursor })}`}>
+            <Link className="button secondary" href={href({ cursor: page.next_cursor })}>
               شوف وظايف أكتر
             </Link>
           ) : null}
         </>
       ) : (
         <section className="state" aria-live="polite">
-          <p>{q ? 'مفيش وظايف بتطابق بحثك. جرّب كلمة تانية.' : 'مفيش وظايف متاحة دلوقتي. ارجع تاني قريب.'}</p>
-          <Link className="button secondary" href={q ? '/jobs' : '/'}>
-            {q ? 'شوف كل الوظايف' : 'الرئيسية'}
+          <p>{filtered ? 'مفيش وظايف بتطابق بحثك. جرّب كلمة تانية.' : 'مفيش وظايف متاحة دلوقتي. ارجع تاني قريب.'}</p>
+          <Link className="button secondary" href={filtered ? '/jobs' : '/'}>
+            {filtered ? 'شوف كل الوظايف' : 'الرئيسية'}
           </Link>
         </section>
       )}

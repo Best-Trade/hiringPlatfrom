@@ -16,7 +16,7 @@ import { callAction, paymentAction, trialAction, verificationAction } from './ac
 import { SetupLinkForm } from './setup-link';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'كل الشركات — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'كل الشركات — وظفني', robots: { index: false, follow: false } };
 
 async function plansOrNone(): Promise<Plan[]> {
   try {
@@ -136,7 +136,14 @@ function Subscription({ c, plans }: { c: AdminCompany; plans: Plan[] }) {
 
 export default async function AllCompanies({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const companies = await loadForAdmin('/admin/companies/all', getAdminCompanies);
+  const all = await loadForAdmin('/admin/companies/all', getAdminCompanies);
+  const q = typeof sp.q === 'string' ? sp.q.trim().toLowerCase() : '';
+  const show = typeof sp.show === 'string' && Object.hasOwn(VERIFICATION_LABELS, sp.show) ? sp.show : undefined;
+  const companies =
+    all?.filter(
+      (c) =>
+        (!show || c.verification === show) && (!q || `${c.name} ${c.owner_email ?? ''} ${c.owner_name ?? ''}`.toLowerCase().includes(q)),
+    ) ?? null;
   const plans = companies ? await plansOrNone() : [];
   const documents = companies ? await documentsOf(companies) : new Map<string, CompanyDocument[]>();
   return (
@@ -146,12 +153,32 @@ export default async function AllCompanies({ searchParams }: { searchParams: Pro
         <Link href="/admin/companies">شركة جديدة وطلبات الشركات</Link>
       </p>
       <Outcome sp={sp} done="اتسجّل." />
+      <form action="/admin/companies/all" method="get" className="search" role="search">
+        <label htmlFor="q">دوّر باسم الشركة أو صاحبها</label>
+        <div className="search-row">
+          <input id="q" name="q" type="search" defaultValue={q} maxLength={100} autoComplete="off" />
+          {show ? <input type="hidden" name="show" value={show} /> : null}
+          <button type="submit" className="button">
+            بحث
+          </button>
+        </div>
+      </form>
+      <nav className="filters" aria-label="حالة التوثيق">
+        <Link href="/admin/companies/all" aria-current={show ? undefined : 'page'}>
+          الكل
+        </Link>
+        {['pending', 'verified', 'not_submitted'].map((s) => (
+          <Link key={s} href={`/admin/companies/all?show=${s}`} aria-current={show === s ? 'page' : undefined}>
+            {VERIFICATION_LABELS[s]}
+          </Link>
+        ))}
+      </nav>
       {!companies ? (
         <p className="error" role="alert">
           مقدرناش نحمّل الشركات دلوقتي. جرّب تاني.
         </p>
       ) : companies.length === 0 ? (
-        <p className="hint">لسه مفيش شركات.</p>
+        <p className="hint">{q || show ? 'مفيش شركات بالبحث ده.' : 'لسه مفيش شركات.'}</p>
       ) : (
         <ul className="plain">
           {companies.map((c) => (

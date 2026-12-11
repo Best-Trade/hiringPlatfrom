@@ -2,7 +2,7 @@ import { safeNext } from '../../lib/safe-path';
 import { LoginForm } from './login-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'دخول — منصة التوظيف بالدليل' };
+export const metadata = { title: 'دخول — وظفني' };
 
 export default async function Login({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const next = safeNext((await searchParams).next);

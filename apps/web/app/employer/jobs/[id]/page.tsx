@@ -8,7 +8,7 @@ import { requireStaffToken } from '../../../../lib/staff-session';
 import { bulkMoveAction, jobAction, undoBulkAction } from '../../actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'وظيفة — منصة التوظيف بالدليل' };
+export const metadata = { title: 'وظيفة — وظفني' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RETURN_REASON = 'الأدمن رجّع الوظيفة للشركة';

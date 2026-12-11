@@ -6,9 +6,10 @@ import '@fontsource/ibm-plex-sans-arabic/600.css';
 import '@fontsource/ibm-plex-sans-arabic/700.css';
 import Link from 'next/link';
 import './globals.css';
+import { NavLink } from './nav-link';
 
 export const metadata: Metadata = {
-  title: 'منصة التوظيف بالدليل',
+  title: 'وظفني',
   description: 'دوّر على وظيفة وقدّم من موبايلك.',
 };
 
@@ -22,19 +23,27 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <nav aria-label="التنقل">
             <Link href="/" className="brand" aria-label="الرئيسية">
               <span className="mark" aria-hidden="true">
-                د
+                و
               </span>
               <span className="brand-name" aria-hidden="true">
-                الدليل
+                وظفني
               </span>
             </Link>
-            <Link href="/jobs">الوظايف</Link>
-            <Link href="/me/applications">طلباتي</Link>
-            <Link href="/employer">للشركات</Link>
+            <NavLink href="/jobs">الوظايف</NavLink>
+            <NavLink href="/me/applications">طلباتي</NavLink>
+            <NavLink href="/employer">للشركات</NavLink>
           </nav>
         </header>
         {children}
-        <footer className="foot">منصة التوظيف بالدليل — وظايف متراجعة قبل النشر</footer>
+        <footer className="foot">
+          <nav aria-label="روابط تانية">
+            <Link href="/jobs">كل الوظايف</Link>
+            <Link href="/me/privacy">خصوصيتي</Link>
+            <Link href="/companies/join">سجّل شركتك</Link>
+            <Link href="/employer/login">دخول الشركات</Link>
+          </nav>
+          <p>وظفني — وظايف متراجعة قبل النشر</p>
+        </footer>
       </body>
     </html>
   );

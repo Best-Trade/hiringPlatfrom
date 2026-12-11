@@ -8,7 +8,7 @@ import { interviewAction } from './actions';
 export const dynamic = 'force-dynamic';
 // The address holds the credential: keep it out of search engines and out of any Referer header (rule K2).
 export const metadata = {
-  title: 'مقابلتك — منصة التوظيف بالدليل',
+  title: 'مقابلتك — وظفني',
   robots: { index: false, follow: false },
   referrer: 'no-referrer' as const,
 };

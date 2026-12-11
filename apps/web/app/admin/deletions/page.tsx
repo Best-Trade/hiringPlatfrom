@@ -5,7 +5,7 @@ import { Outcome } from '../outcome';
 import { executeDeletionAction } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'طلبات مسح البيانات — منصة التوظيف بالدليل', robots: { index: false, follow: false } };
+export const metadata = { title: 'طلبات مسح البيانات — وظفني', robots: { index: false, follow: false } };
 
 export default async function Deletions({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

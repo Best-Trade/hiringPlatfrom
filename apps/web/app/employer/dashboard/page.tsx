@@ -5,7 +5,7 @@ import { Unavailable } from '../../../lib/page-state';
 import { requireStaffToken } from '../../../lib/staff-session';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'المؤشرات — منصة التوظيف بالدليل' };
+export const metadata = { title: 'المؤشرات — وظفني' };
 
 // The kinds the API sends (organization.service.ts) with the words for them and the screen that handles each. The link the API sends
 // is an API path, not a screen of ours, so it is not used.

@@ -5,7 +5,7 @@ import { requireStaffToken } from '../../../lib/staff-session';
 import { inviteTeamAction } from '../account-actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'الفريق — منصة التوظيف بالدليل' };
+export const metadata = { title: 'الفريق — وظفني' };
 
 type Sp = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '');

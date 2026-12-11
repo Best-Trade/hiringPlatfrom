@@ -5,7 +5,7 @@ import { requireStaffToken } from '../../../lib/staff-session';
 import { cancelSubscriptionAction } from '../account-actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'الاشتراك — منصة التوظيف بالدليل' };
+export const metadata = { title: 'الاشتراك — وظفني' };
 
 export default async function SubscriptionPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const here = '/employer/subscription';

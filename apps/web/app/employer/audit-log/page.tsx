@@ -6,7 +6,7 @@ import { Unavailable } from '../../../lib/page-state';
 import { requireStaffToken } from '../../../lib/staff-session';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'سجل المراجعة — منصة التوظيف بالدليل' };
+export const metadata = { title: 'سجل المراجعة — وظفني' };
 
 export default async function AuditLog({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
