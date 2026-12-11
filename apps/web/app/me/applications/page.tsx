@@ -103,6 +103,9 @@ export default async function MyApplications({ searchParams }: { searchParams: P
                 <p className="status">{a.status_label_ar}</p>
                 <Progress status={a.status} />
                 {a.submitted_at ? <p className="facts">اتبعت {dateLabel(a.submitted_at)}</p> : null}
+                <p className="crumb">
+                  <Link href={`/me/applications/${a.id}/talent-pool`}>بنك مواهب الشركة</Link>
+                </p>
                 {a.can_withdraw ? (
                   <details className="withdraw">
                     <summary>سحب الطلب</summary>

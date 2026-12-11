@@ -75,6 +75,7 @@ const ACTIONS: Record<string, string> = {
   'salary_exception.decision': 'قرار في استثناء المرتب',
   'salary_exception.request': 'طلب استثناء من إعلان المرتب',
   'setting.update': 'تعديل إعدادات المنصة',
+  'talent_pool.add': 'حفظ مرشح في بنك المواهب',
   'staff.invite': 'دعوة عضو للفريق',
   'staff.password_set': 'تعيين باسورد',
   'staff.setup_link': 'إرسال رابط تفعيل لموظف',
