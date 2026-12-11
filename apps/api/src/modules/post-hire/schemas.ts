@@ -51,3 +51,35 @@ export const ExternalEmployee = z
   })
   .strict();
 export type ExternalEmployee = z.infer<typeof ExternalEmployee>;
+
+export const ItemInput = z
+  .object({
+    kind: z.enum(['document', 'task']),
+    title: text(120),
+    assignee: z.enum(['employee', 'company', 'manager']),
+    sensitive: z.boolean().default(false),
+    sort_order: z.number().int().min(0).max(1000).default(0),
+  })
+  .strict()
+  .refine((v) => v.kind === 'task' || v.assignee === 'employee', { message: 'documents come from the employee', path: ['assignee'] })
+  .refine((v) => v.kind === 'document' || !v.sensitive, { message: 'only a document can be sensitive', path: ['sensitive'] });
+export type ItemInput = z.infer<typeof ItemInput>;
+export const TemplateInput = z.array(ItemInput).max(30);
+
+export const ItemUpdate = z
+  .object({ status: z.enum(['accepted', 'rejected', 'done', 'pending']), reject_note: z.string().trim().max(500).optional() })
+  .strict();
+
+export const ReviewInput = z
+  .object({ rating: z.enum(['on_track', 'partial', 'off_track']), note: z.string().trim().max(1000).optional() })
+  .strict();
+
+export const DecisionInput = z
+  .object({
+    outcome: z.enum(['confirm', 'end']),
+    end_reason: z.enum(['performance', 'attendance', 'team_fit', 'employee_left', 'other']).nullish(),
+    targets_met: z.enum(['yes', 'partially', 'no', 'no_targets']),
+    note: z.string().trim().max(1000).nullish(),
+  })
+  .strict();
+export type DecisionInput = z.infer<typeof DecisionInput>;

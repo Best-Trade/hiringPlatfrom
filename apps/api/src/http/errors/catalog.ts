@@ -92,6 +92,13 @@ export const ERRORS = {
   offer_not_withdrawable: { status: 409, message_ar: 'العرض ده مينفعش يتسحب.' },
   application_not_ready_for_offer: { status: 422, message_ar: 'الطلب لسه مش في مرحلة تسمح بعرض.' },
   external_employee_limit_reached: { status: 402, message_ar: 'وصلتوا للحد المجاني للموظفين من بره المنصة.' },
+  document_not_uploaded_yet: { status: 422, message_ar: 'الموظف لسه ما رفعش المستند.' },
+  reject_note_required: { status: 422, message_ar: 'اكتب سبب رفض المستند.' },
+  item_status_not_allowed: { status: 422, message_ar: 'الحالة دي مش مناسبة للبند ده.' },
+  end_reason_required: { status: 422, message_ar: 'اختار سبب الإنهاء.' },
+  no_probation_for_employee: { status: 422, message_ar: 'الموظف ده مالوش فترة تجربة.' },
+  employee_not_in_probation: { status: 409, message_ar: 'الموظف ده مش في فترة تجربة.' },
+  probation_already_decided: { status: 409, message_ar: 'القرار اتاخد قبل كده.' },
   // Interviews by SMS link (migrations 012, 021)
   link_invalid: { status: 410, message_ar: 'اللينك ده انتهى أو مش صحيح.' },
   interview_not_found: { status: 404, message_ar: NOT_FOUND },

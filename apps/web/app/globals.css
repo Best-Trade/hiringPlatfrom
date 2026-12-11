@@ -1964,3 +1964,29 @@ main.card-page .choices.stacked .choice {
   font-weight: 600;
   cursor: pointer;
 }
+
+.reviews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0 0.75rem;
+}
+
+.reviews .form,
+.panel.decision .form {
+  border: 0;
+  padding: 0;
+}
+
+.panel.decision {
+  border: 2px solid var(--brand);
+}
+
+.people h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap);
+}
+
+.rows .row-head h3 {
+  overflow-wrap: anywhere;
+}

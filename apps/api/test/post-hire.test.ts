@@ -117,3 +117,69 @@ test('OF3 the new employee is listed; an outside one is added; another company s
   assert.deepEqual((await call('GET', '/employer/employees', 'ownerB')).json().items, []);
   assert.equal((await call('GET', `/employer/employees/${added.json().id}`, 'ownerB')).statusCode, 404);
 });
+
+test('OF4 the template makes the onboarding list; tasks are ticked; the employee moves to probation', async () => {
+  const template = [
+    { kind: 'task', title: 'Laptop', assignee: 'company' },
+    { kind: 'task', title: 'Meet the team', assignee: 'manager' },
+  ];
+  assert.equal((await call('PUT', '/employer/onboarding-template', 'recruiterA', template)).statusCode, 403);
+  assert.equal((await call('PUT', '/employer/onboarding-template', 'ownerA', template)).statusCode, 200);
+  await call('GET', '/employer/onboarding-template', 'recruiterA', undefined, 'getOnboardingTemplate');
+  const added = await call('POST', '/employer/employees', 'ownerA', {
+    full_name: 'Sami',
+    job_title: 'Accountant',
+    start_date: '2026-11-15',
+    probation_months: 3,
+  });
+  const id = added.json().id;
+  const list = await call('GET', `/employer/employees/${id}/onboarding`, 'ownerA', undefined, 'listOnboardingItems');
+  assert.equal(list.statusCode, 200, list.body);
+  assert.equal(list.json().length, 2);
+  assert.equal((await call('GET', `/employer/employees/${id}/onboarding`, 'ownerB')).statusCode, 404);
+  const [first, second] = list.json() as { id: string }[];
+  assert.equal((await call('PATCH', `/employer/onboarding-items/${first!.id}`, 'ownerA', { status: 'accepted' })).statusCode, 422);
+  assert.equal((await call('PATCH', `/employer/onboarding-items/${first!.id}`, 'ownerB', { status: 'done' })).statusCode, 404);
+  assert.equal(
+    (await call('PATCH', `/employer/onboarding-items/${first!.id}`, 'ownerA', { status: 'done' }, 'updateOnboardingItem')).statusCode,
+    200,
+  );
+  await call('PATCH', `/employer/onboarding-items/${second!.id}`, 'ownerA', { status: 'done' });
+  assert.equal((await call('GET', `/employer/employees/${id}`, 'ownerA')).json().status, 'probation');
+  const extra = await call(
+    'POST',
+    `/employer/employees/${id}/onboarding`,
+    'ownerA',
+    { kind: 'task', title: 'Targets', assignee: 'manager' },
+    'addOnboardingItem',
+  );
+  assert.equal(extra.statusCode, 201, extra.body);
+});
+
+test('OF5 probation: reviews are written, then one final decision', async () => {
+  const people = (await call('GET', '/employer/employees', 'ownerA')).json().items as { id: string; full_name: string }[];
+  const id = people.find((p) => p.full_name === 'Sami')!.id;
+  const view = await call('GET', `/employer/employees/${id}/probation`, 'ownerA', undefined, 'getProbation');
+  assert.equal(view.statusCode, 200, view.body);
+  assert.equal(view.json().reviews.length, 3);
+  const review = view.json().reviews[0].id;
+  assert.equal((await call('PUT', `/employer/probation-reviews/${review}`, 'ownerB', { rating: 'on_track' })).statusCode, 404);
+  assert.equal(
+    (
+      await call(
+        'PUT',
+        `/employer/probation-reviews/${review}`,
+        'ownerA',
+        { rating: 'partial', note: 'Better lately' },
+        'submitProbationReview',
+      )
+    ).statusCode,
+    200,
+  );
+  const url = `/employer/employees/${id}/probation-decision`;
+  assert.equal((await call('POST', url, 'ownerA', { outcome: 'end', targets_met: 'no' })).statusCode, 422);
+  const done = await call('POST', url, 'ownerA', { outcome: 'confirm', targets_met: 'yes' }, 'decideProbation');
+  assert.equal(done.statusCode, 201, done.body);
+  assert.equal((await call('POST', url, 'ownerA', { outcome: 'confirm', targets_met: 'yes' })).statusCode, 409);
+  assert.equal((await call('GET', `/employer/employees/${id}`, 'ownerA')).json().status, 'confirmed');
+});

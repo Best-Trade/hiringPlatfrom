@@ -34,6 +34,9 @@ export default async function Employees({ searchParams }: { searchParams: Promis
       <p className="kicker">من التعيين لأول 90 يوم</p>
       <h1>الموظفين الجداد</h1>
       <p>كل اللي اتعيّنوا من المنصة، من خطاب العرض لحد قرار التثبيت.</p>
+      <p className="crumb">
+        <Link href="/employer/employees/template">قالب الاستلام</Link>
+      </p>
       {sp.added ? (
         <p className="notice" role="status">
           أضفنا الموظف.
@@ -73,7 +76,11 @@ export default async function Employees({ searchParams }: { searchParams: Promis
                     {e.full_name.trim().charAt(0)}
                   </span>
                   <div>
-                    <h2>{e.full_name}</h2>
+                    <h2>
+                      <Link href={`/employer/employees/${e.id}/${e.status === 'onboarding' ? 'onboarding' : 'probation'}`}>
+                        {e.full_name}
+                      </Link>
+                    </h2>
                     <p className="hint">
                       {e.job_title}
                       {e.source === 'external' ? ' · من بره المنصة' : ''}

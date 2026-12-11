@@ -50,3 +50,38 @@ test('E77 new employees are listed; one from outside the platform is added', asy
   await expect(page.getByRole('status')).toContainText('أضفنا الموظف');
   await expect(page.getByRole('list', { name: 'الموظفين' })).toContainText('منى التجريبية');
 });
+
+const EMPLOYEE = '90000000-0000-4000-8000-0000000000aa';
+
+test('E78 onboarding: a task is ticked, one is added, and the template is saved', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one account, one project');
+  await signIn(page, `/employer/employees/${EMPLOYEE}/onboarding`);
+  await page.getByRole('button', { name: 'خلصت: تجهيز اللابتوب' }).click();
+  await expect(page.getByRole('status')).toContainText('اتسجّل');
+  await page.getByLabel('مهمة جديدة').fill('تعريف بالفريق');
+  await page.getByRole('button', { name: 'أضف المهمة' }).click();
+  await expect(page.getByRole('heading', { name: 'تعريف بالفريق' })).toBeVisible();
+  await page.getByRole('link', { name: 'عدّل قالب الاستلام' }).click();
+  await page.getByLabel('مستندات من الموظف (كل واحد في سطر)').fill('صورة البطاقة');
+  await page.getByRole('button', { name: 'احفظ القالب' }).click();
+  await expect(page.getByRole('status')).toContainText('حفظنا القالب');
+  await expect(page.getByLabel('مستندات من الموظف (كل واحد في سطر)')).toHaveValue('صورة البطاقة');
+});
+
+test('E79 probation: a review is written and the decision is refused until it says why', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile-360', 'one account, one project');
+  await signIn(page, `/employer/employees/${EMPLOYEE}/probation`);
+  const first = page.getByRole('region', { name: 'تقييم يوم 30' });
+  await first.getByLabel('ماشي إزاي؟').selectOption('on_track');
+  await first.getByRole('button', { name: 'سجّل التقييم' }).click();
+  await expect(first).toContainText('ماشي كويس');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.getByLabel('الأهداف اتحققت؟').selectOption('yes');
+  await page.getByLabel('القرار', { exact: true }).selectOption('end');
+  await page.getByRole('button', { name: 'سجّل القرار' }).click();
+  await expect(page.locator('p.error')).toContainText('سبب الإنهاء');
+  await page.getByLabel('الأهداف اتحققت؟').selectOption('yes');
+  await page.getByLabel('القرار', { exact: true }).selectOption('confirm');
+  await page.getByRole('button', { name: 'سجّل القرار' }).click();
+  await expect(page.getByText(/اتثبّت يوم/)).toBeVisible();
+});

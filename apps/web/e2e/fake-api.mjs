@@ -293,6 +293,7 @@ const myAppealList = {};
 const profiles = {};
 const settingsOf = {};
 const offersOf = {};
+const hireOf = {};
 const employeesOf = {};
 const linkOffers = {};
 const companiesOf = {};
@@ -463,6 +464,65 @@ createServer(async (req, res) => {
         expires_at: '2027-01-20T10:00:00.000Z',
         status: o.status,
         notice_ar: 'خطاب العرض مش عقد عمل. العقد الرسمي بيتعمل مع الشركة.',
+      }),
+    );
+  }
+  if (/^\/v1\/employer\/(employees\/.+|onboarding-items\/.+|onboarding-template|probation-reviews\/.+)$/.test(path)) {
+    const who = /^Bearer sat-(owner[23]?|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    const st = (hireOf[who] ??= {
+      template: [],
+      items: [
+        { id: 'i1', kind: 'task', title: 'تجهيز اللابتوب', assignee: 'company', sensitive: false, status: 'pending', reject_note: null },
+      ],
+      reviews: [30, 60, 90].map((d) => ({ id: `r${d}`, day_no: d, due_on: '2027-02-01', rating: null, note: null })),
+      decision: null,
+    });
+    if (path === '/v1/employer/onboarding-template') {
+      if (req.method === 'PUT') st.template = await readBody(req);
+      return res.end(JSON.stringify(st.template));
+    }
+    const item = /^\/v1\/employer\/onboarding-items\/([^/]+)$/.exec(path)?.[1];
+    if (item) {
+      st.items.find((i) => i.id === item).status = (await readBody(req)).status;
+      return res.end('{}');
+    }
+    const review = /^\/v1\/employer\/probation-reviews\/([^/]+)$/.exec(path)?.[1];
+    if (review) {
+      Object.assign(
+        st.reviews.find((r) => r.id === review),
+        await readBody(req),
+      );
+      return res.end('{}');
+    }
+    if (path.endsWith('/onboarding')) {
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        st.items.push({ id: `i${st.items.length + 1}`, sensitive: false, status: 'pending', reject_note: null, ...b });
+        res.statusCode = 201;
+      }
+      return res.end(JSON.stringify(st.items));
+    }
+    if (path.endsWith('/probation-decision')) {
+      st.decision = { ...(await readBody(req)), decided_at: '2027-02-01T10:00:00.000Z' };
+      res.statusCode = 201;
+      return res.end(JSON.stringify(st.decision));
+    }
+    if (path.endsWith('/probation'))
+      return res.end(JSON.stringify({ probation_months: 3, probation_end_date: '2027-03-31', reviews: st.reviews, decision: st.decision }));
+    return res.end(
+      JSON.stringify({
+        id: path.split('/').pop(),
+        full_name: 'سامي التجريبي',
+        job_title: 'محاسب',
+        source: 'external',
+        status: 'onboarding',
+        start_date: '2027-01-01',
+        probation_day: 20,
+        onboarding_progress: { done: 0, total: 1 },
+        next_action: null,
+        next_action_due: null,
+        targets_text: 'قفل الحسابات قبل يوم 5',
       }),
     );
   }
