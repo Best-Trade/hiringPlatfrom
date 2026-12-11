@@ -11,6 +11,7 @@ Language: Arabic (`ar`). The names must match, or set the matching `WHATSAPP_*_T
 | `login_code`           | Authentication, copy-code button | Meta's fixed text                                                                                              | the sign-in code |
 | `interview_invitation` | Utility                          | `عندك دعوة لمقابلة شغل. اختار الميعاد وأكّده من هنا: {{1}} ولو مش مناسب ليك تقدر تعتذر من نفس الصفحة.`          | the link         |
 | `interview_absence`    | Utility                          | `الشركة سجلت إنك ماحضرتش المقابلة. لو عندك رد، ابعته خلال 48 ساعة من هنا: {{1}} ردك مش هيأثر على حصة التقديم.` | the link         |
+| `job_offer`            | Utility                          | `عندك عرض شغل. شوف التفاصيل ورد من هنا: {{1}} العرض ليه ميعاد انتهاء.`                                         | the link         |
 | `interview_cancelled`  | Utility                          | `الشركة لغت ميعاد المقابلة اللي كنت أكدته. هيتواصلوا معاك لو فيه ميعاد جديد.`                                  | none             |
 
 ## 2. Secrets

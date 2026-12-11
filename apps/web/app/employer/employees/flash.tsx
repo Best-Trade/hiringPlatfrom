@@ -1,0 +1,25 @@
+const PROBLEMS: Record<string, string> = {
+  title_required: 'اكتب المهمة.',
+  rating_required: 'اختار التقييم.',
+  targets_required: 'قول الأهداف اتحققت ولا لأ.',
+  outcome_required: 'اختار القرار.',
+  end_reason_required: 'اختار سبب الإنهاء.',
+  probation_already_decided: 'القرار اتاخد قبل كده.',
+  forbidden: 'مالكش صلاحية للخطوة دي.',
+  failed: 'حصل خطأ ومقدرناش نكمّل. جرّب تاني.',
+};
+
+export function EmployeeFlash({ sp, done }: { sp: Record<string, string | string[] | undefined>; done: string }) {
+  if (sp.done)
+    return (
+      <p className="notice" role="status">
+        {done}
+      </p>
+    );
+  if (typeof sp.problem !== 'string') return null;
+  return (
+    <p className="error" role="alert">
+      {PROBLEMS[sp.problem] ?? PROBLEMS.failed}
+    </p>
+  );
+}

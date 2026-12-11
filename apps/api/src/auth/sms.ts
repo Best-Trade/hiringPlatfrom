@@ -65,7 +65,7 @@ export interface WhatsAppConfig {
   /** The language the templates were approved in. */
   language: string;
   /** Template names as approved in WhatsApp Manager. */
-  templates: { otp: string; invitation: string; absence: string; cancelled: string };
+  templates: { otp: string; invitation: string; absence: string; cancelled: string; offer: string };
   timeoutMs?: number;
 }
 
@@ -131,6 +131,7 @@ export interface SmsEnv {
   WHATSAPP_INVITATION_TEMPLATE?: string;
   WHATSAPP_ABSENCE_TEMPLATE?: string;
   WHATSAPP_CANCELLED_TEMPLATE?: string;
+  WHATSAPP_OFFER_TEMPLATE?: string;
   TWILIO_ACCOUNT_SID?: string;
   TWILIO_AUTH_TOKEN?: string;
   TWILIO_FROM?: string;
@@ -155,6 +156,7 @@ export function createSmsSender(env: SmsEnv, fetchFn?: typeof fetch): SmsSender 
             invitation: env.WHATSAPP_INVITATION_TEMPLATE ?? 'interview_invitation',
             absence: env.WHATSAPP_ABSENCE_TEMPLATE ?? 'interview_absence',
             cancelled: env.WHATSAPP_CANCELLED_TEMPLATE ?? 'interview_cancelled',
+            offer: env.WHATSAPP_OFFER_TEMPLATE ?? 'job_offer',
           },
         },
         fetchFn,

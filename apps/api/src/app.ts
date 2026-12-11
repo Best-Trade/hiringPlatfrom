@@ -53,6 +53,9 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   'POST /v1/links/interviews/:token/actions',
   'GET /v1/links/absences/:token',
   'POST /v1/links/absences/:token/response',
+  // The offer link: the token is the only credential (migration 002)
+  'GET /v1/links/offers/:token',
+  'POST /v1/links/offers/:token/respond',
 ]);
 
 /** Public routes with a path parameter, as patterns: a parameter is one path segment. */

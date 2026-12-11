@@ -25,6 +25,15 @@ security:
 paths:
   # ------------------------------------------------------------------ employer: offers
   /employer/applications/{id}/offers:
+    get:
+      tags: [employer-h90]
+      operationId: listApplicationOffers
+      summary: عروض الطلب، الأحدث الأول
+      x-roles: [company_owner, recruiter]
+      parameters: [ $ref: '#/components/parameters/Id' ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Offer' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: [employer-h90]
       operationId: createOfferDraft
@@ -76,7 +85,7 @@ paths:
               properties:
                 expiry_days: { type: integer, enum: [3, 5, 7], default: 3 }
       responses:
-        '200': { description: اتبعت — التوكن مابيرجعش للـ API، بيروح للـ SMS بس, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }
+        '200': { description: اتبعت — التوكن مابيرجعش للـ API، بيروح للرسالة بس. sms=failed لو الرسالة ماراحتش, content: { application/json: { schema: { $ref: '#/components/schemas/Offer' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { description: الطلب مش في مرحلة تسمح بعرض أو العرض مش مسودة }
   /employer/offers/{id}/withdraw:
@@ -469,6 +478,7 @@ components:
             responded_at: { type: [string, 'null'], format: date-time }
             decline_reason: { type: [string, 'null'] }
             created_at: { type: string, format: date-time }
+            sms: { type: string, enum: [sent, failed], description: 'في رد الإرسال بس' }
     OfferForCandidate:
       type: object
       required: [company_name, title, start_date, salary_amount, salary_basis, schedule_text, probation_months, status, expires_at]

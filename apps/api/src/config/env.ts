@@ -50,6 +50,10 @@ const EnvSchema = z
       .string()
       .regex(/^[a-z0-9_]{1,512}$/, 'must be a template name')
       .optional(),
+    WHATSAPP_OFFER_TEMPLATE: z
+      .string()
+      .regex(/^[a-z0-9_]{1,512}$/, 'must be a template name')
+      .optional(),
     // Twilio (SMS_PROVIDER=twilio): account, token, and a sender number/id or a messaging service.
     TWILIO_ACCOUNT_SID: z
       .string()

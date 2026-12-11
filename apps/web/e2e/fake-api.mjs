@@ -292,6 +292,10 @@ const alink = (token, scn) => {
 const myAppealList = {};
 const profiles = {};
 const settingsOf = {};
+const offersOf = {};
+const hireOf = {};
+const employeesOf = {};
+const linkOffers = {};
 const companiesOf = {};
 const adminLists = {};
 // The admin review queue, one copy per admin so the two browser projects never share it.
@@ -435,6 +439,151 @@ createServer(async (req, res) => {
     return res.end(JSON.stringify(p));
   }
   if (path === '/v1/plans') return res.end(JSON.stringify([{ code: 'growth', name_ar: 'باقة النمو', price_egp: 0 }]));
+  const offerLink = /^\/v1\/links\/offers\/([0-9a-f]{48})(\/respond)?$/.exec(path);
+  if (offerLink) {
+    // One link per browser project: "a..." and "b...", so they never answer each other's offer.
+    const key = offerLink[1];
+    if (!/^[ab]{48}$/.test(key)) return problem(res, 404, 'offer_link_invalid', 'اللينك ده انتهى أو مش صحيح.');
+    const o = (linkOffers[key] ??= { status: 'sent' });
+    if (offerLink[2]) {
+      const b = await readBody(req);
+      o.status = b.accept ? 'accepted' : 'declined';
+      return res.end(JSON.stringify({ result: o.status, onboarding_link: null }));
+    }
+    return res.end(
+      JSON.stringify({
+        company_name: 'شركة تجريبية',
+        title: 'مسؤول مبيعات تجريبي',
+        start_date: '2027-02-01',
+        salary_amount: 9000,
+        salary_basis: 'net',
+        commission_text: null,
+        schedule_text: 'الأحد–الخميس',
+        probation_months: 3,
+        benefits_text: null,
+        expires_at: '2027-01-20T10:00:00.000Z',
+        status: o.status,
+        notice_ar: 'خطاب العرض مش عقد عمل. العقد الرسمي بيتعمل مع الشركة.',
+      }),
+    );
+  }
+  if (/^\/v1\/employer\/(employees\/.+|onboarding-items\/.+|onboarding-template|probation-reviews\/.+)$/.test(path)) {
+    const who = /^Bearer sat-(owner[23]?|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    const st = (hireOf[who] ??= {
+      template: [],
+      items: [
+        { id: 'i1', kind: 'task', title: 'تجهيز اللابتوب', assignee: 'company', sensitive: false, status: 'pending', reject_note: null },
+      ],
+      reviews: [30, 60, 90].map((d) => ({ id: `r${d}`, day_no: d, due_on: '2027-02-01', rating: null, note: null })),
+      decision: null,
+    });
+    if (path === '/v1/employer/onboarding-template') {
+      if (req.method === 'PUT') st.template = await readBody(req);
+      return res.end(JSON.stringify(st.template));
+    }
+    const item = /^\/v1\/employer\/onboarding-items\/([^/]+)$/.exec(path)?.[1];
+    if (item) {
+      st.items.find((i) => i.id === item).status = (await readBody(req)).status;
+      return res.end('{}');
+    }
+    const review = /^\/v1\/employer\/probation-reviews\/([^/]+)$/.exec(path)?.[1];
+    if (review) {
+      Object.assign(
+        st.reviews.find((r) => r.id === review),
+        await readBody(req),
+      );
+      return res.end('{}');
+    }
+    if (path.endsWith('/onboarding')) {
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        st.items.push({ id: `i${st.items.length + 1}`, sensitive: false, status: 'pending', reject_note: null, ...b });
+        res.statusCode = 201;
+      }
+      return res.end(JSON.stringify(st.items));
+    }
+    if (path.endsWith('/probation-decision')) {
+      st.decision = { ...(await readBody(req)), decided_at: '2027-02-01T10:00:00.000Z' };
+      res.statusCode = 201;
+      return res.end(JSON.stringify(st.decision));
+    }
+    if (path.endsWith('/probation'))
+      return res.end(JSON.stringify({ probation_months: 3, probation_end_date: '2027-03-31', reviews: st.reviews, decision: st.decision }));
+    return res.end(
+      JSON.stringify({
+        id: path.split('/').pop(),
+        full_name: 'سامي التجريبي',
+        job_title: 'محاسب',
+        source: 'external',
+        status: 'onboarding',
+        start_date: '2027-01-01',
+        probation_day: 20,
+        onboarding_progress: { done: 0, total: 1 },
+        next_action: null,
+        next_action_due: null,
+        targets_text: 'قفل الحسابات قبل يوم 5',
+      }),
+    );
+  }
+  if (/^\/v1\/employer\/(applications\/[^/]+\/offers|offers\/.+|employees)$/.test(path)) {
+    const who = /^Bearer sat-(owner[23]?|viewer)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!who) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    if (path === '/v1/employer/employees') {
+      const people = (employeesOf[who] ??= []);
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        people.push({
+          id: `90000000-0000-4000-8000-00000000000${people.length + 1}`,
+          full_name: b.full_name,
+          job_title: b.job_title,
+          source: 'external',
+          status: 'probation',
+          start_date: b.start_date,
+          probation_day: 3,
+          onboarding_progress: { done: 0, total: 0 },
+          next_action: 'review_due_30',
+          next_action_due: '2027-01-30',
+        });
+        res.statusCode = 201;
+        return res.end(JSON.stringify(people.at(-1)));
+      }
+      const counts = {};
+      for (const p of people) counts[p.status] = (counts[p.status] ?? 0) + 1;
+      return res.end(JSON.stringify({ items: people, counts, next_cursor: null }));
+    }
+    const ofApp = /^\/v1\/employer\/applications\/([^/]+)\/offers$/.exec(path)?.[1];
+    if (ofApp) {
+      const key = `${who}:${ofApp}`;
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        offersOf[key] = {
+          ...b,
+          id: `91000000-0000-4000-8000-${ofApp.slice(-12)}`,
+          application_id: ofApp,
+          status: 'draft',
+          expires_at: null,
+        };
+        res.statusCode = 201;
+        return res.end(JSON.stringify(offersOf[key]));
+      }
+      return res.end(JSON.stringify(offersOf[key] ? [offersOf[key]] : []));
+    }
+    const act = /^\/v1\/employer\/offers\/([^/]+)(\/send|\/withdraw)?$/.exec(path);
+    const offer = Object.values(offersOf).find((o) => o.id === act?.[1]);
+    if (!offer) return problem(res, 404, 'offer_not_found', 'مش موجود.');
+    if (act[2] === '/send') {
+      Object.assign(offer, { status: 'sent', expires_at: '2027-01-20T10:00:00.000Z' });
+      return res.end(JSON.stringify({ ...offer, sms: 'sent' }));
+    }
+    if (act[2] === '/withdraw') {
+      offer.status = 'withdrawn';
+      res.statusCode = 204;
+      return res.end();
+    }
+    Object.assign(offer, await readBody(req));
+    return res.end(JSON.stringify(offer));
+  }
   if (path === '/v1/auth/refresh') {
     const b = await readBody(req);
     const who = /^srt-(owner[23]?|viewer)-/.exec(b.refresh_token ?? '')?.[1];
