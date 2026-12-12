@@ -15,6 +15,8 @@
     // The web app, for the links in SMS messages and staff setup links.
     "WEB_BASE_URL": "https://hiring-web-preview.bstalent7.workers.dev",
   },
+  // Private bucket for company verification documents (docs/phase-4/BATCH-10-DOCUMENTS.md). Never give it public access.
+  "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-preview-documents" }],
   // Secrets (JWT_SECRET, OTP_PEPPER) are never written here: `wrangler secret put` for Preview, `.dev.vars` for local runs.
   // Hyperdrive config hiring-preview-db: created with caching DISABLED (row-level security context must not be cached), origin = dev session pooler as app_api.
   // Origin connection limit is 8 (set with `wrangler hyperdrive update --origin-connection-limit 8`, not in this file): at the default 20 the

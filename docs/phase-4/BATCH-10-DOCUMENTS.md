@@ -10,6 +10,8 @@ R2 bucket (binding `DOCUMENTS` on the API Worker); the database keeps only the k
 
 ## Switching it on
 
+Done for Preview on 2026-12-12: the bucket `hiring-preview-documents` exists and is bound. The steps, for Production later:
+
 1. Enable R2 in the Cloudflare dashboard (the account owner).
 2. `npx wrangler r2 bucket create hiring-preview-documents` (private by default; do not turn on public access).
 3. Add to `apps/api/wrangler.jsonc` and merge:
