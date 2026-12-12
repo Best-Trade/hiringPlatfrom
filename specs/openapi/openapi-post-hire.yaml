@@ -238,7 +238,7 @@ paths:
     post:
       tags: [employer-h90]
       operationId: openEmployeeDocument
-      summary: فتح مستند (app.open_employee_document) — بيتسجل في employee_document_access_log
+      summary: تنزيل مستند (app.open_employee_document) — بيتسجل في employee_document_access_log
       x-roles: [company_owner, recruiter, dept_manager]
       parameters: [ $ref: '#/components/parameters/Id' ]
       requestBody:
@@ -250,18 +250,11 @@ paths:
                 purpose: { type: string, enum: [review, view, download], default: review }
       responses:
         '200':
-          description: لينك موقّع صالح 5 دقايق
+          description: الملف نفسه كتنزيل (R2 من غير لينكات موقّعة)
           content:
-            application/json:
-              schema:
-                type: object
-                required: [url, expires_at]
-                properties:
-                  url: { type: string, format: uri }
-                  expires_at: { type: string, format: date-time }
-        '403': { description: مستند حساس ومدير القسم مالوش وصول }
+            application/octet-stream:
+              schema: { type: string }
         '404': { $ref: '#/components/responses/NotFound' }
-        '410': { description: المستند اتمسح من المنصة بعد مدة الاحتفاظ }
   /employer/onboarding-template:
     get:
       tags: [employer-h90]
@@ -385,12 +378,13 @@ paths:
               type: object
               required: [file]
               properties:
-                file: { type: string, contentMediaType: application/octet-stream, description: 'PDF/JPG/PNG حد أقصى 10MB' }
+                file: { type: string, contentMediaType: application/octet-stream, description: 'PDF/JPG/PNG حد أقصى 5MB' }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MyOnboardingItem' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
         '413': { description: الملف كبير }
-        '422': { description: البند مش مستند أو اتقبل بالفعل }
+        '409': { description: البند مش مستند أو اتقبل بالفعل }
+        '422': { description: نوع الملف غير مقبول }
   /me/probation-reviews:
     get:
       tags: [candidate-h90]

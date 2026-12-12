@@ -94,7 +94,13 @@ export const listOnboarding = (id: string, token: string) =>
   call<OnboardingItem[]>(`/v1/employer/employees/${enc(id)}/onboarding`, { token });
 export const addOnboardingTask = (id: string, body: { title: string; assignee: 'company' | 'manager' }, token: string) =>
   call<unknown>(`/v1/employer/employees/${enc(id)}/onboarding`, { method: 'POST', token, body: { kind: 'task', ...body } });
-export const setOnboardingItem = (itemId: string, body: { status: string }, token: string) =>
+export const addOnboardingDocument = (id: string, body: { title: string; sensitive: boolean }, token: string) =>
+  call<unknown>(`/v1/employer/employees/${enc(id)}/onboarding`, {
+    method: 'POST',
+    token,
+    body: { kind: 'document', assignee: 'employee', ...body },
+  });
+export const setOnboardingItem = (itemId: string, body: { status: string; reject_note?: string }, token: string) =>
   call<unknown>(`/v1/employer/onboarding-items/${enc(itemId)}`, { method: 'PATCH', token, body });
 export const getTemplate = (token: string) => call<TemplateItem[]>('/v1/employer/onboarding-template', { token });
 export const saveTemplate = (body: TemplateItem[], token: string) =>

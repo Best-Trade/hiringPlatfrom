@@ -6,7 +6,7 @@ import { getEmployee, ITEM_STATUS, listOnboarding, type OnboardingItem } from '.
 import { requireStaffToken } from '../../../../../lib/staff-session';
 import { EmployeeFlash } from '../../flash';
 import { UUID } from '../../staff-act';
-import { addTaskAction, itemAction } from './actions';
+import { addDocumentAction, addTaskAction, itemAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'استلام موظف — وظفني' };
@@ -74,11 +74,47 @@ export default async function Onboarding({
                   {i.reject_note ? <p className="hint">{i.reject_note}</p> : null}
                 </div>
                 <span className={`pill ${done(i) ? 'on' : 'off'}`}>{ITEM_STATUS[i.status]}</span>
-                {i.status === 'uploaded' ? button(i, 'accepted', 'اقبل') : null}
+                {i.status === 'uploaded' || i.status === 'accepted' ? (
+                  <form action={`/employer/employees/documents/${i.id}?employee=${id}`} method="post">
+                    <button className="button secondary" type="submit" aria-label={`نزّل: ${i.title}`}>
+                      نزّل
+                    </button>
+                  </form>
+                ) : null}
+                {i.status === 'uploaded' ? (
+                  <>
+                    {button(i, 'accepted', 'اقبل')}
+                    <form action={itemAction} className="inline-form">
+                      <input type="hidden" name="employee" value={id} />
+                      <input type="hidden" name="item" value={i.id} />
+                      <input type="hidden" name="status" value="rejected" />
+                      <label htmlFor={`n-${i.id}`}>سبب الرفض</label>
+                      <input id={`n-${i.id}`} name="reject_note" type="text" maxLength={200} />
+                      <button className="button secondary" type="submit" aria-label={`ارفض: ${i.title}`}>
+                        ارفض
+                      </button>
+                    </form>
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>
-          <p className="hint">رفع الموظف للمستندات لسه ما اتفتحش.</p>
+          {employee.source === 'external' ? (
+            <p className="hint">الموظف ده اتضاف من بره المنصة، فمش هيقدر يرفع من حسابه.</p>
+          ) : (
+            <p className="hint">الموظف بيرفع من «طلباتي» ثم «استلامي».</p>
+          )}
+          <form action={addDocumentAction} className="form">
+            <input type="hidden" name="employee" value={id} />
+            <label htmlFor="doc-title">اطلب مستند</label>
+            <input id="doc-title" name="title" type="text" maxLength={120} />
+            <label className="check">
+              <input type="checkbox" name="sensitive" /> حساس (صاحب الشركة والتوظيف بس)
+            </label>
+            <button className="button secondary" type="submit">
+              أضف المستند
+            </button>
+          </form>
         </section>
 
         <section className="panel" aria-labelledby="tasks">
