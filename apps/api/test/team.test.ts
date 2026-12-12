@@ -76,6 +76,19 @@ test('TM3 an account that has a password, or belongs to another company, is neve
   assert.equal(other.json().code, 'email_taken');
 });
 
+test('TM5 the owner makes a new password link for their own member, and for nobody else', async () => {
+  const id = (await call('GET', '/company/team', 'ownerA')).json().find((m: { role: string }) => m.role === 'recruiter').id;
+  const url = `/company/team/${id}/setup-link`;
+  assert.equal((await call('POST', url, 'recruiterA')).statusCode, 403);
+  assert.equal((await call('POST', url, 'ownerB')).statusCode, 404);
+  assert.equal((await call('POST', `/company/team/${OWNER_A}/setup-link`, 'ownerA')).statusCode, 404);
+
+  const r = await call('POST', url, 'ownerA', undefined, 'newTeamPasswordLink');
+  assert.equal(r.statusCode, 201, r.body);
+  const set = { token: secret(r.json().setup_link), password: 'Another-password-1' };
+  assert.ok((await call('POST', '/auth/staff/password-setup', null, set)).statusCode < 300);
+});
+
 test('TM4 the plan limits the size of the team', async () => {
   await raw.exec(`UPDATE app.plans SET max_team_members = 1 WHERE code = 'growth'`);
   const r = await call('POST', '/company/team', 'ownerA', { email: 'one.more@a.test', role: 'dept_manager' });

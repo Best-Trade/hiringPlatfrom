@@ -1245,6 +1245,24 @@ paths:
                   id: { type: string, format: uuid }
                   setup_link: { type: string, format: uri }
         '409': { description: email_taken أو plan_team_limit }
+  /company/team/{id}/setup-link:
+    post:
+      tags: [employer]
+      operationId: newTeamPasswordLink
+      x-roles: [company_owner]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '201':
+          description: لينك جديد
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [setup_link]
+                properties:
+                  setup_link: { type: string }
+        '404': { description: مش موجود }
   /company/audit-log:
     get:
       tags: [employer]
