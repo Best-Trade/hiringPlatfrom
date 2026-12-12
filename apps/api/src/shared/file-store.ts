@@ -31,6 +31,9 @@ export const r2FileStore = (bucket: R2Like): FileStore => ({
   delete: (key) => bucket.delete(key),
 });
 
+/** The largest upload, of any kind. */
+export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
+
 /** The type is read from the file's first bytes: the name and the declared type are the sender's word. */
 export function sniffDocument(bytes: Uint8Array): { contentType: string; extension: string } | null {
   const starts = (...sig: number[]) => sig.every((b, i) => bytes[i] === b);

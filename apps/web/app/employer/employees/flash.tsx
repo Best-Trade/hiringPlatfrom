@@ -1,5 +1,7 @@
 const PROBLEMS: Record<string, string> = {
   title_required: 'اكتب المهمة.',
+  document_required: 'اكتب اسم المستند.',
+  reject_note_required: 'اكتب سبب الرفض.',
   rating_required: 'اختار التقييم.',
   targets_required: 'قول الأهداف اتحققت ولا لأ.',
   outcome_required: 'اختار القرار.',

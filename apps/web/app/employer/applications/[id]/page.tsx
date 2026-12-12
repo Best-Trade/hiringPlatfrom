@@ -151,7 +151,23 @@ export default async function EmployerApplication({
           ) : null}
 
           {['shortlisted', 'interview_scheduled', 'offer', 'hired'].includes(a.status) ? (
-            <ContactBox id={a.application_id} unlocked={a.contact_unlocked} />
+            <>
+              <ContactBox id={a.application_id} unlocked={a.contact_unlocked} />
+              <section aria-label="السيرة الذاتية">
+                <h2>السيرة الذاتية</h2>
+                {sp.cv ? (
+                  <p className="error" role="alert">
+                    {sp.cv === 'none' ? 'المرشح ما رفعش سيرة ذاتية.' : 'مقدرناش نفتح الملف دلوقتي. جرّب تاني.'}
+                  </p>
+                ) : null}
+                <form action={`/employer/applications/${a.application_id}/cv`} method="post">
+                  <p className="hint">فتحها بيتسجل، والمرشح بيشوف إنكم فتحتوها.</p>
+                  <button className="button secondary" type="submit">
+                    نزّل السيرة الذاتية
+                  </button>
+                </form>
+              </section>
+            </>
           ) : null}
 
           {['shortlisted', 'interview_scheduled'].includes(a.status) || (interviews ?? []).length > 0 ? (

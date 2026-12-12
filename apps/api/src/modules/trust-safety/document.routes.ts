@@ -2,12 +2,12 @@ import { BaseRepository } from '../../db/base-repository.js';
 import { withSession } from '../../db/session.js';
 import { fail } from '../../http/errors/index.js';
 import { idParam, requireActor, type ModuleDeps } from '../../http/route-kit.js';
-import { sniffDocument, type FileStore } from '../../shared/file-store.js';
+import { MAX_DOCUMENT_BYTES, sniffDocument, type FileStore } from '../../shared/file-store.js';
+export { MAX_DOCUMENT_BYTES };
 import { StaffAccess } from '../../shared/staff-access.js';
 import type { Ctx, Router } from '../../types.js';
 import { AuditLog } from '../platform/index.js';
 
-export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 /** A company that keeps uploading is stopped here, so the bucket cannot be filled by one account. */
 const MAX_DOCUMENTS_PER_COMPANY = 30;
 const DOC_TYPES = ['commercial_register', 'tax_card', 'other'];

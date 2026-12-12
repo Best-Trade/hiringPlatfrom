@@ -3,6 +3,7 @@ import { appOptionsFromEnv } from './bootstrap.js';
 import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createClientDb } from './db/pg-client.js';
 import { runTasks, SCHEDULES } from './jobs/schedule.js';
+import { drainStorageDeletions } from './jobs/storage.js';
 import { createLogger } from './logging.js';
 import { workersClientIp } from './runtime/workers.js';
 import type { Hono } from 'hono';
@@ -58,6 +59,18 @@ export default {
       logger.warn('cron_not_configured', { cron: controller.cron });
       return;
     }
-    ctx.waitUntil(runTasks(createClientDb(bindings.HYPERDRIVE_CRON.connectionString), tasks, logger));
+    const db = createClientDb(bindings.HYPERDRIVE_CRON.connectionString);
+    const files = bindings.DOCUMENTS ? r2FileStore(bindings.DOCUMENTS) : undefined;
+    // After the tasks, so that what the purge just forgot is deleted in the same run.
+    ctx.waitUntil(
+      runTasks(db, tasks, logger).then(async () => {
+        if (!files) return;
+        try {
+          await drainStorageDeletions(db, files, logger);
+        } catch (e) {
+          logger.error('storage_drain_failed', { error: e instanceof Error ? e.message.slice(0, 120) : 'unknown' });
+        }
+      }),
+    );
   },
 };
