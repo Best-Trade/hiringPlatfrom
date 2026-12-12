@@ -12,6 +12,10 @@
     "JWT_ISSUER": "https://hiring-api-preview.invalid",
     "JWT_AUDIENCE": "hiring-api-preview",
     "SMS_PROVIDER": "whatsapp",
+    // The sign-in template on the "wuzzafny" WhatsApp account, and the language it was approved in (docs/phase-4/WHATSAPP.md).
+    // Without these the API asks Meta for `login_code` in `ar`, which does not exist: every code fails with Meta error 132001.
+    "WHATSAPP_LANGUAGE": "ar_EG",
+    "WHATSAPP_OTP_TEMPLATE": "wuzzafny_otp",
     // The web app, for the links in SMS messages and staff setup links.
     "WEB_BASE_URL": "https://hiring-web-preview.bstalent7.workers.dev",
   },
