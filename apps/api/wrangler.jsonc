@@ -11,7 +11,7 @@
     "APP_ENV": "preview",
     "JWT_ISSUER": "https://hiring-api-preview.invalid",
     "JWT_AUDIENCE": "hiring-api-preview",
-    "SMS_PROVIDER": "disabled",
+    "SMS_PROVIDER": "whatsapp",
     // The web app, for the links in SMS messages and staff setup links.
     "WEB_BASE_URL": "https://hiring-web-preview.bstalent7.workers.dev",
   },
