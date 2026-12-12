@@ -295,6 +295,7 @@ const settingsOf = {};
 const offersOf = {};
 const internshipsOf = {};
 const myDocuments = {};
+const cvOf = {};
 const internOf = {};
 const poolOf = {};
 const poolConsent = new Set();
@@ -600,6 +601,22 @@ createServer(async (req, res) => {
     }
     Object.assign(offer, await readBody(req));
     return res.end(JSON.stringify(offer));
+  }
+  if (path === '/v1/me/cv') {
+    const phone = /^Bearer at-(\+\d+)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!phone) return problem(res, 401, 'unauthorized', 'سجّل دخول الأول.');
+    if (req.method === 'POST') {
+      req.resume();
+      cvOf[phone] = true;
+      res.statusCode = 201;
+    } else if (req.method === 'DELETE') {
+      delete cvOf[phone];
+      res.statusCode = 204;
+      return res.end();
+    }
+    return res.end(
+      JSON.stringify(cvOf[phone] ? { has_cv: true, size_bytes: 8, uploaded_at: '2026-12-12T10:00:00.000Z' } : { has_cv: false }),
+    );
   }
   if (/^\/v1\/me\/onboarding(\/[^/]+\/upload)?$/.test(path)) {
     const phone = /^Bearer at-(\+\d+)$/.exec(req.headers.authorization ?? '')?.[1];

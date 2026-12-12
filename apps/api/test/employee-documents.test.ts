@@ -142,3 +142,34 @@ test('ED4 after the retention purge the file itself is deleted; a storage failur
   assert.equal(stored.size, 0);
   assert.equal(await code(await call('POST', `/employer/onboarding-items/${ITEM}/open`, 'ownerA')), 'document_not_available');
 });
+
+test('CV1 the candidate keeps one CV; the company reads it only from the shortlist on, and it is logged', async () => {
+  const JOB = 'a2000000-0000-0000-0000-0000000000d9';
+  const APP = 'a4000000-0000-0000-0000-0000000000d9';
+  await raw.exec(`
+    INSERT INTO app.jobs(id,company_id,slug,category,title,description,city,employment_type,workplace,work_days,weekly_hours,salary_min,salary_max,salary_basis,show_salary,confidential,status,published_at,created_by)
+    VALUES ('${JOB}','${A}','cv-job','sales','Rep','x','Cairo','full_time','onsite','{0,1,2}',40,8000,9000,'net',true,false,'published',now(),'${OWNER_A}');
+    INSERT INTO app.consent_texts(purpose,version,body_ar,published_at) VALUES ('application_processing','v1','نص', now() - interval '1 day');
+    INSERT INTO app.consents(candidate_id, purpose, text_version) VALUES ('${CAND}','application_processing','v1');
+    INSERT INTO app.applications(id,candidate_id,job_id,company_id,method,status,application_source,submitted_at)
+    VALUES ('${APP}','${CAND}','${JOB}','${A}','manual','submitted','search',now());`);
+  assert.deepEqual(await (await call('GET', '/me/cv', 'employee', undefined, 'getMyCv')).json(), { has_cv: false });
+  assert.equal((await call('POST', '/me/cv', 'employee', form(), 'uploadMyCv')).status, 201);
+  const before = stored.size;
+  assert.equal((await call('POST', '/me/cv', 'employee', form())).status, 201); // replaces
+  assert.equal(await drainStorageDeletions(db, files, createLogger()), 1);
+  assert.equal(stored.size, before);
+  assert.equal(((await (await call('GET', '/me/cv', 'employee')).json()) as { has_cv: boolean }).has_cv, true);
+
+  assert.equal(await code(await call('POST', `/company/applications/${APP}/cv`, 'ownerA')), 'contact_locked');
+  await raw.exec(`UPDATE app.applications SET status = 'shortlisted' WHERE id = '${APP}'`);
+  assert.equal((await call('POST', `/company/applications/${APP}/cv`, 'ownerB')).status, 404);
+  const r = await call('POST', `/company/applications/${APP}/cv`, 'ownerA');
+  assert.equal(r.status, 200);
+  assert.deepEqual(new Uint8Array(await r.arrayBuffer()), PDF);
+  const seen = await raw.query<{ n: number }>(`SELECT count(*)::int AS n FROM app.audit_log WHERE action = 'candidate.view' AND entity_id = '${CAND}'`);
+  assert.equal(seen.rows[0]!.n, 1);
+
+  assert.equal((await call('DELETE', '/me/cv', 'employee')).status, 204);
+  assert.equal(await code(await call('POST', `/company/applications/${APP}/cv`, 'ownerA')), 'document_not_available');
+});

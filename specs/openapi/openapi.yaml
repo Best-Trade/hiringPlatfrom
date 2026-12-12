@@ -216,6 +216,71 @@ paths:
         '410': { description: اللينك مش شغال أو انتهى }
 
   # ------------------------------------------------------------------ candidate
+  /me/cv:
+    get:
+      tags: [candidate]
+      operationId: getMyCv
+      x-roles: [candidate]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [has_cv]
+                properties:
+                  has_cv: { type: boolean }
+                  size_bytes: { type: integer }
+                  uploaded_at: { type: string, format: date-time }
+    post:
+      tags: [candidate]
+      operationId: uploadMyCv
+      x-roles: [candidate]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, contentMediaType: application/octet-stream, description: 'PDF/JPG/PNG حد أقصى 5MB' }
+      responses:
+        '201':
+          description: اترفع
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [has_cv]
+                properties:
+                  has_cv: { type: boolean }
+                  size_bytes: { type: integer }
+                  uploaded_at: { type: string, format: date-time }
+        '413': { description: الملف كبير }
+        '422': { description: نوع الملف غير مقبول }
+    delete:
+      tags: [candidate]
+      operationId: deleteMyCv
+      x-roles: [candidate]
+      responses:
+        '204': { description: اتمسح }
+  /company/applications/{id}/cv:
+    post:
+      tags: [employer]
+      operationId: downloadCandidateCv
+      x-roles: [company_owner, recruiter]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: الملف كتنزيل
+          content:
+            application/octet-stream:
+              schema: { type: string }
+        '404': { description: مفيش CV }
+        '409': { description: بيانات المرشح لسه مقفولة }
   /me/profile:
     get:
       tags: [candidate]

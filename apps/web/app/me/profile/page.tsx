@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { ApiError } from '../../../lib/api';
 import { unwrapForPage } from '../../../lib/candidate';
 import { FACT_STATUS, FACT_TYPES } from '../../../lib/labels';
+import { getMyCv } from '../../../lib/cv';
 import { getProfile, type Fact } from '../../../lib/profile';
 import { requireAccessToken } from '../../../lib/session';
 import { factAction } from './actions';
+import { CvBox } from './cv-box';
 import { ProfileForm } from './profile-form';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +30,9 @@ async function load(token: string) {
 
 export default async function MyProfile({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const profile = await load(await requireAccessToken(HERE));
+  const token = await requireAccessToken(HERE);
+  const profile = await load(token);
+  const cv = await getMyCv(token).catch(() => null);
   return (
     <main className="wide">
       <h1>ملفي</h1>
@@ -69,6 +73,7 @@ export default async function MyProfile({ searchParams }: { searchParams: Promis
               <h2>البيانات الأساسية</h2>
               <ProfileForm profile={profile} />
             </section>
+            <CvBox has={cv?.ok ? cv.data.has_cv : false} uploadedAt={cv?.ok ? cv.data.uploaded_at : undefined} />
             <section className="panel">
               <h2>معلومات عنك</h2>
               {profile.facts.length === 0 ? (
