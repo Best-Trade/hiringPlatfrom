@@ -3,6 +3,7 @@ import { numberLabel, teamRoleLabel, teamStatusLabel } from '../../../lib/labels
 import { Unavailable } from '../../../lib/page-state';
 import { requireStaffToken } from '../../../lib/staff-session';
 import { InviteForm } from './invite-form';
+import { MemberLink } from './member-link';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'الفريق والصلاحيات — وظفني' };
@@ -46,6 +47,7 @@ export default async function Team() {
                   <p>
                     {teamRoleLabel(m.role)} — {teamStatusLabel(m.status)}
                   </p>
+                  {m.role !== 'company_owner' && m.status !== 'disabled' ? <MemberLink id={m.id} email={m.email} /> : null}
                 </li>
               ))}
             </ul>

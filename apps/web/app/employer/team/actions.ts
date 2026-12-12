@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ApiError } from '../../../lib/api';
-import { inviteTeamMember } from '../../../lib/company';
+import { inviteTeamMember, newTeamPasswordLink } from '../../../lib/company';
 import { EMPLOYER_PROBLEMS } from '../../../lib/employer-problems';
 import { requireStaffToken } from '../../../lib/staff-session';
 
@@ -37,6 +37,29 @@ export async function inviteTeamAction(_prev: InviteState, form: FormData): Prom
     return { invited: { email, link: r.data.setup_link } };
   } catch (e) {
     if (e instanceof ApiError) return { error: 'مقدرناش نوصّل للخدمة دلوقتي. جرّب تاني.' };
+    throw e;
+  }
+}
+
+export interface MemberLinkState {
+  error?: string;
+  /** A credential, as above. */
+  link?: string;
+}
+
+export async function memberLinkAction(_prev: MemberLinkState, form: FormData): Promise<MemberLinkState> {
+  const token = await requireStaffToken(HERE);
+  const id = String(form.get('id') ?? '');
+  if (!UUID.test(id)) return { error: 'العضو مش موجود.' };
+  try {
+    const r = await newTeamPasswordLink(id, token);
+    if (!r.ok) {
+      if (r.problem.status === 401) redirect(`/employer/session/refresh?next=${encodeURIComponent(HERE)}`);
+      return { error: EMPLOYER_PROBLEMS[r.problem.code] ?? r.problem.message_ar };
+    }
+    return { link: r.data.setup_link };
+  } catch (e) {
+    if (e instanceof ApiError) return { error: 'مقدرناش نعمل اللينك دلوقتي. جرّب تاني.' };
     throw e;
   }
 }

@@ -1139,6 +1139,11 @@ createServer(async (req, res) => {
         }),
       );
     }
+    if (/^\/v1\/company\/team\/[^/]+\/setup-link$/.test(path) && req.method === 'POST') {
+      if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
+      res.statusCode = 201;
+      return res.end(JSON.stringify({ setup_link: `https://web.example.test/staff/setup/${'d'.repeat(43)}` }));
+    }
     if (path === '/v1/company/team') {
       if (!write) return problem(res, 403, 'forbidden', 'مش من صلاحياتك.');
       const st = acct(who);

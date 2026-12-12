@@ -42,6 +42,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/me/privacy">خصوصيتي</Link>
             <Link href="/companies/join">سجّل شركتك</Link>
             <Link href="/employer/login">دخول الشركات</Link>
+            <Link href="/privacy">سياسة الخصوصية</Link>
+            <Link href="/terms">الشروط</Link>
           </nav>
           <p>وظفني — وظايف متراجعة قبل النشر</p>
         </footer>

@@ -312,6 +312,9 @@ export const listTeam = (token: string) => call<TeamMember[]>('/v1/company/team'
 export const inviteTeamMember = (body: { email: string; role: 'recruiter' | 'dept_manager'; job_ids?: string[] }, token: string) =>
   call<{ id: string; setup_link: string }>('/v1/company/team', { method: 'POST', token, body });
 
+export const newTeamPasswordLink = (id: string, token: string) =>
+  call<{ setup_link: string }>(`/v1/company/team/${encodeURIComponent(id)}/setup-link`, { method: 'POST', token });
+
 export type HireResultCode = 'pending' | 'not_retained' | 'retained_successful' | 'retained_not_successful' | 'not_measurable';
 export interface HireResults {
   items: { decision_id: string; due_at: string; result: HireResultCode }[];

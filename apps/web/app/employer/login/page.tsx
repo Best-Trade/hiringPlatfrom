@@ -19,6 +19,9 @@ export default async function EmployerLogin({ searchParams }: { searchParams: Pr
       <p>ادخل بالإيميل والباسورد بتوعك عشان تتابع وظايفك والمتقدمين.</p>
       <StaffLoginForm next={next} />
       <p className="crumb">
+        <Link href="/employer/forgot">نسيت الباسورد؟</Link>
+      </p>
+      <p className="crumb">
         لسه مالكش حساب؟ <Link href="/companies/join">سجّل شركتك</Link>
       </p>
     </main>
